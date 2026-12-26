@@ -12,9 +12,10 @@ const SPEAKER = process.env.SELVAM_VOICE || 'gokul_ta_narration';
 const API = 'https://api.sarvam.ai';
 const MAX_BODY = 10 * 1024 * 1024;
 
+const OPENING_PACE = 1.15;
 const OPENING = {
-  ta: 'Hello, தூங்கிட்டு இருந்தியா? Sorry. Orders எல்லாம் நின்னுடுச்சு. நான் server-ல தான் இருக்கேன். என்ன பாக்கணும், சொல்லு.',
-  en: "Hello, were you sleeping? Sorry. All the orders have stopped. I'm on the server. Tell me what to look at.",
+  ta: 'Sorry, எழுப்பிட்டேன். App down. யாராலயும் order போட முடியல. Server disk full-னு காட்டுது.',
+  en: "Sorry, I woke you up. The app is down. Nobody can place an order. The server says its disk is full.",
 };
 
 const sessions = new Map();
@@ -171,9 +172,9 @@ async function hear(audio, mime) {
   return (data.transcript ?? '').trim();
 }
 
-async function speak(text) {
+async function speak(text, pace = 1) {
   const data = await postJson('/text-to-speech', {
-    text, target_language_code: 'ta-IN', model: 'bulbul:v4-flash', speaker: SPEAKER,
+    text, target_language_code: 'ta-IN', model: 'bulbul:v4-flash', speaker: SPEAKER, pace,
   });
   if (!data.audios?.[0]) throw new Error('No audio came back');
   return data.audios[0];
@@ -272,7 +273,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (req.method === 'POST' && url.pathname === '/api/start') {
-      openingAudio.value ??= await speak(OPENING.ta);
+      openingAudio.value ??= await speak(OPENING.ta, OPENING_PACE);
       const id = randomUUID();
       sessions.set(id, { fixed: false, talk: [`Selvam: ${OPENING.ta}`] });
       sendJson(res, 200, { session: id, ...OPENING, audio: openingAudio.value });
@@ -306,5 +307,5 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`3 AM is on http://localhost:${PORT}`);
-  speak(OPENING.ta).then((audio) => { openingAudio.value = audio; }, (error) => console.error(error.message));
+  speak(OPENING.ta, OPENING_PACE).then((audio) => { openingAudio.value = audio; }, (error) => console.error(error.message));
 });

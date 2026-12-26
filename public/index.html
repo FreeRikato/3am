@@ -16,6 +16,9 @@ button, input { font: inherit; }
 button { border: 0; border-radius: 8px; cursor: pointer; font-weight: 600; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
+#asleep { height: 100%; display: grid; place-content: center; justify-items: center; background: #05070F; }
+#asleep.dark { cursor: none; }
+#sleep { padding: 14px 44px; font-size: 24px; background: var(--wall); color: var(--text); }
 #ringing { height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; }
 #ringing .time { font-size: clamp(72px, 13vw, 168px); font-weight: 700; line-height: 1; }
 #ringing .who { font-size: 48px; font-weight: 700; color: var(--lit); margin-top: 36px; line-height: 1.1; }
@@ -58,7 +61,11 @@ form { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
-<section id="ringing">
+<section id="asleep">
+  <button id="sleep">Go to sleep</button>
+</section>
+
+<section id="ringing" hidden>
   <p class="time">2:47 AM</p>
   <h1 class="who">Selvam</h1>
   <p class="calling">calling</p>
@@ -98,6 +105,8 @@ form { flex: 1; min-width: 0; }
 const $ = (id) => document.getElementById(id);
 const player = new Audio();
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const SLEEP_MS = 5000;
+let stopRinging = () => {};
 let session = null;
 let stream = null;
 let recorder = null;
@@ -245,7 +254,41 @@ $('typeForm').addEventListener('submit', (e) => {
 
 $('hangup').addEventListener('click', () => location.reload());
 
+function ring(audio) {
+  const burst = (at) => {
+    const volume = audio.createGain();
+    volume.connect(audio.destination);
+    volume.gain.setValueAtTime(0, at);
+    volume.gain.linearRampToValueAtTime(0.3, at + 0.02);
+    volume.gain.setValueAtTime(0.3, at + 0.38);
+    volume.gain.linearRampToValueAtTime(0, at + 0.4);
+    const tone = audio.createOscillator();
+    tone.type = 'triangle';
+    for (let i = 0; i < 10; i++) tone.frequency.setValueAtTime(i % 2 ? 1175 : 940, at + i * 0.04);
+    tone.connect(volume);
+    tone.start(at);
+    tone.stop(at + 0.4);
+  };
+  const ringTwice = () => { burst(audio.currentTime + 0.02); burst(audio.currentTime + 0.62); };
+  ringTwice();
+  const timer = setInterval(ringTwice, 2600);
+  return () => { clearInterval(timer); audio.close(); };
+}
+
+$('sleep').addEventListener('click', async () => {
+  const audio = new AudioContext();
+  $('sleep').hidden = true;
+  $('asleep').className = 'dark';
+  await wait(SLEEP_MS);
+  $('asleep').hidden = true;
+  $('ringing').hidden = false;
+  stopRinging = ring(audio);
+  $('pickup').focus({ focusVisible: false });
+});
+
 $('pickup').addEventListener('click', async () => {
+  stopRinging();
+  stopRinging = () => {};
   $('pickup').disabled = true;
   $('ringError').textContent = '';
   const mic = navigator.mediaDevices?.getUserMedia({ audio: true }).catch(() => null) ?? null;
