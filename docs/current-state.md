@@ -9,6 +9,8 @@ Level 1 can be played by voice, start to finish, with Selvam only.
 - **The call:** the phone rings, you pick Tamil, Hindi or English and hints on or off, then pick up. Hold the button, Space or Enter to talk, or type.
 - **His desk:** Selvam sits beside his laptop. The terminal, the browser pages and the team chat play the game's events and hold no rules.
 - **Both calls:** you can win, lose both ways, reach the second call, and see stars, points and what the next star needs.
+- **Ending:** a morning report and a skill card, worked out by code from what happened.
+- **Rewind:** the ending lists your turns in both calls. Pick one and the call goes on live from just before it. After a loss it points at the turn that hurt most. A rewound call is marked, and the old one is not changed.
 - **Answers:** each kind of question has its own facts, and a look up is explained from what is on his screen. Code checks every line before he says it, and works out a plain answer from the output if the line fails.
 - **Harmless checks:** `top`, `ps`, `free`, `uptime`, `stat`, `date` and similar commands run, with output built from the game state.
 - **Orders he won't do:** the database, a cache and the retries get a short no. Nothing is deleted, undone or restarted because of them.
@@ -19,15 +21,17 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 ## Not built, or only partly
 
-- Saves are in memory only, so a restart ends every call.
+- Saves are in memory only, so a restart ends every call and empties Rewind.
 - `bun run dev` and `bun run start` listen on 127.0.0.1, so nobody else on the network can open the game. The route still trusts the Host header, and it has no limit per visitor, so it must not go online as it is. The purse still stops the spending.
-- Karthik and Divya are shown on mute. The full ending, Rewind buttons and the leaderboard come later.
+- Phase 4 is only partly built. Karthik and Divya are still on mute, and choices that come back and customer voice notes are not started.
+- The skill card covers one call and three habits. Nothing is kept between calls, and "explain clearly" is not scored.
+- There is no leaderboard.
 
 ## Scores
 
 | Check | Result |
 |---|---|
-| Free checks | 689 pass, 18 of them in a real browser with a pretend microphone |
+| Free checks | 718 pass, 24 of them in a real browser with a pretend microphone |
 | Orders on Sarvam 105B | Tamil 18 of 18, Hindi 15 of 15, English 26 of 27. The miss read "the last 6 hours" as half an hour. Code now takes the number from the player's words |
 | Held-out orders | 16 of 16 on the last run. The run before got 15, because of the same mix-up |
 | A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are. "Yes, please rotate or compress those logs" deleted everything in a played call, and is now one of them |

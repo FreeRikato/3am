@@ -72,7 +72,7 @@ Proves a level is fair before anyone plays it:
 6. The opening does not give away the cause.
 
 ### 6. In the browser
-A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes, saves them in `.verify/screens`, and fails on any page error. The pretend voice and brain cost nothing. Rewind is checked in code until it has buttons. **Tool:** Playwright.
+A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes, saves them in `.verify/screens`, and fails on any page error. The pretend voice and brain cost nothing. **Tool:** Playwright.
 
 ### 7. Public link
 Works in a private window with no key, stops at the cap, survives a restart in the middle of a call, and keeps keys out of logs.

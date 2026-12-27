@@ -2,6 +2,8 @@
 
 **Goal:** a full story that makes you want to retry.
 
+**Built so far:** the morning report, three of the four skills, and Rewind. **Not built:** Karthik and Divya's voices, who answers, choices that come back, customer voice notes, the fourth skill, and skills kept across calls.
+
 **Tech:** Bulbul voices, Magic UI for the score, our own save points.
 
 ```mermaid

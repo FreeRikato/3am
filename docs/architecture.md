@@ -36,13 +36,13 @@ sequenceDiagram
 | Part | Job | Never does |
 |---|---|---|
 | **Level facts** | One checked file per level: cause, clues, fixes, opening lines, and a backup line in each language for everything Selvam can say | Hold code |
-| **Game state** | One JSON object: language, disk, settings, waiting steps, talk, clock, score, outcome, turn number | Hold keys or audio |
+| **Game state** | One JSON object: language, disk, settings, waiting steps, talk, steps that ran, clock, score, outcome, turn number, and the call it was rewound from | Hold keys or audio |
 | **Brain** | Turns words into a small form, and facts into a spoken line | Run anything or decide a win |
 | **Pretend server** | Takes an action, returns the new state, command and output | Touch a real computer |
 | **Voice** | Hears and speaks, given a key, language and voice | Save a key |
-| **Store** | Loads and saves the state, counts usage | Accept an old or repeated turn |
+| **Store** | Loads and saves the state, lists a call's saves, counts usage | Accept an old or repeated turn |
 
-The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `ended`, `error`, plus `voice` and `waiting_lines` for sound. It holds no rules.
+The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `review`, `ended`, `error`, plus `voice` and `waiting_lines` for sound. It holds no rules.
 
 ## The brain's form
 
@@ -70,6 +70,12 @@ The AI fills in blanks. Code writes the real command.
 When he looks something up, he answers from what is on his screen. The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, or he only says it is on the screen, the level's own line is used. Code works that line out from the output, so it always says something useful.
 
 In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wrote the command itself, and right every time when it filled in this form. See [sarvam.md](sarvam.md).
+
+## The ending and Rewind
+
+When a call is over, code reads its saves and sends one `review`: the report, the skills and the moments you can go back to. The browser only shows it.
+
+To rewind, the browser sends the old call and the turn. The server copies the saves before that turn into a new call, marks it, and sends back the state, Selvam's last line and his voice. The browser puts back the windows it was showing at that turn. The store still refuses old and repeated turns.
 
 ## Rules that keep it safe
 

@@ -1,6 +1,6 @@
 # 3 AM notes
 
-One topic per file. Level 1 can be played by voice on a local machine, with Selvam only. Everything else here is the plan unless a note says it is built.
+One topic per file. Level 1 can be played by voice on a local machine, with Selvam only, and any turn can be played again from the ending. Everything else here is the plan unless a note says it is built.
 
 **New here?** Read [the idea](idea.md), then [level 1](level-1.md), then [the phases](phases/README.md).
 

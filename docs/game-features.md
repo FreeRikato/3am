@@ -31,15 +31,29 @@ Two hours of orders are worth 6,000 at most. So a win in the first call always b
 
 ## Rewind
 
-Not a recording. The game saves itself after every turn, and the ending shows those moments as a timeline. Pick one and the call goes on live from there. After a loss, it points at the turn that hurt most. Rewound calls do not count on the leaderboard.
+Not a recording. The game saves itself after every turn, and the ending shows those moments as a timeline. Pick one and the call goes on live from just before it, in either call.
+
+- After a loss, code points at the turn that hurt most: the hang up, or the turn that cleared the space with the cause still on.
+- Going back starts a new call with a copy of the saves before that turn. The old call and its saves stay as they were.
+- The new call is marked as rewound for good, even when it is rewound again. Its ending says "You used Rewind, so this score is just for you." There is no leaderboard yet, and a marked call must never count on one.
 
 ## Skill card
 
 Tracks four habits across calls: look before touching, ask what changed, fix safely, explain clearly.
 
+Built so far: the first three, for the call that just ended. Each shows "Yes", "Not this time" or "No chance yet".
+
+| Habit | Yes when |
+|---|---|
+| Look before touching | The first step was a look, not a change |
+| Ask what changed | He saw the debug setting while it was on, or opened the release history |
+| Fix safely | Something was changed, and not every log was deleted |
+
+Nothing is kept between calls yet, and "explain clearly" is not scored, because Karthik is not on the call to ask for an update.
+
 ## Morning report
 
-Built by code from what happened: what broke, what you did, what you missed, and one thing to do next time.
+Built by code from what happened: how long the fix took, what broke, what you did well, what you missed, and one thing to do next time. The sentences are in the level file. Code picks each one, and only when the saved state shows it.
 
 ## Choices come back
 

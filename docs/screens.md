@@ -9,11 +9,12 @@ flowchart LR
     C -->|"3:34 AM, rings again"| A
     B -->|"real cause fixed"| D["3. Fixed"]
     D -->|"play again"| A
+    D -->|"rewind"| B
 ```
 
 1. **Phone ringing.** The time, "Karthik calling" and a button to pick up. No home page or login. The browser asks for the mic on pick up.
 2. **On the call.** Who is speaking, captions with English subtitles, how long orders have been down, a box to type in, and hang up.
-3. **Fixed.** Stars and score, what broke, what you did well, what you missed, [Rewind](game-features.md#rewind) and "Play again".
+3. **The ending.** Stars and score, "Play again", the morning report, the skill card and [Rewind](game-features.md#rewind). It shows after a win, a loss or a hang up. Focus starts on the title, and each moment in the timeline is a button.
 
 The second call reuses screens 1 and 2. Finding the real cause in the first call skips it.
 
