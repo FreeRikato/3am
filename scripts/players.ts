@@ -1,5 +1,3 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { z } from "zod";
 import { createSarvamBrain } from "@/game/brain";
 import { createGame } from "@/game/play";
 import { countPoints, countStars } from "@/game/rules";
@@ -7,6 +5,7 @@ import { pretendServer } from "@/game/server";
 import { languageSchema, type GameEvent, type GameState, type Language } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
+import { codeStamp, openResults } from "./results";
 import { openSarvam, RESULTS_FOLDER, rupeesLeft, spendReport } from "./sarvam";
 
 const MAX_TURNS = 11;
@@ -100,16 +99,16 @@ async function playOne(player: Player, language: Language, run: number) {
 const allGames = Array.from({ length: runs }, (_, run) =>
   (["calm", "panicked", "clueless", "reckless"] as const).map((player) => ({ player, run, language: languageSchema.options[run % 3] ?? "english" })),
 ).flat();
-const playedSchema = z.array(z.looseObject({ player: z.string(), run: z.number() }));
-const resume = process.argv.includes("--resume");
-const playedBefore = resume ? playedSchema.parse(JSON.parse(readFileSync(`${RESULTS_FOLDER}/players.json`, "utf8"))) : [];
+const results = openResults({ folder: RESULTS_FOLDER, stamp: codeStamp(), resume: process.argv.includes("--resume") });
+const playedBefore = results.before;
+if (playedBefore.length > 0) console.log(`Resuming: ${playedBefore.length} games were already played on this code.`);
 const queue = allGames.filter((one) => !playedBefore.some((played) => played.player === one.player && played.run === one.run));
 const games: Awaited<ReturnType<typeof playOne>>[] = [];
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
     for (let next = queue.shift(); next && canGoOn(); next = queue.shift()) {
       games.push(await playOne(next.player, next.language, next.run));
-      writeFileSync(`${RESULTS_FOLDER}/players.json`, `${JSON.stringify([...playedBefore, ...games], null, 2)}\n`);
+      results.save(games);
     }
   }),
 );
