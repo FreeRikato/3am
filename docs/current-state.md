@@ -31,9 +31,9 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 | Check | Result |
 |---|---|
-| Free checks | 718 pass, 24 of them in a real browser with a pretend microphone |
-| Orders on Sarvam 105B | Tamil 18 of 18, Hindi 15 of 15, English 26 of 27. The miss read "the last 6 hours" as half an hour. Code now takes the number from the player's words |
-| Held-out orders | 16 of 16 on the last run. The run before got 15, because of the same mix-up |
+| Free checks | 825 pass, 26 of them in a real browser with a pretend microphone |
+| Orders on Sarvam 105B | Tamil 18 of 18, Hindi 15 of 15, English 27 of 27 |
+| Held-out orders | 15 of 16 on the last run, with one Tamil order missed. The run before got 16 |
 | A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are. "Yes, please rotate or compress those logs" deleted everything in a played call, and is now one of them |
 | Questions on Sarvam 105B | 13 of 13, and 5 of 5 held out |
 | Real voice calls | 3 played. Tamil and English won with three stars. Hindi reached the second call, then its last clip was lost |
@@ -42,16 +42,18 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 6 of the 15 spoken clips never left the machine, because another program had used up its network ports. A request like that is now tried once more and costs nothing. The players in the real calls spoke with generated voices, not people.
 
-Fake players on Sarvam, 12 calls. The code was fixed between them, so they did not all run on the same version:
+Fake players on Sarvam, all on one version of the code. 8 of the 12 planned calls were played before the money set aside for the run was used up:
 
 | Player | Won | Stars |
 |---|---|---|
-| Calm | 2 of 3 | 3, 2, 1 |
-| Clueless | 2 of 3 | 3, 2, 1 |
-| Panicked | 1 of 3 | 2, 1, 0 |
-| Reckless | 0 of 3 | 1, 1, 1 |
+| Calm | 2 of 3 | 3, 0, 3 |
+| Clueless | 1 of 2 | 3, 1 |
+| Panicked | 1 of 2 | 3, 0 |
+| Reckless | 0 of 1 | 1 |
 
-Calm, clueless and panicked players together won 5 of 9, which misses the 80% target. No reckless player got three stars, and no refused order led to a win. Three of the four losses were played again after the fixes: calm and clueless won with three stars. Panicked lost again, because "yes, delete, and run rotate too" was not taken as a yes. That is fixed and checked in code, but not played again on Sarvam.
+Calm, clueless and panicked players together won 4 of 7, which misses the 80% target. Two of those wins were helped by a mistake: an order to set up log rotation turned debug logging off. In two losses a clear yes was missed, because of "है या नहीं" (or not) and "no backup needed". In the third, "what is a retry?" was answered with what a restart is. The rotation mistake and both missed yeses are fixed and checked in code, but not played again on Sarvam. The retry answer is still open.
+
+The key used allows 60 requests a minute. The fake players send up to 100, so a run on it needs slowing down, or Sarvam refuses some and the run stops.
 
 ## Keep, change, replace
 
