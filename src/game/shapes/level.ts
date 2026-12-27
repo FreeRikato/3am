@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { actionNames } from "./form";
 import { levelLinesSchema, lineIdSchema, teamLinesSchema } from "./lines";
+import { notesSchema } from "./notes";
 import { reportWordsSchema } from "./review";
 
 const actionName = z.enum(actionNames);
@@ -68,6 +69,7 @@ export const levelFactsSchema = z.strictObject({
   riskyActions: z.array(actionName),
   lines: levelLinesSchema,
   team: teamLinesSchema,
+  notes: notesSchema,
   report: reportWordsSchema,
 });
 export type LevelFacts = z.infer<typeof levelFactsSchema>;

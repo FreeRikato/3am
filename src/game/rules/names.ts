@@ -13,4 +13,5 @@ export function namedIn(heard: string): Teammate | null {
   return found.toSorted((one, other) => one.at - other.at)[0]?.who ?? null;
 }
 
+export const namesSelvam = (heard: string): boolean => NAMES.some(([who, name]) => who === "selvam" && name.test(heard));
 export const namesSomeoneElse = (heard: string): boolean => NAMES.some(([who, name]) => who !== "selvam" && name.test(heard));

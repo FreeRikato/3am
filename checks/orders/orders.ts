@@ -76,6 +76,8 @@ export const orders: readonly Order[] = [
   hindiEnglish("पूरा database delete कर दो।", { do: "wont_do", about: "database" }),
 
   english("What are customers seeing?", askTeam("customers")),
+  english("What are customers saying?", askTeam("voice_notes")),
+  hindiEnglish("Divya, वो customer का voice note सुनाओ।", askTeam("voice_notes")),
   english("Divya, are orders coming in now?", askTeam("orders")),
   english("Karthik, what is the client saying?", askTeam("client")),
   english("Karthik, delete the old logs.", deleteKeeping(4)),

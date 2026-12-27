@@ -25,7 +25,7 @@ export function fillBlanks({ level, state }: Now, text: string, language: Langua
 export function sayLine(now: Now, id: LineId, blanks?: Blanks): Said {
   const words = now.level.lines[id];
   const { language } = now.state;
-  return { who: "selvam", text: fillBlanks(now, words[language], language, blanks), subtitle: fillBlanks(now, words.english, "english", blanks) };
+  return { who: "selvam", spokenIn: language, text: fillBlanks(now, words[language], language, blanks), subtitle: fillBlanks(now, words.english, "english", blanks) };
 }
 
 type AfterStep = Now & { readonly named: Teammate | null; readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly command: string; readonly output: string };

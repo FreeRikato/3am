@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { keywordBrain } from "@/game/brain/fake";
 import { createGame } from "@/game/play";
-import { startSecondCall } from "@/game/rules";
+import { startSecondCall, takeTurn } from "@/game/rules";
 import { pretendServer } from "@/game/server";
 import type { Action, GameEvent, GameState } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
-import { deleteEverything, keepFourHours, order, orderAndSayYes, secondCallAt, stateWith } from "../helpers";
+import { deleteEverything, fillForm, keepFourHours, order, orderAndSayYes, secondCallAt, stateWith } from "../helpers";
 
 const { karthik } = level1.team;
 type Update = Extract<Action, { do: "tell_client" }>;
@@ -109,6 +109,23 @@ describe("engine", () => {
   test("he does not ask a player who has already told him", async () => {
     const { said } = await playAll(update("disk_full", "still_working", "not_yet"), { do: "check_errors" }, { do: "find_big" }, { do: "check_disk" });
     expect(said.flat()).not.toContain(ASKS);
+  });
+
+  test.each([
+    ["The disk got full of logs. We're clearing them, but it's not fixed yet.", false],
+    ["Tell the client we are deleting the old logs", false],
+    ["Disk full, logs delete பண்ணிட்டு இருக்கோம்னு சொல்லு", false],
+    ["बोलो कि logs delete कर रहे हैं", false],
+    ["Tell them the disk is full. Delete the old logs.", true],
+    ["Say we're on it, and clear the logs", true],
+    ["Selvam, the logs have to go. Karthik, say we're on it.", true],
+    ["Disk full-னு சொல்லு. பழைய logs delete பண்ணு", true],
+    ["बोलो disk full है। पुराने logs delete कर दो", true],
+  ])("%j to Karthik also asks Selvam to delete: %s", async (heard, isOrder) => {
+    const form = fillForm(update("disk_full", "still_working", "not_yet"), keepFourHours);
+    const { state } = await takeTurn({ level: level1, state: stateWith(), turn: 1, heard, form, server: pretendServer, minutes: 2 });
+    expect(state.pendingYes).toEqual(isOrder ? [keepFourHours] : []);
+    expect(state.update.told).toHaveLength(1);
   });
 
   test("telling him something never touches a waiting delete", async () => {

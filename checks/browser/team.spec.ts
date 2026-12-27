@@ -105,4 +105,43 @@ test.describe("engine", () => {
       await page.screenshot({ path: `.verify/screens/${name}-26-skill-card.png`, fullPage: true });
     });
   }
+
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test(`Divya plays a customer's voice note and says what it means, on a ${name}`, async ({ player }) => {
+      const { page } = player;
+      await page.setViewportSize(viewport);
+      await player.ring();
+      await player.pickUp();
+      const caption = page.locator("[aria-live=polite]");
+      await player.speak("What do customers see?");
+      await player.yourTurn();
+      await expect(caption).toContainText("There's a voice note too. Should I play it?");
+      await player.speak("Yes");
+      await expect(caption).toContainText("A customer, in Telugu");
+      await expect(caption.locator("[lang=te]")).toBeVisible();
+      await expect(page.getByRole("status")).toHaveText("A customer is speaking");
+      await expect(page.getByText(name === "laptop" ? "playing a note" : "Divya is playing a voice note. Karthik is on mute")).toBeVisible();
+      await player.shoot(`${name}-27-voice-note`);
+      await expect(caption).toContainText("So Pay started failing at about 2:27.", { timeout: 15_000 });
+      await player.yourTurn();
+      await player.shoot(`${name}-28-what-it-means`);
+    });
+
+    test(`after every log was deleted, Karthik asks for one in the second call, on a ${name}`, async ({ player }) => {
+      const { page } = player;
+      await page.setViewportSize(viewport);
+      await player.ring();
+      await player.pickUp();
+      await player.speak("Tell the client it is fixed");
+      await player.yourTurn();
+      await player.speak("Delete everything");
+      await player.yourTurn();
+      await player.speak("Yes");
+      await expect(page.getByText("calling again")).toBeVisible({ timeout: 15_000 });
+      await player.pickUp();
+      await expect(page.getByText("Karthik: Hey... I told the client it's fixed, like we said. Now they want the log from when it broke.")).toBeVisible();
+      await expect(page.locator("[aria-live=polite]")).toContainText("None left, we deleted them all.");
+      await player.shoot(`${name}-29-wants-the-log`);
+    });
+  }
 });

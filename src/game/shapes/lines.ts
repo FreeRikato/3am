@@ -130,6 +130,8 @@ const divyaLineSchema = z.enum([
   "orders_up",
   "orders_back",
   "orders_stopped",
+  "offer_note",
+  "no_more_notes",
 ]);
 export type DivyaLineId = z.infer<typeof divyaLineSchema>;
 

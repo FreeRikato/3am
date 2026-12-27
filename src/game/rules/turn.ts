@@ -2,12 +2,13 @@ import type { Action, GameEvent, GameState, Outcome, ScoreEvent } from "@/game/s
 import { agreesWithSelvam, deleteBeforeCopy, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
+import { hearCustomers } from "./notes";
 import { keepOffLimits } from "./off-limits";
 import { namedIn } from "./names";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
 import { askNamed, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
-import { wantsUpdate, withUpdate } from "./update";
+import { keepToTheUpdate, wantsUpdate, withUpdate } from "./update";
 import type { Now, Said, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -16,7 +17,7 @@ type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "ver
 const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput): readonly Action[] {
-  const allowed = settleDebug(heard, keepOffLimits(heard, written));
+  const allowed = settleDebug(heard, keepOffLimits(heard, keepToTheUpdate(heard, written)));
   const form = { steps: allowed.filter((step, index) => allowed.findIndex((one) => isSame(one, step)) === index) };
   const [asked] = state.pendingYes;
   if (!asked) {
@@ -64,6 +65,9 @@ function askFirst(now: Now, action: Action, isAgain: boolean): Said {
 
 export const isStrayYes = ({ state, heard, form }: Pick<TurnInput, "state" | "heard" | "form">): boolean =>
   state.pendingYes.length === 0 && !state.offered && form.steps.every((step) => step.do === "yes") && !isOnlyYes(heard);
+
+type AboutCustomers = Extract<Action, { do: "ask_team" }> & { readonly about: "customers" | "voice_notes" };
+const isAboutCustomers = (step: Action): step is AboutCustomers => step.do === "ask_team" && (step.about === "customers" || step.about === "voice_notes");
 
 const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
 
@@ -190,6 +194,12 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
     if (action.do === "tell_client") state = withUpdate({ level, state }, action);
+    if (isAboutCustomers(action)) {
+      const heardFrom = hearCustomers({ level, state }, { about: action.about, canPlay: !isAsking && steps.length === 1 });
+      state = heardFrom.state;
+      heardFrom.facts.forEach(tell);
+      continue;
+    }
     const line = lineForStep({ level, state, named, before, action, refused, command: result.command, output: result.output });
     tell(isOther(action) && reason ? reason : line);
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };

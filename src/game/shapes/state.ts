@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { actionNames, actionSchema } from "./form";
-import { languageSchema, teammateSchema } from "./talk";
+import { noteSchema } from "./notes";
+import { languageSchema, speakerSchema, spokenLanguageSchema } from "./talk";
 
 const turn = z.int().nonnegative();
 
@@ -44,11 +45,12 @@ export const gameStateSchema = z.strictObject({
   settings: z.strictObject({ debugLogging: z.boolean(), releaseUndone: z.boolean() }),
   pendingYes: z.array(actionSchema),
   offered: actionSchema.nullable(),
-  talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string(), subtitle: z.string().optional() })),
+  talk: z.array(z.strictObject({ who: z.enum(["player", ...speakerSchema.options]), spokenIn: spokenLanguageSchema.optional(), text: z.string(), subtitle: z.string().optional() })),
   done: z.array(z.strictObject({ turn, do: z.enum(actionNames) })),
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
   appStartedSeconds: z.number(),
   scoreEvents: z.array(scoreEventSchema),
+  notes: z.strictObject({ offered: z.boolean(), played: z.array(noteSchema) }),
   update: z.strictObject({
     asked: z.boolean(),
     told: z.array(z.strictObject({ turn, clear: z.boolean(), tooEarly: z.boolean() })),

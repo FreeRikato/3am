@@ -38,6 +38,8 @@ export const level1Team: LevelFacts["team"] = {
     orders_down: { hindi: "नहीं, orders नहीं आ रहे।", english: "No, orders aren't coming in." },
     orders_up: { hindi: "हाँ, orders आ रहे हैं।", english: "Yeah, orders are coming in." },
     orders_back: { hindi: "रुको, एक order आया। दो। हाँ, आ रहे हैं।", english: "Wait, one order came. Two. Yeah, they're coming." },
+    offer_note: { hindi: "एक voice note भी आया है। सुनाऊँ?", english: "There's a voice note too. Should I play it?" },
+    no_more_notes: { hindi: "बस, इतने ही notes थे।", english: "That's all the notes I have." },
     orders_stopped: { hindi: "Orders फिर से रुक गए।", english: "Orders stopped again." },
   },
 };

@@ -32,7 +32,7 @@ export const tamilEnglish = orderIn("tamil-english", "needed");
 export const hindiEnglish = orderIn("hindi-english", "needed");
 
 export const deleteKeeping = (hours: number): Action => ({ do: "delete_logs", keep_last_hours: hours });
-export const askTeam = (about: "customers" | "orders" | "client"): Action => ({ do: "ask_team", about });
+export const askTeam = (about: "customers" | "voice_notes" | "orders" | "client"): Action => ({ do: "ask_team", about });
 type Update = Extract<Action, { do: "tell_client" }>;
 export const tellClient = (broke: Update["broke"], done: Update["done"], fixed: Update["fixed"]): Action => ({ do: "tell_client", broke, done, fixed });
 export const KARTHIK_ASKED: Context = { before: level1.team.karthik.want_update };

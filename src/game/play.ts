@@ -2,7 +2,7 @@ import "server-only";
 import type { Brain } from "@/game/brain";
 import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
-import { languageOf, type BrainForm, type GameEvent, type GameState, type Language, type LevelFacts, type SpokenLine, type Teammate } from "@/game/shapes";
+import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 import type { Store } from "@/game/store";
 
 type GameParts = {
@@ -28,19 +28,14 @@ const join = (facts: readonly SpokenLine[]): SpokenLine => ({
 
 const ids = ({ callId, turn }: GameState) => ({ version: 3, callId, turn }) as const;
 
-const lineEvent = (state: GameState, line: Said): GameEvent => ({
-  ...ids(state),
-  type: "line",
-  spokenIn: languageOf({ who: line.who, language: state.language }),
-  ...line,
-});
+const lineEvent = (state: GameState, line: Said): GameEvent => ({ ...ids(state), type: "line", ...line });
 const stateEvent = (state: GameState): GameEvent => ({ ...ids(state), type: "state", state });
 
 function lastSaid(state: GameState): Events {
   const sinceThePlayer = state.talk.slice(state.talk.findLastIndex(({ who }) => who === "player") + 1);
   return sinceThePlayer
     .slice(-MOST_SPEAKERS)
-    .flatMap(({ who, text, subtitle = text }) => (who === "player" ? [] : [lineEvent(state, { who, text, subtitle })]));
+    .flatMap(({ who, spokenIn, text, subtitle }) => (who === "player" || !spokenIn || !subtitle ? [] : [lineEvent(state, { who, spokenIn, text, subtitle })]));
 }
 
 export function createGame({ level, brain, server, store, onLine }: GameParts) {
@@ -48,10 +43,10 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     const speakers = [...new Set(told.facts.map(({ who }) => who))];
     const parts = speakers.map((who) => ({ ...told, facts: told.facts.filter((fact) => fact.who === who) }));
     return Promise.all(
-      parts.map(async (part, index) => {
-        const who = speakers[index] ?? "selvam";
-        const line = who === "selvam" ? selvamsLine(state, part, order) : speakers.length === 1 ? teamLine(state, part, order, who) : join(part.facts);
-        return { who, ...(await line) };
+      parts.map(async (part) => {
+        const [{ who, spokenIn } = { who: "selvam", spokenIn: state.language } as const] = part.facts;
+        const reword = who !== "customer" && speakers.length === 1 ? teamLine(state, part, order, who) : join(part.facts);
+        return { who, spokenIn, ...(await (who === "selvam" ? selvamsLine(state, part, order) : reword)) };
       }),
     );
   }

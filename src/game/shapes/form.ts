@@ -32,7 +32,7 @@ const answerQuestion = z.strictObject({
 
 const askTeam = z.strictObject({
   do: z.literal("ask_team"),
-  about: z.enum(["customers", "orders", "client"]),
+  about: z.enum(["customers", "voice_notes", "orders", "client"]),
 });
 
 const tellClient = z.strictObject({

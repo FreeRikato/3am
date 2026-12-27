@@ -9,15 +9,16 @@ export const MOST_SPEAKERS = 2;
 
 export function sayKarthik(now: Now, id: KarthikLineId, blanks?: Blanks): Said {
   const text = fillBlanks(now, now.level.team.karthik[id], "english", blanks);
-  return { who: "karthik", text, subtitle: text };
+  return { who: "karthik", spokenIn: "english", text, subtitle: text };
 }
 
 export function sayDivya(now: Now, id: DivyaLineId, blanks?: Blanks): Said {
   const { hindi, english } = now.level.team.divya[id];
-  return { who: "divya", text: fillBlanks(now, hindi, "hindi", blanks), subtitle: fillBlanks(now, english, "english", blanks) };
+  return { who: "divya", spokenIn: "hindi", text: fillBlanks(now, hindi, "hindi", blanks), subtitle: fillBlanks(now, english, "english", blanks) };
 }
 
 type TeamStep = Extract<Action, { do: "ask_team" | "tell_client" }>;
+const turnOf = ({ who }: Said): Teammate => (who === "customer" ? "divya" : who);
 export const isForTeam = (step: Action): step is TeamStep => step.do === "ask_team" || step.do === "tell_client";
 
 export function answerFromTeam(now: Now, step: TeamStep): Said {
@@ -25,6 +26,7 @@ export function answerFromTeam(now: Now, step: TeamStep): Said {
   const full = isFull(now.state);
   switch (step.about) {
     case "customers":
+    case "voice_notes":
       return sayDivya(now, full ? "customers_down" : "customers_up");
     case "orders":
       return sayDivya(now, full ? "orders_down" : "orders_up");
@@ -48,11 +50,11 @@ type Turns = { readonly named: Teammate | null; readonly facts: readonly Said[] 
 
 export function inTurns(now: Now, { named, facts }: Turns): readonly Said[] {
   const isWaiting = now.state.pendingYes.length > 0;
-  const speakers = [...new Set(facts.map(({ who }) => who))].toSorted((one, other) =>
+  const speakers = [...new Set(facts.map(turnOf))].toSorted((one, other) =>
     isWaiting ? Number(one === "selvam") - Number(other === "selvam") : 0,
   );
   const [only] = speakers;
   if (named && only && speakers.length === 1 && named !== only) return [handOver(now, named, only), ...facts];
   const kept = isWaiting && speakers.length > MOST_SPEAKERS ? [speakers[0], "selvam"] : speakers.slice(0, MOST_SPEAKERS);
-  return kept.flatMap((speaker) => facts.filter(({ who }) => who === speaker));
+  return kept.flatMap((speaker) => facts.filter((fact) => turnOf(fact) === speaker));
 }

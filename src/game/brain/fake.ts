@@ -21,6 +21,7 @@ const updateIn = (heard: string): Action => ({
 
 const keywords: readonly (readonly [RegExp, (heard: string) => Action])[] = [
   [/\btell (the )?client/, updateIn],
+  [/customers?.*saying|voice notes?/, () => ({ do: "ask_team", about: "voice_notes" })],
   [/\b(customers?|complain\w*)\b/, () => ({ do: "ask_team", about: "customers" })],
   [/orders? .*(coming|back|working)|(any|new) orders/, () => ({ do: "ask_team", about: "orders" })],
   [/\bclient\b/, () => ({ do: "ask_team", about: "client" })],

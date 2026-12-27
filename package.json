@@ -16,7 +16,8 @@
     "verify": "bun --tsconfig-override=scripts/tsconfig.json scripts/verify.ts",
     "verify:paid": "bun --tsconfig-override=scripts/tsconfig.json scripts/verify-paid.ts",
     "verify:questions": "bun --tsconfig-override=scripts/tsconfig.json scripts/verify-questions.ts",
-    "record:waiting": "bun --tsconfig-override=scripts/tsconfig.json scripts/record-waiting.ts",
+    "record:lines": "bun --tsconfig-override=scripts/tsconfig.json scripts/record-lines.ts",
+    "record:notes": "bun --tsconfig-override=scripts/tsconfig.json scripts/record-notes.ts",
     "verify:calls": "next build && bun --tsconfig-override=scripts/tsconfig.json scripts/real-calls.ts",
     "verify:players": "bun --tsconfig-override=scripts/tsconfig.json scripts/players.ts"
   },

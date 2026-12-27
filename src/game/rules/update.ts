@@ -1,5 +1,6 @@
 import type { Action, GameState, KarthikLineId } from "@/game/shapes";
 import { isFull } from "./disk";
+import { namesSelvam } from "./names";
 import { LOOKS } from "./review";
 import { hasWon } from "./score";
 import type { Now } from "./types";
@@ -28,6 +29,15 @@ export function judgeUpdate(now: Now, { broke, done, fixed }: Update): Judged {
   const saysHowItStands = isFixed ? fixed === "all_fixed" : fixed === "not_yet" || done === "still_working";
   const clear = (broke === "disk_full" || broke === "debug_logging") && isTrue[done] && saysHowItStands;
   return { clear, tooEarly: false, line: clear ? "update_clear" : "update_vague" };
+}
+
+const ORDERS_A_DELETE =
+  /((^|[.,;!?।]|\b(then|and)\b) *(please )?(delete|clear|clean|remove|wipe)\b)|(delete|clear|clean|remove|டெலிட்) *(பண்ணு|பண்ணிடு)|அழிச்சிடு|(delete|clear|clean|remove|साफ|डिलीट) *(करो|कर दो)|हटाओ|हटा दो|मिटाओ|मिटा दो/i;
+
+export function keepToTheUpdate(heard: string, steps: readonly Action[]): readonly Action[] {
+  const isUpdate = steps.some((step) => step.do === "tell_client");
+  if (!isUpdate || ORDERS_A_DELETE.test(heard) || namesSelvam(heard)) return steps;
+  return steps.filter((step) => step.do !== "delete_logs");
 }
 
 export function wantsUpdate({ state }: Now, ran: readonly Action["do"][]): boolean {

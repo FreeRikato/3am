@@ -6,6 +6,7 @@ import type { PretendServer } from "@/game/server";
 import type { GameEvent, Language, LevelFacts, Problem } from "@/game/shapes";
 import type { Store } from "@/game/store";
 import { waitingLinesIn, type Voice } from "@/game/voice";
+import { readNote } from "@/game/voice/notes";
 import { readWav } from "@/game/voice/wav";
 
 const LONGEST_SECONDS = 29;
@@ -63,8 +64,8 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
     signal?: AbortSignal,
   ): AsyncGenerator<GameEvent, void> {
     const lines = events.filter((event) => event.type === "line");
-    const sounds = lines.map(({ who, text }) =>
-      voice.speak({ who, text, language, signal }).catch((error: unknown) => {
+    const sounds = lines.map(({ who, spokenIn, text }) =>
+      (who === "customer" ? readNote(spokenIn) : voice.speak({ who, text, language, signal })).catch((error: unknown) => {
         if (signal?.aborted) return null;
         return error instanceof SarvamProblem && error.kind === "cap" ? ("cap" as const) : ("no_voice" as const);
       }),

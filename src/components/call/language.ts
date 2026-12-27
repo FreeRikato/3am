@@ -1,3 +1,3 @@
-import type { Language } from "@/game/shapes";
+import type { SpokenLanguage } from "@/game/shapes";
 
-export const LANGUAGE_CODES: Record<Language, string> = { tamil: "ta", hindi: "hi", english: "en" };
+export const LANGUAGE_CODES: Record<SpokenLanguage, string> = { tamil: "ta", hindi: "hi", english: "en", telugu: "te", bengali: "bn", marathi: "mr" };
