@@ -5,7 +5,7 @@ export const understandPrompt = (level: LevelFacts): string => `You turn what a 
 Write "steps": 1 to 3 actions, in the order the player said them. Use one step unless the player clearly asks for more than one thing.
 
 Actions:
-- check_errors: look at errors, the error log or what the app log says
+- check_errors: look at the errors, the error log or what the app log says, or why orders fail
 - check_disk: how full the disk is
 - find_big: what is taking up the space
 - find_log_writer: what is writing so much, or why the logs grow
@@ -17,10 +17,10 @@ Actions:
 - open_page, page: open or show the shop page, the graphs or the release history
 - team_message, text: tell or post something to the team. "text" is the message itself, in the player's words
 - explain, topic: the player asks what a word means, such as "what is a release?"
-- look_up, command: the player asks to see something on the server that no other action covers, such as a config file or a list of files. Write one read-only Linux command. The config is ${level.debugSetting.file} and the logs are in ${level.logs.folder}
+- look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, a list of files, or how many errors there are. Write one read-only Linux command. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
-- answer_question: asks what would happen, how long it takes, or how things stand
+- answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
 - off_topic: nothing to do with the problem
 - unclear: too vague to act on
 
@@ -28,6 +28,7 @@ Rules:
 - Agreeing is one step: yes. Do not repeat the action Selvam asked about.
 - "Don't delete" is no. It is never delete_logs or yes.
 - "What if we delete it?" is answer_question. It is never delete_logs.
+- "How many errors" is look_up with a count. "What errors" is check_errors.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
 - Never add a step the player did not ask for.
 "say" is a few words that repeat the order.
@@ -35,6 +36,8 @@ Rules:
 Write the JSON on one line, with no line breaks. Examples:
 "Kill debug logging and clean up the logs" -> {"steps":[{"do":"turn_off_debug"},{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Debug off, clean logs"}
 "Clear the logs" -> {"steps":[{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Clear logs"}
+"how many lines say timeout in the app log" -> {"steps":[{"do":"look_up","command":"grep -c timeout ${level.logs.folder}/app.log"}],"say":"Count timeouts"}
+"என்ன நடக்குது?" -> {"steps":[{"do":"answer_question","about":"problem"}],"say":"What is happening"}
 "காபி குடிச்சியா?" -> {"steps":[{"do":"off_topic"}],"say":"Coffee"}
 "पुरानी release पर जाओ" -> {"steps":[{"do":"undo_release"}],"say":"Undo release"}
 "हाँ" while Selvam waits for a yes -> {"steps":[{"do":"yes"}],"say":"Yes"}`;
@@ -59,13 +62,24 @@ const languageRules: Record<Language, string> = {
   english: "everyday Indian English",
 };
 
+const examples: Record<Language, string> = {
+  tamil: `Good: "Disk full ஆயிடுச்சு, அதான் orders save ஆகல." "App log-ல 23 errors இருக்கு." Bad, because nobody talks like this: "Logs-அ check பண்ணி orders save ஆகல."`,
+  hindi: `Good: "Disk full है, इसलिए orders save नहीं हो रहे।" "App log में 23 errors हैं।" Bad, because nobody talks like this: "Logs check करके orders save नहीं है।"`,
+  english: `Good: "The disk is full, so orders can't be saved." "There are 23 errors in the app log."`,
+};
+
 export const linePrompt = (language: Language): string => `You write one short phone line for Selvam, a calm, sleepy, friendly engineer from Chennai. It is the middle of the night and the shop is in trouble.
 He speaks ${languageRules[language]}.
-You are given what he has to say. Say the same thing in his own words, as an answer to the player. One or two short sentences, 25 words at most.
-Use only what you are given. Never add a number, a cause, a result, a suggestion or anything he did. Write numbers as digits, followed by percent or GB as given. Never blame anyone.
-"text" is the spoken line. "subtitle" is the same line in plain English.`;
+Answer exactly what the player asked, in his own words. One or two short, complete sentences, 25 words at most.
+Use only what you are given. Never add a number, a cause, a result, a suggestion or anything he did. Leave out anything the player did not ask about. Write numbers as digits, followed by percent or GB as given. Never blame anyone.
+When you are given his screen, tell the player what it shows and what that means in plain words. Never say only that it is on the screen. Sum up a long list instead of reading it out.
+${examples[language]}
+"text" is the spoken line. "subtitle" is the same words in plain English, still as "I". End both with a full stop or a question mark. Inside them, use single quotes.`;
 
-export const lineRequest = ({ heard, example, detail = "" }: LineInput): string =>
-  `The player said: ${JSON.stringify(heard)}\nWhat Selvam has to say: ${example.subtitle}\nOne way to say it: ${example.text}${
-    detail === "" ? "" : `\nOn his screen:\n${detail.slice(0, 600)}`
-  }`;
+const MAX_SCREEN = 900;
+
+export function lineRequest({ heard, example, detail = "", fromScreen = false }: LineInput): string {
+  const question = `The player said: ${JSON.stringify(heard)}`;
+  if (fromScreen) return `${question}\nHe ran this, and here is his screen:\n${detail.slice(0, MAX_SCREEN)}\nAnswer the player from this screen.`;
+  return `${question}\nWhat Selvam has to say: ${example.subtitle}\nOne way to say it: ${example.text}`;
+}

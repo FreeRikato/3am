@@ -39,6 +39,8 @@ function blanks(action: Action): string {
       return String(action.keep_last_hours);
     case "open_page":
       return action.page;
+    case "answer_question":
+      return action.about;
     case "explain":
       return action.topic;
     default:

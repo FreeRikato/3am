@@ -57,7 +57,7 @@ const inEnglishLetters = (text: string): string =>
 
 type LineInput = Now & {
   readonly line: SpokenLine;
-  readonly told: Pick<Told, "facts" | "ran">;
+  readonly told: Pick<Told, "facts" | "ran"> & { readonly detail?: string };
   readonly heard: string;
 };
 
@@ -65,14 +65,18 @@ type Claim = { readonly words: RegExp; readonly holds: (input: LineInput) => boo
 
 const ranAny = (...names: readonly Told["ran"][number][]) => ({ told }: LineInput) => names.some((name) => told.ran.includes(name));
 
+const lookedAt = ({ told }: LineInput): string => (told.ran.includes("look_up") ? (told.detail ?? "") : "");
+
 const claims: readonly Claim[] = [
+  { words: /[1-9]\d*\s*errors?\b/i, holds: (input) => /grep[^\n]*error/i.test(lookedAt(input)) },
+  { words: /orders?\s*(are not|aren['’]t|not)\s*(coming|going|working)|orders? வரல|orders? नहीं/i, holds: ({ state }) => isFull(state) },
   {
     words:
       /\b(deleted|cleared|removed|wiped|erased|cleaned)\b|(delete|clear|clean|remove)\s*(பண்ணிட்ட|பண்ணியாச்சு|ஆயிடுச்சு|ஆச்சு)|அழிச்சிட்ட|அழிச்சாச்சு|(delete|clear|clean|remove|साफ़?|हटा|मिटा)\s*(कर\s*)?(दि|दी|चुक|हो ग)/i,
     holds: ranAny("delete_logs"),
   },
   {
-    words: /orders?\b[^.?!।]*(\b(coming|flowing|going through|back|working)\b|வருது|போகுது|வர ஆரம்பி|आ रहे|जा रहे|आने लग)/i,
+    words: /orders?\b(?![^.?!।]*(n['’]t|\bnot\b|வரல|नहीं))[^.?!।]*(\b(coming|flowing|going through|back|working)\b|வருது|போகுது|வர ஆரம்பி|आ रहे|जा रहे|आने लग)/i,
     holds: ({ state }) => !isFull(state),
   },
   {
@@ -87,9 +91,14 @@ const claims: readonly Claim[] = [
   },
   { words: /debug[^.?!।]*(\b(is|still) on\b|on-ல|on है)/i, holds: ({ state }) => state.settings.debugLogging },
   { words: /restarted|restart\s*(பண்ணிட்ட|ஆயிடுச்சு|कर दि|हो ग)/i, holds: ranAny("restart", "turn_off_debug", "undo_release") },
+  {
+    words: /\b(no|zero|0) errors?\b|errors? எதுவும் இல்ல|errors? (ஒண்ணும்|எதும்) இல்ல|कोई errors? नहीं/i,
+    holds: ({ state, told }) => !isFull(state) && !/ERROR|^[1-9]\d*$/m.test(told.detail ?? ""),
+  },
   { words: /added[^.?!]*(disk|space|storage)|(rolled|reverted) back|\bupgraded\b/i, holds: ranAny("undo_release") },
 ];
 
+const FINISHED = /[.?!।…]["'”’)]*\s*$/;
 const secrets = [/debug/i, /release|deploy|version/i];
 
 const scripts: Record<Language, (text: string) => boolean> = {
@@ -100,10 +109,14 @@ const scripts: Record<Language, (text: string) => boolean> = {
 
 export function lineIsTrue(input: LineInput): boolean {
   const { level, state, line, told, heard } = input;
-  const facts = told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ");
+  const screen = told.ran.includes("look_up") ? (told.detail ?? "").replace(/(\d)G\b/g, "$1 GB") : "";
+  const facts = `${told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ")} ${screen}`;
   const said = inEnglishLetters(`${line.text}\n${line.subtitle}`);
   return (
     line.text.length <= MAX_LINE &&
+    FINISHED.test(line.text) &&
+    FINISHED.test(line.subtitle) &&
+    !/\bSelvam\b/.test(line.subtitle) &&
     scripts[state.language](line.text) &&
     scripts.english(line.subtitle) &&
     [line.text, line.subtitle].every((text) => numbersMatchState({ level, state, line: text, facts })) &&

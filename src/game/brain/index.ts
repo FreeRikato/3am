@@ -7,6 +7,7 @@ export type LineInput = BrainInput & {
   readonly who: Teammate;
   readonly example: SpokenLine;
   readonly detail?: string;
+  readonly fromScreen?: boolean;
 };
 
 export interface Brain {

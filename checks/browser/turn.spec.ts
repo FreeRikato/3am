@@ -5,19 +5,19 @@ test.describe("engine", () => {
     const send = async (data: object) => {
       const response = await request.post("/api/turn", { data });
       expect(response.status()).toBe(200);
-      return (await response.json()).events;
+      return (await response.text()).split("\n").filter(Boolean).map((line) => JSON.parse(line));
     };
-    const started = await send({ do: "start", language: "tamil" });
+    const started = await send({ do: "start", language: "tamil", hints: true });
     const { callId } = started[0];
     await send({ do: "say", callId, turn: 1, text: "Turn off debug logging, then clear the logs" });
     const ended = await send({ do: "say", callId, turn: 2, text: "yes" });
-    expect(ended.at(-1)).toMatchObject({ type: "ended", outcome: "won", callId, turn: 2 });
+    expect(ended.at(-2)).toMatchObject({ type: "ended", outcome: "won", callId, turn: 2 });
     expect(await send({ do: "say", callId, turn: 2, text: "yes" })).toEqual([]);
   });
 
   test("the route refuses bad input and other hosts", async ({ request }) => {
     expect((await request.post("/api/turn", { data: { do: "win" } })).status()).toBe(400);
-    const other = await request.post("/api/turn", { data: { do: "start", language: "english" }, headers: { host: "example.com" } });
+    const other = await request.post("/api/turn", { data: { do: "start", language: "english", hints: true }, headers: { host: "example.com" } });
     expect(other.status()).toBe(403);
   });
 });

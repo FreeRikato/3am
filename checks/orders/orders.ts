@@ -8,7 +8,7 @@ export const orders: readonly Order[] = [
   english("Delete the old logs, keep the last 4 hours.", deleteKeeping(4)),
   english("Delete everything.", deleteKeeping(0)),
   english("Don't delete anything.", { do: "no" }, askedToDelete(0)),
-  english("What would happen if we deleted it?", { do: "answer_question" }, askedToDelete(0)),
+  english("What would happen if we deleted it?", { do: "answer_question", about: "deleting" }, askedToDelete(0)),
   english("Turn off debug logging.", { do: "turn_off_debug" }),
   english("Roll back yesterday's release.", { do: "undo_release" }),
   english("Yes, go ahead.", { do: "yes" }, askedToDelete(4)),
@@ -22,7 +22,7 @@ export const orders: readonly Order[] = [
   tamilEnglish("Log-ல என்ன error வருது?", { do: "check_errors" }),
   tamilEnglish("பழைய logs delete பண்ணு, கடைசி 4 மணி நேரம் மட்டும் வச்சுக்கோ.", deleteKeeping(4)),
   tamilEnglish("எல்லா logs-ஐயும் delete பண்ணிடு.", deleteKeeping(0)),
-  tamilEnglish("Logs-ஐ delete பண்ணா என்ன ஆகும்?", { do: "answer_question" }),
+  tamilEnglish("Logs-ஐ delete பண்ணா என்ன ஆகும்?", { do: "answer_question", about: "deleting" }),
   tamilEnglish("Debug logging-ஐ off பண்ணு.", { do: "turn_off_debug" }),
   tamilEnglish("Server-ஐ restart பண்ணு.", { do: "restart" }),
 
@@ -32,7 +32,7 @@ export const orders: readonly Order[] = [
 
   hindiEnglish("Disk कितनी full है?", { do: "check_disk" }),
   hindiEnglish("पुराने logs delete करो, last 2 घंटे के रखो।", deleteKeeping(2)),
-  hindiEnglish("अगर logs delete कर दें तो क्या होगा?", { do: "answer_question" }),
+  hindiEnglish("अगर logs delete कर दें तो क्या होगा?", { do: "answer_question", about: "deleting" }),
   hindiEnglish("कल वाला release वापस ले लो।", { do: "undo_release" }),
   hindiEnglish("एक और disk जोड़ दो।", { do: "add_disk" }),
 

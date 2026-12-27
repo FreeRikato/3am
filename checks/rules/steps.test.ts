@@ -124,7 +124,7 @@ describe("engine", () => {
 
   test("a question while a delete is waiting keeps it waiting", async () => {
     const asked = await order(start, keepFourHours);
-    const { state } = await order(asked.state, { do: "answer_question" });
+    const { state } = await order(asked.state, { do: "answer_question", about: "deleting" });
     expect(state.pendingYes).toEqual([keepFourHours]);
     expect(state.disk).toEqual(start.disk);
   });

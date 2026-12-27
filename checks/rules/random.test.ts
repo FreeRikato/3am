@@ -19,7 +19,7 @@ const actions: readonly Action[] = [
   { do: "check_errors" }, { do: "check_disk" }, { do: "find_big" }, { do: "find_log_writer" }, { do: "restart" },
   { do: "add_disk" }, { do: "open_page", page: "graphs" }, { do: "open_page", page: "releases" },
   { do: "team_message", text: "Working on it" }, { do: "look_up", command: "du -sh /var/log/shop" },
-  { do: "look_up", command: "rm -rf /" }, { do: "explain", topic: "logs" }, { do: "answer_question" }, { do: "unclear" },
+  { do: "look_up", command: "rm -rf /" }, { do: "explain", topic: "logs" }, { do: "answer_question", about: "problem" }, { do: "unclear" },
 ];
 
 describe("engine", () => {
@@ -28,7 +28,7 @@ describe("engine", () => {
     for (let seed = first; seed < first + 50; seed += 1) {
       const random = randomFrom(seed);
       const pick = () => actions[Math.floor(random() * actions.length)] ?? { do: "unclear" as const };
-      let state = startCall({ level: level1, callId: `call-${seed}`, language: "english" });
+      let state = startCall({ level: level1, callId: `call-${seed}`, language: "english", hints: true });
       for (let count = 0; count < 25; count += 1) {
         if (state.outcome === "second_call") state = startSecondCall({ level: level1, state });
         if (state.outcome !== null) break;

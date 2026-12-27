@@ -15,7 +15,7 @@ const teamMessage = z.strictObject({
   text: z.string().min(1).max(300),
 });
 
-export const topicSchema = z.enum(["disk", "logs", "debug_logging", "release", "restart", "df", "other"]);
+export const topicSchema = z.enum(["disk", "logs", "debug_logging", "release", "restart", "df", "server", "other"]);
 export type Topic = z.infer<typeof topicSchema>;
 
 const explain = z.strictObject({ do: z.literal("explain"), topic: topicSchema });
@@ -23,6 +23,11 @@ const explain = z.strictObject({ do: z.literal("explain"), topic: topicSchema })
 const lookUp = z.strictObject({
   do: z.literal("look_up"),
   command: z.string().min(1).max(200),
+});
+
+const answerQuestion = z.strictObject({
+  do: z.literal("answer_question"),
+  about: z.enum(["problem", "deleting", "time", "next_step"]),
 });
 
 const withoutBlanks = z.strictObject({
@@ -37,13 +42,12 @@ const withoutBlanks = z.strictObject({
     "add_disk",
     "yes",
     "no",
-    "answer_question",
     "off_topic",
     "unclear",
   ]),
 });
 
-const withBlanks = [deleteLogs, openPage, teamMessage, explain, lookUp] as const;
+const withBlanks = [deleteLogs, openPage, teamMessage, explain, lookUp, answerQuestion] as const;
 
 export const actionSchema = z.discriminatedUnion("do", [...withBlanks, withoutBlanks]);
 export type Action = z.infer<typeof actionSchema>;
@@ -58,5 +62,5 @@ export const brainFormSchema = z
     steps: z.array(actionSchema).min(1).max(3),
     say: z.string().min(1).max(500),
   })
-  .meta({ title: "brain-form-v2" });
+  .meta({ title: "brain-form-v3" });
 export type BrainForm = z.infer<typeof brainFormSchema>;

@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: "bun run build && bun run start --port 3060",
     url: "http://localhost:3060",
-    env: { NEXT_TELEMETRY_DISABLED: "1", SARVAM_API_KEY: "" },
+    env: { NEXT_TELEMETRY_DISABLED: "1", SARVAM_API_KEY: "", PRETEND_SARVAM: "1" },
     timeout: 180_000,
   },
 });

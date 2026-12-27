@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createFakeBrain } from "@/game/brain/fake";
 import { notBuilt, NotBuiltError } from "@/game/not-built";
 import { fakeServer } from "@/game/server/fake";
-import { fakeVoice } from "@/game/voice/fake";
+import { pretendVoice } from "@/game/voice/fake";
 import { level1 } from "@/levels/level-1";
 import { fillForm, keepFourHours, stateWith } from "../helpers";
 
@@ -28,9 +28,9 @@ describe("scaffold", () => {
     expect(result).toEqual({ state, command: "fake delete_logs", output: "ok" });
   });
 
-  test("the fake voice hears what it spoke", async () => {
-    const speech = { key: "", language: "ta-IN" };
-    const recording = await fakeVoice.speak({ ...speech, text: "Disk full ஆயிடுச்சு", voiceId: "any" });
-    expect(await fakeVoice.hear({ ...speech, recording })).toBe("Disk full ஆயிடுச்சு");
+  test("the pretend voice hears what it is told and answers with a sound", async () => {
+    const hearing = { audio: new Uint8Array(1), seconds: 1, language: "tamil", pretendText: "Disk full ஆயிடுச்சு" } as const;
+    expect(await pretendVoice.hear(hearing)).toBe("Disk full ஆயிடுச்சு");
+    expect(await pretendVoice.speak({ text: "Hi", language: "tamil" })).toMatchObject({ mimeType: "audio/wav" });
   });
 });

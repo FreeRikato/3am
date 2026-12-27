@@ -3,10 +3,16 @@ import { gameStateSchema, outcomeSchema } from "./state";
 import { teammateSchema } from "./talk";
 
 const ids = {
-  version: z.literal(2),
+  version: z.literal(3),
   callId: z.string().min(1),
   turn: z.int().nonnegative(),
 };
+
+export const problemSchema = z.enum(["no_key", "key", "cap", "down", "answer", "unheard", "too_long", "no_voice", "call_lost"]);
+export type Problem = z.infer<typeof problemSchema>;
+
+export const soundSchema = z.strictObject({ audio: z.string().min(1), mimeType: z.string().min(1) });
+export type Sound = z.infer<typeof soundSchema>;
 
 export const pageSchema = z.discriminatedUnion("page", [
   z.strictObject({ page: z.literal("shop"), ordersWorking: z.boolean(), message: z.string() }),
@@ -41,6 +47,12 @@ export const gameEventSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ ...ids, type: z.literal("state"), state: gameStateSchema }),
   z.strictObject({ ...ids, type: z.literal("ended"), outcome: outcomeSchema }),
-  z.strictObject({ ...ids, type: z.literal("error"), message: z.string().min(1) }),
+  z.strictObject({ ...ids, type: z.literal("error"), problem: problemSchema, message: z.string().min(1) }),
+  z.strictObject({ ...ids, type: z.literal("voice"), ...soundSchema.shape }),
+  z.strictObject({
+    ...ids,
+    type: z.literal("waiting_lines"),
+    lines: z.array(z.strictObject({ text: z.string().min(1), subtitle: z.string().min(1), sound: soundSchema.nullable() })),
+  }),
 ]);
 export type GameEvent = z.infer<typeof gameEventSchema>;

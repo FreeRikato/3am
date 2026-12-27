@@ -2,12 +2,13 @@ import { levelFactsSchema } from "@/game/shapes";
 import { level1Lines } from "./level-1-lines";
 
 export const level1 = levelFactsSchema.parse({
-  version: 2,
+  version: 3,
   id: "level-1",
   title: "The disk is full",
   cause: "Debug logging was left on after yesterday evening's release. It filled the server's disk with logs.",
   startsAt: "02:47",
   minutesPerTurn: 2,
+  ordersStoppedMinutesBefore: 20,
   ordersPerMinute: 5,
   scoredMinutes: 120,
   disk: { sizeGb: 200, logsGb: 180, otherGb: 20 },
@@ -34,18 +35,5 @@ export const level1 = levelFactsSchema.parse({
     ["undo_release", "delete_logs"],
   ],
   riskyActions: ["delete_logs"],
-  opening: {
-    firstCall: [
-      {
-        who: "karthik",
-        text: "Hey, sorry, were you sleeping? Nobody's able to place an order. Selvam and Divya are also here.",
-      },
-      { who: "divya", text: "Hi. Yeah, it's a lot of complaints." },
-    ],
-    secondCall: [
-      { who: "karthik", text: "Hey... you're not going to like this." },
-      { who: "divya", text: "Everyone's app is retrying the orders that failed earlier." },
-    ],
-  },
   lines: level1Lines,
 });

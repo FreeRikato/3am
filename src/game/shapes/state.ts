@@ -25,10 +25,11 @@ const scoreEventSchema = z.discriminatedUnion("kind", [
 export type ScoreEvent = z.infer<typeof scoreEventSchema>;
 
 export const gameStateSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   callId: z.string().min(1),
   levelId: z.string().min(1),
   language: languageSchema,
+  hints: z.boolean(),
   turn,
   part: z.union([z.literal(1), z.literal(2)]),
   outcome: outcomeSchema.nullable(),
@@ -42,6 +43,7 @@ export const gameStateSchema = z.strictObject({
   diskReadings: z.array(z.strictObject({ elapsedSeconds: z.number(), usedGb: z.number().nonnegative() })),
   settings: z.strictObject({ debugLogging: z.boolean(), releaseUndone: z.boolean() }),
   pendingYes: z.array(actionSchema),
+  offered: actionSchema.nullable(),
   talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string() })),
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
   scoreEvents: z.array(scoreEventSchema),

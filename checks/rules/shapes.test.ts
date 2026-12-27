@@ -16,20 +16,20 @@ describe("scaffold", () => {
   });
 
   test("a state or event with an extra field, such as a key, is refused", () => {
-    const event = { version: 2, callId: "call-1", turn: 1, type: "heard", text: "Hello" };
+    const event = { version: 3, callId: "call-1", turn: 1, type: "heard", text: "Hello" };
     expect(gameEventSchema.safeParse(event).success).toBe(true);
     expect(gameEventSchema.safeParse({ ...event, key: "x" }).success).toBe(false);
     expect(gameStateSchema.safeParse({ ...stateWith(), key: "x" }).success).toBe(false);
   });
 
   test("another version is refused", () => {
-    expect(gameStateSchema.safeParse({ ...stateWith(), version: 1 }).success).toBe(false);
-    expect(levelFactsSchema.safeParse({ ...level1, version: 1 }).success).toBe(false);
+    expect(gameStateSchema.safeParse({ ...stateWith(), version: 2 }).success).toBe(false);
+    expect(levelFactsSchema.safeParse({ ...level1, version: 2 }).success).toBe(false);
   });
 
   test("an event needs its call and turn", () => {
-    expect(gameEventSchema.safeParse({ version: 2, turn: 1, type: "heard", text: "Hello" }).success).toBe(false);
-    expect(gameEventSchema.safeParse({ version: 2, callId: "call-1", type: "heard", text: "Hello" }).success).toBe(false);
+    expect(gameEventSchema.safeParse({ version: 3, turn: 1, type: "heard", text: "Hello" }).success).toBe(false);
+    expect(gameEventSchema.safeParse({ version: 3, callId: "call-1", type: "heard", text: "Hello" }).success).toBe(false);
   });
 
   test("the form takes only listed actions with their own blanks", () => {

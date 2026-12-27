@@ -3,7 +3,7 @@ import { hasWon, startCall } from "@/game/rules";
 import { level1 } from "@/levels/level-1";
 import { deleteEverything, keepFourHours, order, orderAndSayYes, outcomeOf } from "../helpers";
 
-const start = () => startCall({ level: level1, callId: "call-1", language: "english" });
+const start = () => startCall({ level: level1, callId: "call-1", language: "english", hints: true });
 const actionFor = { delete_logs: keepFourHours, turn_off_debug: { do: "turn_off_debug" }, undo_release: { do: "undo_release" } } as const;
 const isFix = (name: string): name is keyof typeof actionFor => name in actionFor;
 
@@ -39,7 +39,6 @@ describe("engine", () => {
   });
 
   test("the first call's opening does not give away the cause", () => {
-    const opening = level1.opening.firstCall.map((line) => line.text).join(" ");
-    expect(opening).not.toMatch(/log|debug|release|disk/i);
+    for (const opening of Object.values(level1.lines.opening_first)) expect(opening).not.toMatch(/log|debug|release|disk/i);
   });
 });

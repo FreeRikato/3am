@@ -17,7 +17,7 @@ const languageOf = ({ language }: Order): Language =>
   language.startsWith("tamil") ? "tamil" : language.startsWith("hindi") ? "hindi" : "english";
 
 function stateFor(order: Order): GameState {
-  const start = startCall({ level: level1, callId: "paid", language: languageOf(order) });
+  const start = startCall({ level: level1, callId: "paid", language: languageOf(order), hints: true });
   const talk = order.before === null ? start.talk : [...start.talk, { who: "selvam" as const, text: order.before }];
   return { ...start, pendingYes: order.pendingYes, talk };
 }

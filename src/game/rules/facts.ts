@@ -2,20 +2,32 @@ import type { Action, LineId, SpokenLine } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
 import type { Now } from "./types";
 
-export function sayLine({ level, state }: Now, id: LineId, hours = 0): SpokenLine {
+type Blanks = { readonly hours?: number; readonly count?: number };
+
+export function sayLine({ level, state }: Now, id: LineId, { hours = 0, count = 0 }: Blanks = {}): SpokenLine {
   const { free, logs, size } = wholeGb(state);
-  const values: Record<string, number> = { percent: diskPercent(state), free, logs, size, hours };
+  const values: Record<string, number> = { percent: diskPercent(state), free, logs, size, hours, count };
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
   const words = level.lines[id];
   return { text: fill(words[state.language]), subtitle: fill(words.english) };
 }
 
-type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean };
+type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly output: string };
 
 function pageLine(page: string, full: boolean, undone: boolean): LineId {
   if (page === "shop") return full ? "page_shop_down" : "page_shop_up";
   if (page === "graphs") return "page_graphs";
   return undone ? "page_releases_undone" : "page_releases";
+}
+
+const FOUND_NOTHING = /^\s*$|No such file or directory|cannot access/;
+
+function answerLine(about: "problem" | "deleting" | "time" | "next_step", state: Now["state"]): LineId {
+  if (about === "deleting") return "if_deleted";
+  if (about === "time") return "how_long";
+  if (about === "next_step") return "next_step";
+  if (isFull(state)) return "problem_down";
+  return state.settings.debugLogging ? "problem_climbing" : "problem_up";
 }
 
 function writerLine({ settings, scoreEvents }: Now["state"]): LineId {
@@ -29,9 +41,9 @@ function deleteLine(before: Now["state"], after: Now["state"], hours: number): L
   return after.disk.logsGb < before.disk.logsGb ? "deleted_some" : "deleted_none";
 }
 
-export function lineForStep({ level, state, before, action, refused }: AfterStep): SpokenLine {
+export function lineForStep({ level, state, before, action, refused, output }: AfterStep): SpokenLine {
   const full = isFull(state);
-  const say = (id: LineId, hours?: number) => sayLine({ level, state }, id, hours);
+  const say = (id: LineId, blanks?: Blanks) => sayLine({ level, state }, id, blanks);
   switch (action.do) {
     case "check_errors":
       return say(full ? "errors_full" : "errors_none");
@@ -43,7 +55,7 @@ export function lineForStep({ level, state, before, action, refused }: AfterStep
     case "find_log_writer":
       return say(writerLine(state));
     case "delete_logs":
-      return say(deleteLine(before, state, action.keep_last_hours), action.keep_last_hours);
+      return say(deleteLine(before, state, action.keep_last_hours), { hours: action.keep_last_hours });
     case "turn_off_debug":
       return say(before.settings.debugLogging ? "debug_off" : "debug_already_off");
     case "undo_release":
@@ -53,13 +65,15 @@ export function lineForStep({ level, state, before, action, refused }: AfterStep
     case "open_page":
       return say(pageLine(action.page, full, state.settings.releaseUndone));
     case "look_up":
-      return say(refused ? "look_up_refused" : "look_up_done");
+      if (refused) return say("look_up_refused");
+      if (/^\d+$/.test(output)) return say("look_up_count", { count: Number(output) });
+      return say(FOUND_NOTHING.test(output) ? "look_up_nothing" : "look_up_done");
     case "team_message":
       return say("message_sent");
     case "explain":
       return say(`explain_${action.topic}`);
     case "answer_question":
-      return say(full ? "answer_down" : "answer_up");
+      return say(answerLine(action.about, state));
     case "add_disk":
     case "off_topic":
     case "unclear":

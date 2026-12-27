@@ -1,7 +1,6 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { hangUp, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
-import { SarvamProblem } from "@/game/sarvam/client";
+import { giveHint, hangUp, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import type { GameEvent, GameState, Language, LevelFacts, SpokenLine } from "@/game/shapes";
 import type { Store } from "@/game/store";
@@ -15,6 +14,8 @@ type GameParts = {
 };
 
 type CallTurn = { readonly callId: string; readonly turn: number };
+type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean };
+type Say = CallTurn & { readonly heard: string; readonly signal?: AbortSignal };
 type Events = readonly GameEvent[];
 
 const join = (facts: readonly SpokenLine[]): SpokenLine => ({
@@ -22,13 +23,17 @@ const join = (facts: readonly SpokenLine[]): SpokenLine => ({
   subtitle: facts.map((fact) => fact.subtitle).join(" "),
 });
 
-const ids = ({ callId, turn }: GameState) => ({ version: 2, callId, turn }) as const;
+const ids = ({ callId, turn }: GameState) => ({ version: 3, callId, turn }) as const;
+
+const lineEvent = (state: GameState, line: SpokenLine): GameEvent => ({ ...ids(state), type: "line", who: "selvam", ...line });
+const stateEvent = (state: GameState): GameEvent => ({ ...ids(state), type: "state", state });
 
 export function createGame({ level, brain, server, store, onLine }: GameParts) {
-  async function lineFor(state: GameState, told: Told, heard: string): Promise<SpokenLine> {
+  async function lineFor(state: GameState, told: Told, { heard, signal }: Say): Promise<SpokenLine> {
     const example = join(told.facts);
     if (told.asked || told.ran.every((name) => name === "unclear")) return example;
-    const written = await brain.writeLine({ level, state, heard, who: "selvam", example, detail: told.detail });
+    const fromScreen = told.ran.every((name) => name === "look_up") && told.facts.length === told.ran.length;
+    const written = await brain.writeLine({ level, state, heard, who: "selvam", example, detail: told.detail, fromScreen, signal });
     const used = lineIsTrue({ level, state, line: written, told, heard }) ? written : example;
     onLine?.({ written, used });
     return used;
@@ -38,57 +43,48 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     (await store.save(state)).success ? events : [];
 
   return {
-    async start({ callId, language }: { readonly callId: string; readonly language: Language }): Promise<Events> {
-      const state = startCall({ level, callId, language });
-      const lines = level.opening.firstCall.map(
-        ({ who, text }): GameEvent => ({ ...ids(state), type: "line", who, text, subtitle: text }),
-      );
-      return saveAndSend(state, [...lines, { ...ids(state), type: "state", state }]);
+    async start({ callId, language, hints = true }: Start): Promise<Events> {
+      const state = startCall({ level, callId, language, hints });
+      return saveAndSend(state, [lineEvent(state, sayLine({ level, state }, "opening_first")), stateEvent(state)]);
     },
 
-    async say({ callId, turn, heard }: CallTurn & { readonly heard: string }): Promise<Events> {
+    async say(order: Say): Promise<Events> {
+      const { callId, turn, heard, signal } = order;
       const before = await store.load({ callId });
       if (!before || turn <= before.turn || before.outcome !== null) return [];
-      const form = await brain.understand({ level, state: before, heard }).catch((error: unknown) => {
-        if (error instanceof SarvamProblem) return error;
-        throw error;
-      });
-      if (form instanceof SarvamProblem) return [{ ...ids(before), turn, type: "error", message: `${form.message}.` }];
+      const form = await brain.understand({ level, state: before, heard, signal });
       const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: level.minutesPerTurn });
       if (!result.told) return [];
-      const line = await lineFor(result.state, result.told, heard);
+      const line = await lineFor(result.state, result.told, order);
+      signal?.throwIfAborted();
       const state: GameState = { ...result.state, talk: [...result.state.talk, { who: "selvam", text: line.text }] };
       const shown = result.events.filter((event) => event.type !== "ended");
       const ended = result.events.filter((event) => event.type === "ended");
-      return saveAndSend(state, [
-        ...shown,
-        { ...ids(state), type: "line", who: "selvam", ...line },
-        { ...ids(state), type: "state", state },
-        ...ended,
-      ]);
+      return saveAndSend(state, [...shown, lineEvent(state, line), stateEvent(state), ...ended]);
     },
 
     async pickUpAgain({ callId }: Pick<CallTurn, "callId">): Promise<Events> {
       const before = await store.load({ callId });
       if (before?.outcome !== "second_call") return [];
-      const started = startSecondCall({ level, state: before });
-      const climbing = sayLine({ level, state: started }, "disk_climbing");
-      const state: GameState = { ...started, talk: [...started.talk, { who: "selvam", text: climbing.text }] };
-      const lines = level.opening.secondCall.map(
-        ({ who, text }): GameEvent => ({ ...ids(state), type: "line", who, text, subtitle: text }),
-      );
-      return saveAndSend(state, [
-        ...lines,
-        { ...ids(state), type: "line", who: "selvam", ...climbing },
-        { ...ids(state), type: "state", state },
-      ]);
+      const state = startSecondCall({ level, state: before });
+      return saveAndSend(state, [lineEvent(state, sayLine({ level, state }, "opening_second")), stateEvent(state)]);
+    },
+
+    async hint({ callId, turn }: CallTurn): Promise<Events> {
+      const before = await store.load({ callId });
+      if (!before) return [];
+      const { state, told } = giveHint({ level, state: before, turn });
+      if (!told) return [];
+      const line = join(told.facts);
+      const next: GameState = { ...state, talk: [...state.talk, { who: "selvam", text: line.text }] };
+      return saveAndSend(next, [lineEvent(next, line), stateEvent(next)]);
     },
 
     async hangUp({ callId, turn }: CallTurn): Promise<Events> {
       const before = await store.load({ callId });
       if (!before) return [];
-      const { state, events } = hangUp({ level, state: before, turn });
-      return events.length === 0 ? [] : saveAndSend(state, [{ ...ids(state), type: "state", state }, ...events]);
+      const { state, events } = hangUp({ level, state: before, turn: Math.max(turn, before.turn + 1) });
+      return events.length === 0 ? [] : saveAndSend(state, [stateEvent(state), ...events]);
     },
   };
 }

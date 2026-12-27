@@ -108,13 +108,13 @@ describe("engine", () => {
     for (const method of ["log", "info", "warn", "error", "debug"] as const) {
       vi.spyOn(console, method).mockImplementation((...words: unknown[]) => void logged.push(words));
     }
-    const replies = [JSON.stringify(fillForm({ do: "check_disk" })), "broken " + key];
+    const replies = [JSON.stringify(fillForm({ do: "check_disk" })), JSON.stringify({ text: key, subtitle: "55 " + key })];
     const send = async () => {
       const content = replies.shift();
       return content ? Response.json({ choices: [{ message: { content } }], echoed: key }) : new Response(key, { status: 500 });
     };
     const purse = openPurse({ folder: mkdtempSync(join(tmpdir(), "purse-")) });
-    const { events, state } = await playAll(["How is the disk?", "And now?"], createSarvamBrain({ sarvam: createSarvam({ key, purse, fetch: send }) }));
+    const { events, state } = await playAll(["How is the disk?"], createSarvamBrain({ sarvam: createSarvam({ key, purse, fetch: send }) }));
     expect(JSON.stringify([events, state, logged])).not.toContain(key);
   });
 });

@@ -13,6 +13,9 @@ const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === 
 function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[] {
   const [asked] = state.pendingYes;
   if (!asked) {
+    const { offered } = state;
+    const accepts = offered && !soundsLikeNo(heard);
+    if (accepts) return form.steps.map((step) => (step.do === "yes" ? offered : step));
     const others = form.steps.filter((step) => step.do !== "yes");
     return others.length > 0 ? others : form.steps;
   }
@@ -28,7 +31,7 @@ function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[]
 const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
 
 const eventFor = (state: GameState, body: EventBody): GameEvent => ({
-  version: 2,
+  version: 3,
   callId: state.callId,
   turn: state.turn,
   ...body,
@@ -68,7 +71,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (hasEnded(input)) return { state: input.state, events: [] };
 
   const late = passMinutes({ level, state: input.state, minutes });
-  let state: GameState = { ...late, turn, talk: [...late.talk, { who: "player", text: heard }] };
+  let state: GameState = { ...late, turn, offered: null, talk: [...late.talk, { who: "player", text: heard }] };
   const events: GameEvent[] = [eventFor(state, { type: "heard", text: heard })];
   if (state.part === 2 && isFull(state)) {
     state = { ...addScore(state, ["disk_full_again"]), outcome: "lost", pendingYes: [] };
@@ -105,7 +108,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       waiting = [action, ...queue.map((next) => next.action).filter((next) => !isAnswer(next))];
       const all = action.do === "delete_logs" && action.keep_last_hours === 0;
       const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
-      facts.push(sayLine({ level, state }, all ? "ask_delete_all" : "ask_delete_some", hours));
+      facts.push(sayLine({ level, state }, all ? "ask_delete_all" : "ask_delete_some", { hours }));
       asked = true;
       break;
     }
@@ -114,12 +117,13 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     state = scoreStep(before, result.state, action, result.output);
     const refused = result.refused === true;
     if (!refused) ran.push(action.do);
-    if (result.output !== "" || result.page) {
+    if (result.command !== "") {
       const { command, output, page = null } = result;
-      shown.push(output);
+      shown.push(`$ ${command}\n${output}`);
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
-    facts.push(lineForStep({ level, state, before, action, refused }));
+    facts.push(lineForStep({ level, state, before, action, refused, output: result.output }));
+    if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
   }
 
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
@@ -132,6 +136,14 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     events.push(eventFor(state, { type: "ended", outcome }));
   }
   return { state, events, told: { facts, ran, asked, detail: shown.join("\n") } };
+}
+
+export function giveHint({ level, state, turn }: Now & { readonly turn: number }): TurnResult {
+  if (hasEnded({ state, turn }) || !state.hints || state.pendingYes.length > 0) return { state, events: [] };
+  const first = state.part === 1;
+  const line = sayLine({ level, state }, first ? "hint_first" : "hint_second");
+  const offered: Action = { do: first ? "find_big" : "find_log_writer" };
+  return { state: { ...state, turn, offered }, events: [], told: { facts: [line], ran: [], asked: true, detail: "" } };
 }
 
 export function hangUp({ level, state, turn }: Now & { readonly turn: number }): TurnResult {

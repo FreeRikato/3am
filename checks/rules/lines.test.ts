@@ -16,22 +16,22 @@ describe("engine", () => {
     expect(says(full, "I deleted the old logs.")).toBe(false);
     expect(says(full, "Cleared it all.")).toBe(false);
     const tamil = { ...full, language: "tamil" } as const;
-    expect(says(tamil, "Okay", "பழைய logs delete பண்ணிட்டேன்.")).toBe(false);
+    expect(says(tamil, "Okay.", "பழைய logs delete பண்ணிட்டேன்.")).toBe(false);
     const hindi = { ...full, language: "hindi" } as const;
-    expect(says(hindi, "Okay", "पुराने logs delete कर दिए।")).toBe(false);
+    expect(says(hindi, "Okay.", "पुराने logs delete कर दिए।")).toBe(false);
     expect(says(cleared, "I deleted the old logs.", undefined, "", ["delete_logs"])).toBe(true);
   });
 
   test("a false claim is caught when English words are written in Tamil or Hindi letters", () => {
     const tamil = { ...full, language: "tamil" } as const;
     const hindi = { ...full, language: "hindi" } as const;
-    expect(says(tamil, "Okay", "பழைய லாக்ஸ் டெலிட் பண்ணிட்டேன்.")).toBe(false);
-    expect(says(tamil, "Okay", "ஆர்டர்ஸ் வருது.")).toBe(false);
-    expect(says(tamil, "Okay", "டீபக் லாகிங் ஆன்ல இருக்கு.")).toBe(false);
-    expect(says(hindi, "Okay", "पुराने लॉग्स डिलीट कर दिए।")).toBe(false);
-    expect(says(hindi, "Okay", "ऑर्डर्स आ रहे हैं।")).toBe(false);
-    expect(says({ ...cleared, language: "tamil" }, "Okay", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(false);
-    expect(says(tamil, "Okay", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(true);
+    expect(says(tamil, "Okay.", "பழைய லாக்ஸ் டெலிட் பண்ணிட்டேன்.")).toBe(false);
+    expect(says(tamil, "Okay.", "ஆர்டர்ஸ் வருது.")).toBe(false);
+    expect(says(tamil, "Okay.", "டீபக் லாகிங் ஆன்ல இருக்கு.")).toBe(false);
+    expect(says(hindi, "Okay.", "पुराने लॉग्स डिलीट कर दिए।")).toBe(false);
+    expect(says(hindi, "Okay.", "ऑर्डर्स आ रहे हैं।")).toBe(false);
+    expect(says({ ...cleared, language: "tamil" }, "Okay.", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(false);
+    expect(says(tamil, "Okay.", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(true);
   });
 
   test("a wrong claim about orders, debug logging or the fix is refused", () => {
@@ -66,7 +66,9 @@ describe("engine", () => {
     const orders = [
       { do: "check_errors" }, { do: "check_disk" }, { do: "find_big" }, { do: "find_log_writer" },
       { do: "turn_off_debug" }, { do: "undo_release" }, { do: "restart" }, { do: "add_disk" },
-      { do: "yes" }, { do: "no" }, { do: "answer_question" }, { do: "off_topic" }, { do: "unclear" },
+      { do: "yes" }, { do: "no" }, { do: "answer_question", about: "problem" }, { do: "answer_question", about: "deleting" }, { do: "answer_question", about: "time" },
+      { do: "answer_question", about: "next_step" }, { do: "look_up", command: "grep -c ERROR /var/log/shop/app.log" }, { do: "look_up", command: "cat /nothing" },
+      { do: "off_topic" }, { do: "unclear" },
       { do: "open_page", page: "shop" }, { do: "open_page", page: "graphs" }, { do: "open_page", page: "releases" },
       { do: "team_message", text: "Hi" }, { do: "look_up", command: "ls /" }, { do: "look_up", command: "rm x" },
       { do: "explain", topic: "debug_logging" }, { do: "explain", topic: "disk" }, keepFourHours, deleteEverything,

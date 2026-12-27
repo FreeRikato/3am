@@ -136,15 +136,35 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Logs-க்கு உன் yes-க்காக இன்னும் wait பண்றேன்.",
     hindi: "Logs के लिए आपके yes का अभी भी wait कर रहा हूँ।",
   },
-  answer_down: {
-    english: "Nobody can order until there's space. The disk is at {percent} percent. And logs don't come back once they go.",
-    tamil: "இடம் கிடைக்கிற வரைக்கும் யாராலயும் order பண்ண முடியாது. Disk {percent} percent. Logs போனா திரும்ப வராது.",
-    hindi: "जब तक जगह नहीं बनती, कोई order नहीं कर सकता। Disk {percent} percent पर है। और logs एक बार गए तो वापस नहीं आते।",
+  problem_down: {
+    english: "Nobody can place an order. They press Pay and get \"Something went wrong\".",
+    tamil: "யாராலயும் order போட முடியல. Pay அழுத்தினா \"Something went wrong\"-னு வருது.",
+    hindi: "कोई order नहीं कर पा रहा। Pay दबाते ही \"Something went wrong\" आता है।",
   },
-  answer_up: {
-    english: "Orders are coming in, and the disk is at {percent} percent. Logs don't come back once they go.",
-    tamil: "Orders வருது, disk {percent} percent. Logs போனா திரும்ப வராது.",
-    hindi: "Orders आ रहे हैं, disk {percent} percent पर है। Logs एक बार गए तो वापस नहीं आते।",
+  problem_up: {
+    english: "Orders are coming in. The disk is at {percent} percent.",
+    tamil: "Orders வருது. Disk {percent} percent-ல இருக்கு.",
+    hindi: "Orders आ रहे हैं। Disk {percent} percent पर है।",
+  },
+  problem_climbing: {
+    english: "Orders are coming in for now, but the disk is at {percent} percent and climbing.",
+    tamil: "இப்போதைக்கு orders வருது, ஆனா disk {percent} percent, இன்னும் ஏறுது.",
+    hindi: "अभी orders आ रहे हैं, पर disk {percent} percent पर है और बढ़ रही है।",
+  },
+  if_deleted: {
+    english: "It makes space. But logs don't come back once they go, and they show what happened.",
+    tamil: "இடம் கிடைக்கும். ஆனா logs போனா திரும்ப வராது, என்ன ஆச்சுன்னு அதுல தான் தெரியும்.",
+    hindi: "जगह बन जाएगी। पर logs गए तो वापस नहीं आते, और क्या हुआ ये उन्हीं से पता चलता है।",
+  },
+  how_long: {
+    english: "I can't say till we know what's wrong. After that, my part is quick.",
+    tamil: "என்ன பிரச்சனைன்னு தெரியாம சொல்ல முடியாது. தெரிஞ்சா, என் வேலை சீக்கிரம் முடிஞ்சிடும்.",
+    hindi: "जब तक पता न चले क्या गड़बड़ है, बता नहीं सकता। उसके बाद मेरा काम जल्दी हो जाएगा।",
+  },
+  next_step: {
+    english: "Your call. I can check the errors, the disk, or what's taking the space.",
+    tamil: "நீ சொல்லு. Errors, disk, இல்ல எது இடம் எடுக்குதுன்னு பாக்கலாம்.",
+    hindi: "आप बताइए। मैं errors, disk, या जगह कौन ले रहा है, ये देख सकता हूँ।",
   },
   explain_disk: {
     english: "The disk is where the server keeps its files. When it's full, the app can't save an order.",
@@ -175,6 +195,11 @@ export const level1Lines: LevelFacts["lines"] = {
     english: "df is a command that shows how full each disk is. Want me to run it?",
     tamil: "df-னா disk எவ்ளோ full-னு காட்டுற command. Run பண்ணட்டுமா?",
     hindi: "df एक command है जो दिखाता है disk कितनी full है। चला दूँ?",
+  },
+  explain_server: {
+    english: "The server is the computer our shop runs on. I'm logged in to it now.",
+    tamil: "Server-னா நம்ம shop ஓடுற computer. இப்போ நான் அதுல தான் இருக்கேன்.",
+    hindi: "Server वो computer है जिस पर हमारी shop चलती है। अभी मैं उसी में हूँ।",
   },
   explain_other: {
     english: "I'm not sure how to explain that one. Ask me about the disk, the logs or the release.",
@@ -216,6 +241,16 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Run பண்ணிட்டேன். Screen-ல இருக்கு.",
     hindi: "चला दिया। Screen पर है।",
   },
+  look_up_count: {
+    english: "The count is {count}.",
+    tamil: "மொத்தம் {count} இருக்கு.",
+    hindi: "कुल {count} हैं।",
+  },
+  look_up_nothing: {
+    english: "Nothing came up. That file isn't there, or no line matches.",
+    tamil: "எதுவும் வரல. அந்த file இல்ல, இல்லன்னா match ஆகுற line இல்ல.",
+    hindi: "कुछ नहीं आया। वो file नहीं है, या कोई line match नहीं हुई।",
+  },
   look_up_refused: {
     english: "I won't run that one, sorry. I'll only run something that just looks.",
     tamil: "Sorry, அத run பண்ண மாட்டேன். சும்மா பாக்குற command மட்டும் தான் run பண்ணுவேன்.",
@@ -240,5 +275,25 @@ export const level1Lines: LevelFacts["lines"] = {
     english: "It's holding steady. That's the real fix.",
     tamil: "இப்போ ஏறல, அப்படியே நிக்குது. இது தான் real fix.",
     hindi: "अब नहीं बढ़ रही, वहीं रुकी है। यही असली fix है।",
+  },
+  opening_first: {
+    english: "Sorry, I woke you up. The app is down, nobody can place an order. I'm on the server. What should I look at?",
+    tamil: "Sorry, எழுப்பிட்டேன். App down. யாராலயும் order போட முடியல. நான் server-ல இருக்கேன். என்ன பாக்கட்டும்?",
+    hindi: "Sorry, जगा दिया। App down है, कोई order नहीं कर पा रहा। मैं server पर हूँ। क्या देखूँ?",
+  },
+  opening_second: {
+    english: "Sorry, me again. The disk is at {percent} percent and climbing, faster than before. Everyone's app is retrying the failed orders.",
+    tamil: "Sorry, மறுபடியும் நான் தான். Disk {percent} percent, முன்னாடிய விட வேகமா ஏறுது. எல்லாரோட app-உம் fail ஆன orders-ஐ retry பண்ணுது.",
+    hindi: "Sorry, फिर से मैं। Disk {percent} percent पर है, और पहले से तेज़ भर रही है। सबके app, fail हुए orders retry कर रहे हैं।",
+  },
+  hint_first: {
+    english: "Should I check what's taking up the space?",
+    tamil: "எது இடம் எடுக்குதுன்னு பாக்கட்டுமா?",
+    hindi: "देखूँ, जगह कौन ले रहा है?",
+  },
+  hint_second: {
+    english: "Should I see what's writing to the log?",
+    tamil: "Log-ல யாரு எழுதுறாங்கன்னு பாக்கட்டுமா?",
+    hindi: "देखूँ, log में कौन लिख रहा है?",
   },
 };

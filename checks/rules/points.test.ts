@@ -12,7 +12,7 @@ const look: Action = { do: "check_errors" };
 type Steps = readonly (Action | "hang up")[];
 
 async function play(...steps: Steps): Promise<GameState> {
-  let state = startCall({ level, callId: "call-1", language: "english" });
+  let state = startCall({ level, callId: "call-1", language: "english", hints: true });
   for (const step of steps) {
     if (state.outcome === "second_call") state = startSecondCall({ level, state });
     if (state.outcome !== null) break;
@@ -89,6 +89,13 @@ describe("engine", () => {
         }
       }
     }
+  });
+
+  test("hints off is worth 3,000, but never a star", async () => {
+    const state = await play(keepFourHours, yes, "hang up");
+    const alone = countPoints({ level, state: { ...state, hints: false } });
+    expect(alone).toBe(countPoints({ level, state }) + 3000);
+    expect(alone).toBeLessThan((await result(...wait(70), turnOff, deleteEverything, yes)).points);
   });
 
   test("a lost call scores nothing", async () => {

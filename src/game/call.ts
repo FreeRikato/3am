@@ -1,0 +1,130 @@
+import "server-only";
+import type { Brain } from "@/game/brain";
+import { createGame } from "@/game/play";
+import { SarvamProblem } from "@/game/sarvam/client";
+import type { PretendServer } from "@/game/server";
+import type { GameEvent, Language, LevelFacts, Problem } from "@/game/shapes";
+import type { Store } from "@/game/store";
+import { waitingLines, type Voice } from "@/game/voice";
+import { readWav } from "@/game/voice/wav";
+
+const LONGEST_SECONDS = 29;
+const QUIETEST = 0.006;
+
+type InCall = { readonly callId: string; readonly turn: number };
+export type CallOrder =
+  | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean }
+  | ({ readonly do: "say"; readonly text: string } & InCall)
+  | ({ readonly do: "speak"; readonly audio: Uint8Array<ArrayBuffer>; readonly pretendText?: string } & InCall)
+  | ({ readonly do: "hint" } & InCall)
+  | ({ readonly do: "hang_up" } & InCall)
+  | { readonly do: "pick_up_again"; readonly callId: string };
+
+const FREE_WAY = "You can still type simple English orders.";
+const messages: Record<Problem, string> = {
+  no_key: `There is no Sarvam key on this machine, so he can't hear you or speak. ${FREE_WAY}`,
+  key: `Sarvam did not accept the key. ${FREE_WAY}`,
+  cap: `The money set aside for Sarvam is used up. ${FREE_WAY}`,
+  down: "Sarvam is not answering. Try again in a moment, or type a simple English order.",
+  answer: "The line broke up. Say that again, or type it.",
+  unheard: "No words came through. Hold the button and say it again.",
+  too_long: "That was too long. Keep it under half a minute.",
+  no_voice: "His voice did not come through. Read his line and keep going.",
+  call_lost: "The call dropped. Hang up and start again.",
+};
+
+type DeskParts = {
+  readonly level: LevelFacts;
+  readonly brain: Brain;
+  readonly voice: Voice;
+  readonly server: PretendServer;
+  readonly store: Store;
+  readonly notice?: Problem;
+};
+
+export function createCallDesk({ level, brain, voice, server, store, notice }: DeskParts) {
+  const game = createGame({ level, brain, server, store });
+
+  const problemEvent = (order: CallOrder, problem: Problem): GameEvent => ({
+    version: 3,
+    callId: order.callId,
+    turn: "turn" in order ? order.turn : 0,
+    type: "error",
+    problem,
+    message: messages[problem],
+  });
+
+  async function* withVoice(
+    events: readonly GameEvent[],
+    language: Language,
+    order: CallOrder,
+    signal?: AbortSignal,
+  ): AsyncGenerator<GameEvent, void> {
+    yield* events;
+    const line = events.find((event) => event.type === "line");
+    if (!line) return;
+    const sound = await voice.speak({ text: line.text, language, signal }).catch((error: unknown) => {
+      if (signal?.aborted) return null;
+      return error instanceof SarvamProblem && error.kind === "cap" ? ("cap" as const) : ("no_voice" as const);
+    });
+    if (signal?.aborted || sound === null) return;
+    if (typeof sound === "string") yield problemEvent(order, sound);
+    else yield { version: 3, callId: line.callId, turn: line.turn, type: "voice", ...sound } satisfies GameEvent;
+  }
+
+  async function* hearAndSay(
+    order: Extract<CallOrder, { do: "say" | "speak" }>,
+    language: Language,
+    signal?: AbortSignal,
+  ): AsyncGenerator<GameEvent, void> {
+    let heard = "";
+    if (order.do === "say") heard = order.text;
+    else {
+      const wav = readWav(order.audio);
+      if (!wav || wav.loudness < QUIETEST) return yield problemEvent(order, "unheard");
+      if (wav.seconds > LONGEST_SECONDS) return yield problemEvent(order, "too_long");
+      heard = await voice.hear({ audio: order.audio, seconds: wav.seconds, language, pretendText: order.pretendText, signal });
+      if (heard === "") return yield problemEvent(order, "unheard");
+    }
+    const { callId, turn } = order;
+    yield { version: 3, callId, turn, type: "heard", text: heard } satisfies GameEvent;
+    const events = await game.say({ callId, turn, heard, signal });
+    yield* withVoice(events.filter((event) => event.type !== "heard"), language, order, signal);
+  }
+
+  async function* route(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
+    if (order.do === "start") {
+      const { callId, language, hints } = order;
+      const lines = waitingLines[language].map((line) => ({ ...line, sound: voice.saved({ text: line.text, language }) }));
+      yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
+      if (notice) yield problemEvent(order, notice);
+      return yield* withVoice(await game.start({ callId, language, hints }), language, order, signal);
+    }
+    const state = await store.load({ callId: order.callId });
+    if (!state) return yield problemEvent(order, "call_lost");
+    switch (order.do) {
+      case "say":
+      case "speak":
+        if (order.turn <= state.turn || state.outcome !== null) return;
+        return yield* hearAndSay(order, state.language, signal);
+      case "hint":
+        return yield* withVoice(await game.hint(order), state.language, order, signal);
+      case "pick_up_again":
+        return yield* withVoice(await game.pickUpAgain(order), state.language, order, signal);
+      case "hang_up":
+        return yield* await game.hangUp(order);
+    }
+  }
+
+  return {
+    async *answer(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
+      try {
+        yield* route(order, signal);
+      } catch (error: unknown) {
+        if (signal?.aborted) return;
+        if (!(error instanceof SarvamProblem)) throw error;
+        yield problemEvent(order, error.kind);
+      }
+    },
+  };
+}

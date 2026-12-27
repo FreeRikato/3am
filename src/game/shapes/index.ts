@@ -1,4 +1,4 @@
-export { gameEventSchema, type GameEvent, type Page } from "./event";
+export { gameEventSchema, type GameEvent, type Page, type Problem, type Sound } from "./event";
 export { actionNames, actionSchema, brainFormSchema, type Action, type BrainForm } from "./form";
 export { levelFactsSchema, type LevelFacts } from "./level";
 export type { LineId } from "./lines";

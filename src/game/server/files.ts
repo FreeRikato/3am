@@ -13,24 +13,35 @@ function clockAt({ level, state }: Now, secondsAgo = 0): string {
   return `${String(Math.floor(day / 60)).padStart(2, "0")}:${String(day % 60).padStart(2, "0")}`;
 }
 
+const LOG_TAIL = 4;
+
+function errorLines(now: Now): string[] {
+  const { level, state } = now;
+  const isDown = ({ usedGb: used }: { readonly usedGb: number }) => used >= state.disk.sizeGb;
+  const lastDown = isFull(state) ? state.clock.elapsedSeconds : state.diskReadings.findLast(isDown)?.elapsedSeconds;
+  const wiped = state.scoreEvents.some((event) => event.kind === "evidence_lost");
+  if (lastDown === undefined || (wiped && !isFull(state))) return [];
+  const minutes = level.ordersStoppedMinutesBefore + Math.floor(lastDown / 60);
+  const secondsAgo = (minute: number) => state.clock.elapsedSeconds - lastDown + (minutes - minute) * 60;
+  return Array.from({ length: minutes + 1 }, (_, minute) =>
+    `${clockAt(now, secondsAgo(minute))} ERROR could not save order: No space left on device`,
+  );
+}
+
 function newestLogLines(now: Now): string[] {
   const { state } = now;
+  const errors = errorLines(now);
+  if (isFull(state)) return errors;
   const at = (minutesAgo: number) => clockAt(now, minutesAgo * 60);
-  if (isFull(state)) {
-    return [
-      `${at(2)} ERROR POST /orders 500`,
-      `${at(1)} ERROR write failed: No space left on device`,
-      `${at(1)} ERROR POST /orders 500`,
-      `${at(0)} ERROR could not save order: No space left on device`,
-    ];
-  }
-  if (!state.settings.debugLogging) return [`${at(1)} INFO POST /orders 201 created`, `${at(0)} INFO POST /orders 201 created`];
+  const saved = `${at(0)} INFO POST /orders 201 created`;
+  if (!state.settings.debugLogging) return [...errors, ...Array.from({ length: LOG_TAIL }, () => saved)];
   const retry = state.part === 2 ? " retry=7" : "";
   return [
+    ...errors,
     `${at(1)} INFO POST /orders 201 created`,
     `${at(0)} DEBUG POST /orders${retry} headers={"accept":"application/json"} body={"items":[{"id":81,"qty":2}]}`,
     `${at(0)} DEBUG response status=201 body={"order":"created","items":[{"id":81,"qty":2}]}`,
-    `${at(0)} INFO POST /orders 201 created`,
+    saved,
   ];
 }
 

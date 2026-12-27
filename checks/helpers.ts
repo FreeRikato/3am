@@ -10,10 +10,11 @@ export const fillForm = (...steps: readonly Action[]): BrainForm => brainFormSch
 
 export function stateWith(changes: Partial<GameState> = {}): GameState {
   return gameStateSchema.parse({
-    version: 2,
+    version: 3,
     callId: "call-1",
     levelId: level1.id,
     language: "english",
+    hints: true,
     turn: 0,
     part: 1,
     outcome: null,
@@ -21,6 +22,7 @@ export function stateWith(changes: Partial<GameState> = {}): GameState {
     diskReadings: [],
     settings: { debugLogging: true, releaseUndone: false },
     pendingYes: [],
+    offered: null,
     talk: [],
     clock: { elapsedSeconds: 0 },
     scoreEvents: [],
