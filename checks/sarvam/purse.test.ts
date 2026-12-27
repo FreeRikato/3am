@@ -53,6 +53,20 @@ describe("engine", () => {
     expect(free.spent().total).toBe(0);
   });
 
+  test("a request that never left this machine costs nothing and is tried once more", async () => {
+    const neverSent = () => Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "EADDRNOTAVAIL" } }));
+    const recovers = newPurse();
+    const send = vi.fn(async () => Response.json({ transcript: "Disk full" })).mockImplementationOnce(neverSent);
+    const clip = { audio: new Uint8Array([1]), seconds: 5, language: "ta-IN" };
+    expect(await createSarvam({ key: KEY, purse: recovers, fetch: send }).hear(clip)).toBe("Disk full");
+    expect(recovers.spent().hear).toBeCloseTo(costOfHearing(5));
+    const stuck = newPurse();
+    const never = vi.fn(neverSent);
+    await expect(createSarvam({ key: KEY, purse: stuck, fetch: never }).hear(clip)).rejects.toMatchObject({ kind: "down" });
+    expect(never).toHaveBeenCalledTimes(2);
+    expect(stuck.spent().total).toBe(0);
+  });
+
   test("a problem never shows the key", async () => {
     const sarvam = createSarvam({ key: KEY, purse: newPurse(), fetch: async () => new Response(KEY, { status: 500 }) });
     const problem = await sarvam.chat({ messages, temperature: 0, maxTokens: 10 }).catch((error: unknown) => error);

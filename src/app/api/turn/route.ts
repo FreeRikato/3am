@@ -38,7 +38,7 @@ function openDesks() {
     const desk = createCallDesk({ ...parts, brain: keywordBrain, voice: silentVoice, notice: "no_key" });
     return { desk, freeDesk: desk };
   }
-  const sarvam = createSarvam({ key, purse: openPurse(), baseUrl: process.env.SARVAM_BASE_URL });
+  const sarvam = createSarvam({ key, purse: openPurse(), baseUrl: process.env.SARVAM_BASE_URL, onFailure: (what) => console.warn(`Sarvam ${what}`) });
   const voice = createSarvamVoice(sarvam);
   const savedOnly = { ...silentVoice, saved: voice.saved, speak: async (line: Parameters<typeof voice.saved>[0]) => voice.saved(line) };
   return {

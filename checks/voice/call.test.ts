@@ -131,6 +131,7 @@ describe("engine", () => {
     const form = sent[0]?.[1].body;
     if (!(form instanceof FormData)) throw new Error("Expected a form");
     expect([form.get("model"), form.get("mode"), form.get("language_code")]).toEqual(["saaras:v4", "codemix", "hi-IN"]);
+    expect(JSON.parse(String(form.get("keyterms")))).toContain("debug logging");
     expect(JSON.parse(String(sent[1]?.[1].body))).toMatchObject({
       model: "bulbul:v4-flash",
       speaker: "gokul_ta_narration",

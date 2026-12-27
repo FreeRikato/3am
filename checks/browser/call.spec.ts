@@ -190,6 +190,35 @@ test.describe("engine", () => {
     await expect(page.getByText("Can't reach the game")).toBeVisible();
   });
 
+  test("with reduced motion, nothing moves and the output is there at once", async ({ player }) => {
+    const { page } = player;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await player.ring();
+    await player.pickUp();
+    await player.speak("How full is the disk?");
+    await player.yourTurn();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect(page.locator(".mac pre")).toContainText("100%");
+  });
+
+  test("after 30 quiet seconds Selvam offers the next look, only with hints on", async ({ player, context }) => {
+    test.setTimeout(60_000);
+    const { page } = player;
+    await player.ring();
+    await player.pickUp();
+    const quiet = await context.newPage();
+    await quiet.goto("/");
+    await quiet.getByRole("heading", { name: "2:46 AM" }).click();
+    await quiet.getByText("Hints").click();
+    await quiet.getByRole("button", { name: "Pick up" }).click();
+    await expect(quiet.getByRole("status")).toHaveText("Your turn");
+    await expect(page.getByText("Should I check what's taking up the space?")).toBeVisible({ timeout: 40_000 });
+    await expect(quiet.getByText("Should I check what's taking up the space?")).toHaveCount(0);
+    await player.yourTurn();
+    await player.speak("Yes");
+    await expect(page.getByText("180 GB of them")).toBeVisible();
+  });
+
   test("waiting lines never repeat back to back", async ({ player }) => {
     const { page } = player;
     await player.ring();

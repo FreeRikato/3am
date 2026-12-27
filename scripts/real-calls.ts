@@ -92,7 +92,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
   return { language, turns, ending };
 }
 
-const server = spawn("node_modules/.bin/next", ["start", "--port", String(PORT)], { env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: "ignore" });
+const server = spawn("node_modules/.bin/next", ["start", "--port", String(PORT)], { env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "ignore", "inherit"] });
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 try {
   while (!(await fetch(HOME).catch(() => null))?.ok) await new Promise((done) => setTimeout(done, 200));

@@ -10,6 +10,9 @@ const CHAT_MODEL = "sarvam-105b-conversations";
 const HEARING_MODEL = "saaras:v4";
 const VOICE_MODEL = "bulbul:v4-flash";
 const TIMEOUT_MS = 10_000;
+const PAUSE_BEFORE_RETRY_MS = 400;
+const NEVER_SENT = new Set(["EADDRNOTAVAIL", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"]);
+const causeSchema = z.object({ cause: z.object({ code: z.string() }) });
 const KEYTERMS = ["Selvam", "disk", "logs", "debug logging", "release", "restart", "server", "orders", "delete", "GB"];
 
 type ProblemKind = "cap" | "key" | "down" | "answer";
@@ -29,6 +32,15 @@ export class SarvamProblem extends Error {
   }
 }
 
+class NeverSentError extends Error {
+  override readonly name = "NeverSentError";
+}
+
+function wasNeverSent(error: unknown): boolean {
+  const known = causeSchema.safeParse(error);
+  return known.success && NEVER_SENT.has(known.data.cause.code);
+}
+
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 export type SarvamOptions = {
@@ -37,6 +49,7 @@ export type SarvamOptions = {
   readonly baseUrl?: string;
   readonly fetch?: Send;
   readonly paceMs?: number;
+  readonly onFailure?: (what: string) => void;
   readonly onLatency?: (kind: Kind, milliseconds: number) => void;
 };
 
@@ -75,7 +88,7 @@ const hashOf = (...parts: readonly (string | Uint8Array)[]): string => {
 
 const mayTakeTokens = (text: string): number => Math.ceil(Buffer.byteLength(text) / 2.5);
 
-export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch, paceMs = 0, onLatency }: SarvamOptions) {
+export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch, paceMs = 0, onLatency, onFailure }: SarvamOptions) {
   const saved = join(purse.folder, "saved");
   let nextStart = 0;
 
@@ -94,7 +107,19 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     }
   }
 
-  async function ask<T>({ kind, path, body, estimate, answer, cost, signal }: Request<T>): Promise<T> {
+  async function ask<T>(request: Request<T>): Promise<T> {
+    try {
+      return await askOnce(request);
+    } catch (error: unknown) {
+      if (!(error instanceof NeverSentError)) throw error;
+    }
+    await new Promise((done) => setTimeout(done, PAUSE_BEFORE_RETRY_MS));
+    return askOnce(request).catch((error: unknown) => {
+      throw error instanceof NeverSentError ? new SarvamProblem("down") : error;
+    });
+  }
+
+  async function askOnce<T>({ kind, path, body, estimate, answer, cost, signal }: Request<T>): Promise<T> {
     await takeTurn();
     signal?.throwIfAborted();
     const reservation = reserve(kind, estimate);
@@ -106,11 +131,18 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       redirect: "error",
       body,
-    }).catch(() => {
+    }).catch((error: unknown) => {
+      const seconds = ((performance.now() - from) / 1000).toFixed(1);
+      if (!signal?.aborted) onFailure?.(`${path}: ${error instanceof Error ? error.name : "failed"} after ${seconds} s`);
+      if (wasNeverSent(error)) {
+        reservation.settle(0);
+        throw new NeverSentError(PROBLEMS.down);
+      }
       throw new SarvamProblem("down");
     });
     if (!response.ok) {
       reservation.settle(0);
+      onFailure?.(`${path}: status ${response.status}`);
       throw new SarvamProblem(response.status === 401 || response.status === 403 ? "key" : "down");
     }
     const parsed = answer.safeParse(await response.json().catch(() => null));
@@ -166,7 +198,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
         body.append("model", HEARING_MODEL);
         body.append("mode", "codemix");
         body.append("language_code", language);
-        for (const term of KEYTERMS) body.append("keyterms", term);
+        body.append("keyterms", JSON.stringify(KEYTERMS));
         return ask({ kind: "hear", path: "/speech-to-text", body, signal, estimate: costOfHearing(seconds), answer: heardAnswer });
       });
       return (transcript ?? "").trim();
