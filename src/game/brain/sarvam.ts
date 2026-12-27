@@ -88,10 +88,13 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
         temperature: 0.4,
         signal: input.signal,
       };
-      return ask(question).catch((error: unknown) => {
+      try {
+        const line = await ask(question);
+        return input.state.language === "english" ? { ...line, subtitle: line.text } : line;
+      } catch (error: unknown) {
         note(error);
         return input.example;
-      });
+      }
     },
   };
 }

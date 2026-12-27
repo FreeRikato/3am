@@ -99,7 +99,7 @@ const claims: readonly Claim[] = [
 ];
 
 const FINISHED = /[.?!।…]["'”’)]*\s*$/;
-const secrets = [/debug/i, /release|deploy|version/i];
+const mustBeMentioned = [/debug/i, /release|deploy|version/i, /\b(slow|slowly|slower)\b/i, /crash/i, /\b(memory|cpu|ram)\b/i, /network|internet/i, /database|\bdb\b/i, /traffic|hack|virus|attack/i];
 
 const scripts: Record<Language, (text: string) => boolean> = {
   tamil: (text) => /\p{Script=Tamil}/u.test(text) && !/\p{Script=Devanagari}/u.test(text),
@@ -110,7 +110,8 @@ const scripts: Record<Language, (text: string) => boolean> = {
 export function lineIsTrue(input: LineInput): boolean {
   const { level, state, line, told, heard } = input;
   const screen = told.ran.includes("look_up") ? (told.detail ?? "").replace(/(\d)G\b/g, "$1 GB") : "";
-  const facts = `${told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ")} ${screen}`;
+  const seen = screen === "" ? 0 : screen.trim().split("\n").length - 1;
+  const facts = `${told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ")} ${screen} ${seen} ${Math.max(0, seen - 1)}`;
   const said = inEnglishLetters(`${line.text}\n${line.subtitle}`);
   return (
     line.text.length <= MAX_LINE &&
@@ -121,6 +122,6 @@ export function lineIsTrue(input: LineInput): boolean {
     scripts.english(line.subtitle) &&
     [line.text, line.subtitle].every((text) => numbersMatchState({ level, state, line: text, facts })) &&
     claims.every(({ words, holds }) => !words.test(said) || holds(input)) &&
-    secrets.every((words) => !words.test(said) || words.test(facts) || words.test(inEnglishLetters(heard)))
+    mustBeMentioned.every((words) => !words.test(said) || words.test(facts) || words.test(inEnglishLetters(heard)))
   );
 }

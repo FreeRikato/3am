@@ -62,6 +62,12 @@ describe("engine", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  test("an English line is its own subtitle", async () => {
+    const { brain } = brainThatGets(() => answer(JSON.stringify({ text: "I can't say yet.", subtitle: "He can't say yet." })));
+    const example = { text: "x", subtitle: "x" };
+    expect((await brain.writeLine({ ...input, who: "selvam", example })).subtitle).toBe("I can't say yet.");
+  });
+
   test("a failed line falls back to the level's own words", async () => {
     const example = { text: "Restarted.", subtitle: "Restarted." };
     const { brain } = brainThatGets(() => new Response("", { status: 500 }));

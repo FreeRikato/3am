@@ -72,6 +72,23 @@ describe("engine", () => {
     expect(lineIsTrue({ level: level1, state, told, heard: "", line })).toBe(false);
   });
 
+  test("he may count the lines he can see", async () => {
+    const { state, told } = await order(stateWith(), { do: "look_up", command: "ls /var/log/shop" });
+    if (!told) throw new Error("Nothing was told");
+    const says = (subtitle: string) => lineIsTrue({ level: level1, state, told, heard: "", line: { text: subtitle, subtitle } });
+    expect(says("There are 8 files, app.log and 7 older ones.")).toBe(true);
+    expect(says("There are 12 files.")).toBe(false);
+  });
+
+  test("trouble nobody mentioned is not made up", () => {
+    const says = (subtitle: string, heard = "") =>
+      lineIsTrue({ level: level1, state: stateWith(), told: { facts: [], ran: [] }, heard, line: { text: subtitle, subtitle } });
+    for (const invented of ["The server is working very slowly.", "The database crashed.", "It ran out of memory."]) {
+      expect(says(invented), invented).toBe(false);
+    }
+    expect(says("The database is not my part.", "Is the database okay?")).toBe(true);
+  });
+
   test("a line that stops halfway, or talks about Selvam, is not used", () => {
     const state = stateWith();
     const says = (subtitle: string) =>

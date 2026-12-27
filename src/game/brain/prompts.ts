@@ -5,7 +5,7 @@ export const understandPrompt = (level: LevelFacts): string => `You turn what a 
 Write "steps": 1 to 3 actions, in the order the player said them. Use one step unless the player clearly asks for more than one thing.
 
 Actions:
-- check_errors: look at the errors, the error log or what the app log says, or why orders fail
+- check_errors: look at the errors, the error log or what the app log says
 - check_disk: how full the disk is
 - find_big: what is taking up the space
 - find_log_writer: what is writing so much, or why the logs grow
@@ -28,6 +28,7 @@ Rules:
 - Agreeing is one step: yes. Do not repeat the action Selvam asked about.
 - "Don't delete" is no. It is never delete_logs or yes.
 - "What if we delete it?" is answer_question. It is never delete_logs.
+- "What is the problem?" and "What happened?" are answer_question about the problem, even at the start of the call.
 - "How many errors" is look_up with a count. "What errors" is check_errors.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
 - Never add a step the player did not ask for.
@@ -74,7 +75,7 @@ Answer exactly what the player asked, in his own words. One or two short, comple
 Use only what you are given. Never add a number, a cause, a result, a suggestion or anything he did. Leave out anything the player did not ask about. Write numbers as digits, followed by percent or GB as given. Never blame anyone.
 When you are given his screen, tell the player what it shows and what that means in plain words. Never say only that it is on the screen. Sum up a long list instead of reading it out.
 ${examples[language]}
-"text" is the spoken line. "subtitle" is the same words in plain English, still as "I". End both with a full stop or a question mark. Inside them, use single quotes.`;
+"text" is the spoken line. "subtitle" is "text" translated into plain English, always in English. End both with a full stop or a question mark. Never put quotes around a number. To quote words, use single quotes.`;
 
 const MAX_SCREEN = 900;
 
