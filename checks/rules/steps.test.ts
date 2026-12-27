@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { startSecondCall, takeTurn } from "@/game/rules";
 import { pretendServer } from "@/game/server";
+import type { Action } from "@/game/shapes";
 import { level1 } from "@/levels/level-1";
 import { deleteEverything, diskPercent, fillForm, keepFourHours, order, orderAndSayYes, outcomeOf, stateWith } from "../helpers";
 
@@ -78,6 +79,39 @@ describe("engine", () => {
     const { told } = await order(asked.state, [{ do: "no" }, keepFourHours]);
     expect(told?.facts).toHaveLength(1);
     expect(told?.facts[0]?.subtitle).toMatch(/last 4 hours/);
+  });
+
+  const answer = async (heard: string, ...steps: readonly Action[]) => {
+    const asked = await order(start, deleteEverything);
+    const form = fillForm(...steps);
+    return takeTurn({ level: level1, state: asked.state, turn: 2, heard, form, server: pretendServer, minutes: 2 });
+  };
+
+  test("a yes that repeats the delete runs it once and does not ask again", async () => {
+    const { state, told } = await answer("yes, delete everything and restart", { do: "yes" }, deleteEverything, { do: "restart" });
+    expect(state.disk.logsGb).toBe(0);
+    expect(state.pendingYes).toEqual([]);
+    expect(told?.ran).toEqual(["delete_logs", "restart"]);
+  });
+
+  test("saying yes and repeating the very same delete counts as the yes", async () => {
+    for (const heard of ["Yes, delete everything", "ஆமா, எல்லாம் delete பண்ணு", "हाँ, सब delete करो"]) {
+      expect((await answer(heard, deleteEverything)).state.disk.logsGb, heard).toBe(0);
+    }
+  });
+
+  test("repeating the delete without a yes, or changing it, asks again", async () => {
+    const same = await answer("Delete everything", deleteEverything);
+    const changed = await answer("Yes, but keep 4 hours", keepFourHours);
+    const refused = await answer("Yes, no, don't delete everything", deleteEverything);
+    for (const { state } of [same, changed, refused]) expect(state.disk).toEqual(start.disk);
+    expect(changed.state.pendingYes).toEqual([keepFourHours]);
+  });
+
+  test("a yes with a changed delete does not run the old one", async () => {
+    const { state } = await answer("Yes, but keep 4 hours", { do: "yes" }, keepFourHours);
+    expect(state.disk).toEqual(start.disk);
+    expect(state.pendingYes).toEqual([keepFourHours]);
   });
 
   test("a question while a delete is waiting keeps it waiting", async () => {

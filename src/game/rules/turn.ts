@@ -1,12 +1,26 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
 import { isFull, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
-import { soundsLikeNo } from "./refusal";
+import { soundsLikeNo, startsWithYes } from "./refusal";
 import { hasWon } from "./score";
 import type { Now, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
 type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "version" | "callId" | "turn"> : never) : never;
+
+const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[] {
+  const [asked] = state.pendingYes;
+  if (!asked) return form.steps;
+  const isRisky = (step: Action) => level.riskyActions.includes(step.do);
+  const repeats = form.steps.some((step) => isSame(step, asked));
+  const changes = form.steps.some((step) => isRisky(step) && !isSame(step, asked));
+  const saidYes = form.steps.some((step) => step.do === "yes");
+  if (saidYes && changes) return form.steps.filter((step) => step.do !== "yes");
+  if (!repeats || !(saidYes || startsWithYes(heard)) || soundsLikeNo(heard)) return form.steps;
+  return [{ do: "yes" }, ...form.steps.filter((step) => step.do !== "yes" && !isSame(step, asked))];
+}
 
 const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
 
@@ -47,7 +61,7 @@ const hasEnded = ({ state, turn }: { readonly state: GameState; readonly turn: n
   turn <= state.turn || state.outcome !== null;
 
 export async function takeTurn(input: TurnInput): Promise<TurnResult> {
-  const { level, turn, heard, form, server, minutes } = input;
+  const { level, turn, heard, server, minutes } = input;
   if (hasEnded(input)) return { state: input.state, events: [] };
 
   const late = passMinutes({ level, state: input.state, minutes });
@@ -65,7 +79,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   let asked = false;
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
-  const queue: Step[] = form.steps.map((action) => ({ action, confirmed: false }));
+  const queue: Step[] = readAnswer(input).map((action) => ({ action, confirmed: false }));
 
   for (let step = queue.shift(); step; step = queue.shift()) {
     const { action, confirmed } = step;

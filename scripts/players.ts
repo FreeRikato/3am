@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { createSarvamBrain } from "@/game/brain";
 import { createGame } from "@/game/play";
@@ -12,7 +12,7 @@ import { callsUsed, countedFetch, SARVAM_CALL_CAP, SARVAM_FOLDER, sarvamKey } fr
 const MAX_TURNS = 11;
 const AT_ONCE = 5;
 const STUCK_TURNS = 3;
-const KEEP_BACK = 30;
+const KEEP_BACK = 5;
 const callsLeft = () => SARVAM_CALL_CAP - callsUsed() - KEEP_BACK > 0;
 const runs = Number(process.argv.find((arg) => arg.startsWith("--runs="))?.slice(7) ?? 5);
 
@@ -102,15 +102,19 @@ async function playOne(player: Player, language: Language, run: number) {
   };
 }
 
-const queue = Array.from({ length: runs }, (_, run) =>
+const allGames = Array.from({ length: runs }, (_, run) =>
   (["calm", "panicked", "clueless", "reckless"] as const).map((player) => ({ player, run, language: languageSchema.options[run % 3] ?? "english" })),
 ).flat();
+const playedSchema = z.array(z.looseObject({ player: z.string(), run: z.number() }));
+const resume = process.argv.includes("--resume");
+const playedBefore = resume ? playedSchema.parse(JSON.parse(readFileSync(`${SARVAM_FOLDER}/players.json`, "utf8"))) : [];
+const queue = allGames.filter((one) => !playedBefore.some((played) => played.player === one.player && played.run === one.run));
 const games: Awaited<ReturnType<typeof playOne>>[] = [];
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
     for (let next = queue.shift(); next && callsLeft(); next = queue.shift()) {
       games.push(await playOne(next.player, next.language, next.run));
-      writeFileSync(`${SARVAM_FOLDER}/players.json`, `${JSON.stringify(games, null, 2)}\n`);
+      writeFileSync(`${SARVAM_FOLDER}/players.json`, `${JSON.stringify([...playedBefore, ...games], null, 2)}\n`);
     }
   }),
 );
