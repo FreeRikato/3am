@@ -31,6 +31,6 @@ describe("scaffold", () => {
   test("the pretend voice hears what it is told and answers with a sound", async () => {
     const hearing = { audio: new Uint8Array(1), seconds: 1, language: "tamil", pretendText: "Disk full ஆயிடுச்சு" } as const;
     expect(await pretendVoice.hear(hearing)).toBe("Disk full ஆயிடுச்சு");
-    expect(await pretendVoice.speak({ text: "Hi", language: "tamil" })).toMatchObject({ mimeType: "audio/wav" });
+    expect(await pretendVoice.speak({ who: "selvam", text: "Hi", language: "tamil" })).toMatchObject({ mimeType: "audio/wav" });
   });
 });

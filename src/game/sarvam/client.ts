@@ -3,17 +3,17 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { CapReachedError, costOfHearing, costOfSpeaking, costOfThinking, type Kind, type Purse } from "./purse";
+import { CapReachedError, costOfHearing, costOfSpeaking, costOfThinking, type Kind, type Purse, type VoiceModel } from "./purse";
 
 const SARVAM = "https://api.sarvam.ai";
 const CHAT_MODEL = "sarvam-105b-conversations";
 const HEARING_MODEL = "saaras:v4";
-const VOICE_MODEL = "bulbul:v4-flash";
+const VOICE_MODEL: VoiceModel = "bulbul:v4-flash";
 const TIMEOUT_MS = 10_000;
 const PAUSE_BEFORE_RETRY_MS = 400;
 const NEVER_SENT = new Set(["EADDRNOTAVAIL", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"]);
 const causeSchema = z.object({ cause: z.object({ code: z.string() }) });
-const KEYTERMS = ["Selvam", "disk", "logs", "debug logging", "release", "restart", "server", "orders", "delete", "GB"];
+const KEYTERMS = ["Karthik", "Selvam", "Divya", "client", "customers", "disk", "logs", "debug logging", "release", "restart", "server", "orders", "delete", "GB"];
 
 type ProblemKind = "cap" | "key" | "down" | "answer";
 const PROBLEMS: Record<ProblemKind, string> = {
@@ -61,7 +61,7 @@ export type ChatInput = Cancel & {
   readonly schema?: { readonly name: string; readonly schema: object };
 };
 export type Clip = Cancel & { readonly audio: Uint8Array<ArrayBuffer>; readonly seconds: number; readonly language: string };
-export type Line = Cancel & { readonly text: string; readonly language: string; readonly voiceId: string; readonly pace?: number };
+export type Line = Cancel & { readonly text: string; readonly language: string; readonly voiceId: string; readonly pace?: number; readonly model?: VoiceModel };
 export type Sound = { readonly audio: string; readonly mimeType: string };
 
 const chatAnswer = z.object({
@@ -164,7 +164,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     return fresh;
   }
 
-  const lineName = ({ text, language, voiceId, pace = 1 }: Line) => `line-${hashOf(VOICE_MODEL, voiceId, language, String(pace), text)}`;
+  const lineName = ({ text, language, voiceId, pace = 1, model = VOICE_MODEL }: Line) => `line-${hashOf(model, voiceId, language, String(pace), text)}`;
   const soundFrom = ({ audios }: z.infer<typeof spokenAnswer>): Sound => ({ audio: audios[0] ?? "", mimeType: "audio/mpeg" });
 
   return {
@@ -205,18 +205,18 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     },
 
     async speak(line: Line): Promise<Sound> {
-      const { text, language, voiceId, pace = 1, signal } = line;
+      const { text, language, voiceId, pace = 1, model = VOICE_MODEL, signal } = line;
       const body = JSON.stringify({
         text,
-        target_language_code: language,
-        model: VOICE_MODEL,
+        language_code: language,
+        model,
         speaker: voiceId,
         pace,
         output_audio_codec: "mp3",
       });
       return soundFrom(
         await once(lineName(line), spokenAnswer, () =>
-          ask({ kind: "speak", path: "/text-to-speech", body, signal, estimate: costOfSpeaking(text), answer: spokenAnswer }),
+          ask({ kind: "speak", path: "/text-to-speech", body, signal, estimate: costOfSpeaking(text, model), answer: spokenAnswer }),
         ),
       );
     },

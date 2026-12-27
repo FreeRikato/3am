@@ -6,13 +6,14 @@ export const RUPEE_CAP = 100;
 export type Kind = "think" | "hear" | "speak";
 
 const HEARING_PER_MINUTE = 0.6;
-const SPEAKING_PER_1000_CHARACTERS = 2.4;
+const SPEAKING_PER_1000_CHARACTERS = { "bulbul:v4-flash": 2.4, "bulbul:v3": 3.6 } as const;
+export type VoiceModel = keyof typeof SPEAKING_PER_1000_CHARACTERS;
 const THINKING_PER_MILLION_IN = 12;
 const THINKING_PER_MILLION_OUT = 30;
 
 export const costOfHearing = (seconds: number): number => (Math.ceil(seconds) * HEARING_PER_MINUTE) / 60;
 
-export const costOfSpeaking = (text: string): number => (text.length * SPEAKING_PER_1000_CHARACTERS) / 1000;
+export const costOfSpeaking = (text: string, model: VoiceModel): number => (text.length * SPEAKING_PER_1000_CHARACTERS[model]) / 1000;
 
 type Tokens = { readonly promptTokens: number; readonly completionTokens: number };
 

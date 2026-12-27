@@ -65,7 +65,7 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
     yield* events;
     const line = events.find((event) => event.type === "line");
     if (!line) return;
-    const sound = await voice.speak({ text: line.text, language, signal }).catch((error: unknown) => {
+    const sound = await voice.speak({ who: line.who, text: line.text, language, signal }).catch((error: unknown) => {
       if (signal?.aborted) return null;
       return error instanceof SarvamProblem && error.kind === "cap" ? ("cap" as const) : ("no_voice" as const);
     });
@@ -97,7 +97,7 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
   async function* route(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
     if (order.do === "start") {
       const { callId, language, hints } = order;
-      const lines = waitingLines[language].map((line) => ({ ...line, sound: voice.saved({ text: line.text, language }) }));
+      const lines = waitingLines[language].map((line) => ({ ...line, sound: voice.saved({ who: "selvam", text: line.text, language }) }));
       yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
       if (notice) yield problemEvent(order, notice);
       return yield* withVoice(await game.start({ callId, language, hints }), language, order, signal);

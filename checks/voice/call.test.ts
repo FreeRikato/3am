@@ -2,13 +2,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
+import { z } from "zod";
 import { createSarvamBrain, type Brain } from "@/game/brain";
 import { keywordBrain } from "@/game/brain/fake";
 import { createCallDesk, type CallOrder } from "@/game/call";
 import { createSarvam } from "@/game/sarvam/client";
 import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
-import { gameEventSchema, languageSchema, type GameEvent } from "@/game/shapes";
+import { gameEventSchema, languageOf, languageSchema, teammateSchema, type GameEvent } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { createSarvamVoice, waitingLines, type Voice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
@@ -115,7 +116,7 @@ describe("engine", () => {
     expect(problemOf(await ask({ do: "say", callId, turn: 1, text: "Hello" }))).toEqual(["call_lost"]);
   });
 
-  test("Saaras gets the chosen language, and Bulbul gets Selvam's voice", async () => {
+  test("Saaras gets the chosen language, and Bulbul gets Selvam's voice in it", async () => {
     const sent: [string, RequestInit][] = [];
     const sarvam = createSarvam({
       key: "k",
@@ -127,7 +128,7 @@ describe("engine", () => {
     });
     const voice = createSarvamVoice(sarvam);
     expect(await voice.hear({ audio: tone(1), seconds: 1, language: "hindi" })).toBe("Disk कितनी full है?");
-    await voice.speak({ text: "ठीक है", language: "hindi" });
+    await voice.speak({ who: "selvam", text: "ठीक है", language: "hindi" });
     const form = sent[0]?.[1].body;
     if (!(form instanceof FormData)) throw new Error("Expected a form");
     expect([form.get("model"), form.get("mode"), form.get("language_code")]).toEqual(["saaras:v4", "codemix", "hi-IN"]);
@@ -135,8 +136,24 @@ describe("engine", () => {
     expect(JSON.parse(String(sent[1]?.[1].body))).toMatchObject({
       model: "bulbul:v4-flash",
       speaker: "gokul_ta_narration",
-      target_language_code: "hi-IN",
+      language_code: "hi-IN",
     });
+  });
+
+  test("Karthik always speaks English and Divya always Hindi, each in their own voice", async () => {
+    const sent: unknown[] = [];
+    const sarvam = createSarvam({ key: "k", purse: newPurse(), fetch: async (_, init) => (sent.push(JSON.parse(String(init.body))), Response.json({ audios: ["AAAA"] })) });
+    const voice = createSarvamVoice(sarvam);
+    for (const language of languageSchema.options) {
+      expect(languageOf({ who: "karthik", language })).toBe("english");
+      expect(languageOf({ who: "divya", language })).toBe("hindi");
+      expect(languageOf({ who: "selvam", language })).toBe(language);
+      for (const who of teammateSchema.options) await voice.speak({ who, text: `${who} ${language}`, language });
+    }
+    const voices = sent.map((body) => z.object({ speaker: z.string(), language_code: z.string() }).parse(body));
+    expect(new Set(voices.map(({ speaker, language_code }) => `${speaker} ${language_code}`))).toEqual(
+      new Set(["shubh_en_narration_gentle en-IN", "shalini_enhi_companion hi-IN", "gokul_ta_narration ta-IN", "gokul_ta_narration hi-IN", "gokul_ta_narration en-IN"]),
+    );
   });
 
   test("waiting lines never claim a fact or a result", () => {

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Sarvam } from "@/game/sarvam/client";
-import type { Language, Sound, SpokenLine } from "@/game/shapes";
+import { languageOf, type Language, type Sound, type SpokenLine, type Teammate } from "@/game/shapes";
 
 export type Hearing = {
   readonly audio: Uint8Array<ArrayBuffer>;
@@ -9,7 +9,7 @@ export type Hearing = {
   readonly pretendText?: string;
   readonly signal?: AbortSignal;
 };
-export type Speaking = { readonly text: string; readonly language: Language; readonly signal?: AbortSignal };
+export type Speaking = { readonly who: Teammate; readonly text: string; readonly language: Language; readonly signal?: AbortSignal };
 
 export interface Voice {
   hear(input: Hearing): Promise<string>;
@@ -18,7 +18,11 @@ export interface Voice {
 }
 
 const LANGUAGE_CODES: Record<Language, string> = { tamil: "ta-IN", hindi: "hi-IN", english: "en-IN" };
-const SELVAM = { voiceId: "gokul_ta_narration", pace: 1.1 } as const;
+const VOICES = {
+  karthik: { voiceId: "shubh_en_narration_gentle", pace: 1 },
+  selvam: { voiceId: "gokul_ta_narration", pace: 1.1 },
+  divya: { voiceId: "shalini_enhi_companion", pace: 1.1 },
+} as const satisfies Record<Teammate, object>;
 
 export const waitingLines: Record<Language, readonly SpokenLine[]> = {
   tamil: [
@@ -42,7 +46,7 @@ export const waitingLines: Record<Language, readonly SpokenLine[]> = {
 };
 
 export function createSarvamVoice(sarvam: Pick<Sarvam, "hear" | "speak" | "savedLine">): Voice {
-  const lineFor = ({ text, language, signal }: Speaking) => ({ text, signal, language: LANGUAGE_CODES[language], ...SELVAM });
+  const lineFor = ({ who, text, language, signal }: Speaking) => ({ text, signal, language: LANGUAGE_CODES[languageOf({ who, language })], ...VOICES[who] });
   return {
     hear: ({ audio, seconds, language, signal }) => sarvam.hear({ audio, seconds, signal, language: LANGUAGE_CODES[language] }),
     speak: (line) => sarvam.speak(lineFor(line)),

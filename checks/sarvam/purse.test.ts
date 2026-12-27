@@ -14,7 +14,8 @@ describe("engine", () => {
   test("prices are never below Sarvam's own, with tax", () => {
     expect(costOfHearing(60)).toBeCloseTo(0.6);
     expect(costOfHearing(1.2)).toBeCloseTo(0.02);
-    expect(costOfSpeaking("a".repeat(1000))).toBeGreaterThanOrEqual(2 * 1.18);
+    expect(costOfSpeaking("a".repeat(1000), "bulbul:v4-flash")).toBeGreaterThanOrEqual(2 * 1.18);
+    expect(costOfSpeaking("a".repeat(1000), "bulbul:v3")).toBeGreaterThanOrEqual(3 * 1.18);
     expect(costOfThinking({ promptTokens: 1_000_000, completionTokens: 0 })).toBeGreaterThanOrEqual(10 * 1.18);
     expect(costOfThinking({ promptTokens: 0, completionTokens: 1_000_000 })).toBeGreaterThanOrEqual(25 * 1.18);
   });

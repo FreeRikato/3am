@@ -4,4 +4,4 @@ export { levelFactsSchema, type LevelFacts } from "./level";
 export type { LineId } from "./lines";
 export { didWellSchema, missedSchema, type DidWell, type Missed, type Review } from "./review";
 export { gameStateSchema, type GameState, type Outcome, type ScoreEvent } from "./state";
-export { languageSchema, type Language, type SpokenLine, type Teammate } from "./talk";
+export { languageOf, languageSchema, teammateSchema, type Language, type SpokenLine, type Teammate } from "./talk";
