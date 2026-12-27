@@ -70,6 +70,12 @@ export const isStrayYes = ({ state, heard, form }: Pick<TurnInput, "state" | "he
 type AboutCustomers = Extract<Action, { do: "ask_team" }> & { readonly about: "customers" | "voice_notes" };
 const isAboutCustomers = (step: Action): step is AboutCustomers => step.do === "ask_team" && (step.about === "customers" || step.about === "voice_notes");
 
+function isAfterWhy(action: Action): boolean {
+  if (action.do === "answer_question") return action.about === "problem" || action.about === "next_step";
+  if (action.do === "ask_team") return action.about === "orders";
+  return ["check_errors", "check_disk", "find_log_writer", "restart", "turn_off_debug", "undo_release"].includes(action.do);
+}
+
 const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
 
 const eventFor = (state: GameState, body: EventBody): GameEvent => ({
@@ -139,6 +145,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   };
   let asked = false;
   let agreed = false;
+  let looksForWhy = false;
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
   const named = namedIn(heard);
@@ -195,6 +202,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
     if (action.do === "tell_client") state = withUpdate({ level, state }, action);
+    looksForWhy ||= isAfterWhy(action);
     if (isAboutCustomers(action)) {
       const heardFrom = hearCustomers({ level, state }, { about: action.about, canPlay: !isAsking && steps.length === 1 });
       state = heardFrom.state;
@@ -208,6 +216,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
 
   if (agreed) tell(reason);
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
+  if (looksForWhy && waiting.length === 0 && isFull(state) && !state.settings.debugLogging) tell(sayLine({ level, state }, "old_logs_left"));
   state = { ...state, pendingYes: [...waiting] };
   if (wasFull && !isFull(state) && ran.findLast((name) => name !== "wont_do") === "delete_logs") facts.push(sayDivya({ level, state }, "orders_back"));
   const outcome = outcomeAfter({ level, state });

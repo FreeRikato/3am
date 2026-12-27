@@ -94,6 +94,7 @@ Selvam then says how full the disk is.
 | Delete everything | Selvam: Everything? Then we can't check what happened. Sure? On a yes he does it, and the clue is gone in the second call. |
 | Undo the release | It turns debug logging off. The logs still have to be cleared. |
 | Turn off debug logging, in part 1 | Selvam: Oh. Yeah, it's on. Turning it off. Once the disk is cleared, skip part 2. |
+| Anything about why orders still fail, once debug logging is off but the disk is full | Selvam adds: The old logs are still taking up the whole disk. A real player got stuck here before he said so. |
 | Turn it off, then clear the logs | Two steps in one order. He turns it off, then asks "Sure?" about the logs. A no drops whatever is still waiting. |
 | A command he can only look with | He runs it and says the useful part, such as "8 files, about 22.5 GB each". Anything that could change the server gets: I won't run that one, sorry. I can show you the errors, the disk, the files, or CPU and memory. |
 | Check the CPU, the memory or the processes | Selvam: CPU and memory look normal, so that's not it. |

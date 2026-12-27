@@ -24,6 +24,7 @@ export const lineIdSchema = z.enum([
   "release_undone",
   "release_already_undone",
   "restarted_full",
+  "old_logs_left",
   "restarted_ok",
   "add_disk",
   "cancelled",

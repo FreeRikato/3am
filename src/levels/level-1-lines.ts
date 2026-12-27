@@ -101,6 +101,11 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Restart பண்ணிட்டேன். அதே error, இடம் இல்ல.",
     hindi: "Restart कर दिया। वही error, जगह नहीं है।",
   },
+  old_logs_left: {
+    english: "The old logs are still taking up the whole disk.",
+    tamil: "பழைய logs இன்னும் அப்படியே இருக்கு, அதான் disk full.",
+    hindi: "पुराने logs अभी भी पड़े हैं, इसलिए disk full है।",
+  },
   restarted_ok: {
     english: "Restarted. Orders are still coming in.",
     tamil: "Restart பண்ணிட்டேன். Orders வருது.",

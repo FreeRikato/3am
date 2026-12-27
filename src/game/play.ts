@@ -59,6 +59,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
 
   async function selvamsLine(state: GameState, told: Told, { heard, signal }: Say): Promise<SpokenLine> {
     const example = join(told.facts);
+    if (told.facts.some(({ text }) => text === level.lines.old_logs_left[state.language])) return example;
     if (told.asked || told.ran.includes("wont_do") || told.ran.every((name) => name === "unclear")) return example;
     if (told.ran.length === 1 && ABOUT_THE_MACHINE.test(told.detail)) return example;
     const fromScreen = told.ran.every((name) => name === "look_up") && told.facts.length === told.ran.length;
