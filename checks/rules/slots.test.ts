@@ -16,10 +16,11 @@ describe("scaffold", () => {
 
   test("the fake brain gives the form it was told to give", async () => {
     const brain = createFakeBrain({ "Delete the old logs": fillForm(keepFourHours) });
-    const input = { level: level1, state, key: "" };
+    const input = { level: level1, state };
     expect(await brain.understand({ ...input, heard: "Delete the old logs" })).toEqual(fillForm(keepFourHours));
-    expect((await brain.understand({ ...input, heard: "constructor" })).do).toBe("unclear");
-    expect((await brain.writeLine({ ...input, who: "selvam", facts: "Disk is full" })).text).toBe("Disk is full");
+    expect((await brain.understand({ ...input, heard: "constructor" })).steps).toEqual([{ do: "unclear" }]);
+    const example = { text: "Disk full ஆயிடுச்சு", subtitle: "The disk is full" };
+    expect(await brain.writeLine({ ...input, who: "selvam", heard: "", example })).toEqual(example);
   });
 
   test("the fake server answers and changes nothing", async () => {

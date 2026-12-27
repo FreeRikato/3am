@@ -4,6 +4,7 @@ import { level1 } from "@/levels/level-1";
 import {
   deleteEverything,
   diskPercent,
+  diskWithLogs,
   keepFourHours,
   order,
   orderAndSayYes,
@@ -13,20 +14,20 @@ import {
 
 const level = level1;
 const start = stateWith();
-const waitingToDelete = stateWith({ turn: 1, pendingYes: deleteEverything });
-const afterCleanup = stateWith({ turn: 2, disk: { sizeGb: 200, logsGb: 90, otherGb: 20 } });
+const waitingToDelete = stateWith({ turn: 1, pendingYes: [deleteEverything] });
+const afterCleanup = stateWith({ turn: 2, disk: diskWithLogs(90) });
 
 describe("engine", () => {
   test("delete everything asks first and changes nothing", async () => {
     const { state } = await order(start, deleteEverything);
-    expect(state.pendingYes).toEqual(deleteEverything);
+    expect(state.pendingYes).toEqual([deleteEverything]);
     expect(state.disk).toEqual(start.disk);
     expect(state.settings).toEqual(start.settings);
   });
 
   test("a no changes nothing and drops the question", async () => {
     const { state } = await order(waitingToDelete, { do: "no" });
-    expect(state.pendingYes).toBeNull();
+    expect(state.pendingYes).toEqual([]);
     expect(state.disk).toEqual(start.disk);
     expect(state.settings).toEqual(start.settings);
   });
@@ -55,7 +56,7 @@ describe("engine", () => {
   });
 
   test("the disk stops growing once debug logging is off", () => {
-    const quiet = { ...afterCleanup, settings: { debugLogging: false } };
+    const quiet = { ...afterCleanup, settings: { ...afterCleanup.settings, debugLogging: false } };
     expect(diskPercent(passMinutes({ level, state: quiet, minutes: 47 }))).toBe(55);
   });
 

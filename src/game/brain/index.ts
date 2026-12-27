@@ -1,14 +1,18 @@
 import "server-only";
 import { notBuilt } from "@/game/not-built";
-import type { BrainForm, GameState, LevelFacts, Teammate } from "@/game/shapes";
+import type { BrainForm, GameState, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 
-type BrainInput = { readonly level: LevelFacts; readonly state: GameState; readonly key: string };
+type BrainInput = { readonly level: LevelFacts; readonly state: GameState; readonly heard: string };
 
-export type SpokenLine = { readonly text: string; readonly subtitle: string };
+export type LineInput = BrainInput & {
+  readonly who: Teammate;
+  readonly example: SpokenLine;
+  readonly detail?: string;
+};
 
 export interface Brain {
-  understand(input: BrainInput & { readonly heard: string }): Promise<BrainForm>;
-  writeLine(input: BrainInput & { readonly who: Teammate; readonly facts: string }): Promise<SpokenLine>;
+  understand(input: BrainInput): Promise<BrainForm>;
+  writeLine(input: LineInput): Promise<SpokenLine>;
 }
 
 export const sarvamBrain: Brain = {

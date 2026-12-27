@@ -1,5 +1,6 @@
-export { gameEventSchema, type GameEvent } from "./event";
+export { gameEventSchema, type GameEvent, type Page } from "./event";
 export { actionNames, actionSchema, brainFormSchema, type Action, type BrainForm } from "./form";
 export { levelFactsSchema, type LevelFacts } from "./level";
-export { gameStateSchema, type GameState } from "./state";
-export type { Teammate } from "./talk";
+export type { LineId } from "./lines";
+export { gameStateSchema, type GameState, type Outcome, type ScoreEvent } from "./state";
+export { languageSchema, type Language, type SpokenLine, type Teammate } from "./talk";

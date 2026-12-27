@@ -8,7 +8,7 @@ describe("scaffold", () => {
   test("a state survives JSON", () => {
     const state = stateWith({
       turn: 3,
-      pendingYes: keepFourHours,
+      pendingYes: [keepFourHours, { do: "turn_off_debug" }],
       talk: [{ who: "player", text: "பழைய logs delete பண்ணு" }],
       scoreEvents: [{ kind: "orders_saved", turn: 2, count: 5 }],
     });
@@ -16,29 +16,39 @@ describe("scaffold", () => {
   });
 
   test("a state or event with an extra field, such as a key, is refused", () => {
-    const event = { version: 1, callId: "call-1", turn: 1, type: "heard", text: "Hello" };
+    const event = { version: 2, callId: "call-1", turn: 1, type: "heard", text: "Hello" };
     expect(gameEventSchema.safeParse(event).success).toBe(true);
     expect(gameEventSchema.safeParse({ ...event, key: "x" }).success).toBe(false);
     expect(gameStateSchema.safeParse({ ...stateWith(), key: "x" }).success).toBe(false);
   });
 
   test("another version is refused", () => {
-    expect(gameStateSchema.safeParse({ ...stateWith(), version: 2 }).success).toBe(false);
-    expect(levelFactsSchema.safeParse({ ...level1, version: 2 }).success).toBe(false);
+    expect(gameStateSchema.safeParse({ ...stateWith(), version: 1 }).success).toBe(false);
+    expect(levelFactsSchema.safeParse({ ...level1, version: 1 }).success).toBe(false);
   });
 
   test("an event needs its call and turn", () => {
-    expect(gameEventSchema.safeParse({ version: 1, turn: 1, type: "heard", text: "Hello" }).success).toBe(false);
-    expect(gameEventSchema.safeParse({ version: 1, callId: "call-1", type: "heard", text: "Hello" }).success).toBe(false);
+    expect(gameEventSchema.safeParse({ version: 2, turn: 1, type: "heard", text: "Hello" }).success).toBe(false);
+    expect(gameEventSchema.safeParse({ version: 2, callId: "call-1", type: "heard", text: "Hello" }).success).toBe(false);
   });
 
   test("the form takes only listed actions with their own blanks", () => {
-    const say = "Okay.";
-    expect(brainFormSchema.safeParse({ ...keepFourHours, say }).success).toBe(true);
-    expect(brainFormSchema.safeParse({ do: "delete_logs", say }).success).toBe(false);
-    expect(brainFormSchema.safeParse({ do: "delete_logs", keep_last_hours: -1, say }).success).toBe(false);
-    expect(brainFormSchema.safeParse({ do: "restart", keep_last_hours: 4, say }).success).toBe(false);
-    expect(brainFormSchema.safeParse({ do: "rm -rf /", say }).success).toBe(false);
+    const accepts = (...steps: unknown[]) => brainFormSchema.safeParse({ steps, say: "Okay." }).success;
+    expect(accepts(keepFourHours)).toBe(true);
+    expect(accepts({ do: "delete_logs" })).toBe(false);
+    expect(accepts({ do: "delete_logs", keep_last_hours: -1 })).toBe(false);
+    expect(accepts({ do: "restart", keep_last_hours: 4 })).toBe(false);
+    expect(accepts({ do: "rm -rf /" })).toBe(false);
+    expect(accepts({ do: "open_page", page: "shop" }, { do: "team_message", text: "On it" })).toBe(true);
+    expect(accepts({ do: "open_page", page: "bank" })).toBe(false);
+    expect(accepts({ do: "explain", topic: "df" }, { do: "look_up", command: "df -h" })).toBe(true);
+    expect(accepts({ do: "look_up" })).toBe(false);
+  });
+
+  test("the form takes 1 to 3 steps", () => {
+    const steps = (count: number) => Array.from({ length: count }, () => keepFourHours);
+    const accepts = (count: number) => brainFormSchema.safeParse({ steps: steps(count), say: "Okay." }).success;
+    expect([0, 1, 2, 3, 4].map(accepts)).toEqual([false, true, true, true, false]);
   });
 
   test("the form can be handed to the brain as JSON Schema", () => {

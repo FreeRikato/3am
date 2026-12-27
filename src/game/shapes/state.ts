@@ -1,27 +1,47 @@
 import { z } from "zod";
 import { actionSchema } from "./form";
-import { teammateSchema } from "./talk";
+import { languageSchema, teammateSchema } from "./talk";
 
 const turn = z.int().nonnegative();
 
+export const outcomeSchema = z.enum(["second_call", "won", "lost", "hung_up"]);
+export type Outcome = z.infer<typeof outcomeSchema>;
+
 const scoreEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("orders_saved"), turn, count: z.int().positive() }),
-  z.strictObject({ kind: z.enum(["app_back", "cause_found", "risky_move", "evidence_lost"]), turn }),
+  z.strictObject({
+    kind: z.enum([
+      "app_back",
+      "cause_found",
+      "cause_fixed",
+      "risky_move",
+      "evidence_lost",
+      "hung_up_while_down",
+      "disk_full_again",
+    ]),
+    turn,
+  }),
 ]);
+export type ScoreEvent = z.infer<typeof scoreEventSchema>;
 
 export const gameStateSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   callId: z.string().min(1),
   levelId: z.string().min(1),
+  language: languageSchema,
   turn,
   part: z.union([z.literal(1), z.literal(2)]),
-  disk: z.strictObject({
-    sizeGb: z.number().positive(),
-    logsGb: z.number().nonnegative(),
-    otherGb: z.number().nonnegative(),
-  }),
-  settings: z.strictObject({ debugLogging: z.boolean() }),
-  pendingYes: actionSchema.nullable(),
+  outcome: outcomeSchema.nullable(),
+  disk: z
+    .strictObject({
+      sizeGb: z.number().positive(),
+      logsGb: z.number().nonnegative(),
+      otherGb: z.number().nonnegative(),
+    })
+    .refine((disk) => disk.logsGb + disk.otherGb <= disk.sizeGb, "The files do not fit on the disk"),
+  diskReadings: z.array(z.strictObject({ elapsedSeconds: z.number(), usedGb: z.number().nonnegative() })),
+  settings: z.strictObject({ debugLogging: z.boolean(), releaseUndone: z.boolean() }),
+  pendingYes: z.array(actionSchema),
   talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string() })),
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
   scoreEvents: z.array(scoreEventSchema),

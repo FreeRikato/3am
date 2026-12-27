@@ -16,6 +16,7 @@
     "verify:paid": "bun scripts/verify-paid.ts"
   },
   "dependencies": {
+    "just-bash": "3.6.5",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

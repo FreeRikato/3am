@@ -5,6 +5,26 @@ const deleteLogs = z.strictObject({
   keep_last_hours: z.number().nonnegative(),
 });
 
+const openPage = z.strictObject({
+  do: z.literal("open_page"),
+  page: z.enum(["shop", "graphs", "releases"]),
+});
+
+const teamMessage = z.strictObject({
+  do: z.literal("team_message"),
+  text: z.string().min(1).max(300),
+});
+
+export const topicSchema = z.enum(["disk", "logs", "debug_logging", "release", "restart", "df", "other"]);
+export type Topic = z.infer<typeof topicSchema>;
+
+const explain = z.strictObject({ do: z.literal("explain"), topic: topicSchema });
+
+const lookUp = z.strictObject({
+  do: z.literal("look_up"),
+  command: z.string().min(1).max(200),
+});
+
 const withoutBlanks = z.strictObject({
   do: z.enum([
     "check_errors",
@@ -23,14 +43,20 @@ const withoutBlanks = z.strictObject({
   ]),
 });
 
-const say = { say: z.string().min(1) };
+const withBlanks = [deleteLogs, openPage, teamMessage, explain, lookUp] as const;
 
-export const actionSchema = z.discriminatedUnion("do", [deleteLogs, withoutBlanks]);
+export const actionSchema = z.discriminatedUnion("do", [...withBlanks, withoutBlanks]);
 export type Action = z.infer<typeof actionSchema>;
 
-export const actionNames = [deleteLogs.shape.do.value, ...withoutBlanks.shape.do.options] as const;
+export const actionNames = [
+  ...withBlanks.map((action) => action.shape.do.value),
+  ...withoutBlanks.shape.do.options,
+] as const;
 
 export const brainFormSchema = z
-  .discriminatedUnion("do", [deleteLogs.extend(say), withoutBlanks.extend(say)])
-  .meta({ id: "brain-form-v1" });
+  .strictObject({
+    steps: z.array(actionSchema).min(1).max(3),
+    say: z.string().min(1).max(500),
+  })
+  .meta({ id: "brain-form-v2" });
 export type BrainForm = z.infer<typeof brainFormSchema>;

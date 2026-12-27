@@ -1,40 +1,15 @@
 import { notBuilt } from "@/game/not-built";
-import type { PretendServer } from "@/game/server";
-import type { BrainForm, GameEvent, GameState, LevelFacts } from "@/game/shapes";
+import type { GameState, Language, SpokenLine } from "@/game/shapes";
+import type { Now, Stars, Told, TurnInput, TurnResult } from "./types";
+export type { Stars, Told, TurnInput, TurnResult } from "./types";
 
-type Now = { readonly level: LevelFacts; readonly state: GameState };
-
-export type TurnInput = Now & {
-  readonly turn: number;
-  readonly heard: string;
-  readonly form: BrainForm;
-  readonly server: PretendServer;
-};
-
-export type TurnResult = { readonly state: GameState; readonly events: readonly GameEvent[] };
-
-export type Stars = 0 | 1 | 2 | 3;
-
-export async function takeTurn(input: TurnInput): Promise<TurnResult> {
-  return notBuilt(`takeTurn, asked for turn ${input.turn}`);
-}
-
-export function passMinutes(input: Now & { readonly minutes: number }): GameState {
-  return notBuilt(`passMinutes, asked for ${input.minutes} minutes`);
-}
-
-export function startSecondCall(input: Now): GameState {
-  return notBuilt(`startSecondCall in ${input.level.id}`);
-}
-
-export function hasWon(input: Now): boolean {
-  return notBuilt(`hasWon in ${input.level.id}`);
-}
-
-export function countStars(input: Now): Stars {
-  return notBuilt(`countStars in ${input.level.id}`);
-}
-
-export function numbersMatchState(input: Now & { readonly line: string }): boolean {
-  return notBuilt(`numbersMatchState for "${input.line}"`);
-}
+export const startCall = (input: Pick<Now, "level"> & { readonly callId: string; readonly language: Language }): GameState => notBuilt(`startCall ${input.callId}`);
+export const takeTurn = async (input: TurnInput): Promise<TurnResult> => notBuilt(`takeTurn ${input.turn}`);
+export const hangUp = (input: Now & { readonly turn: number }): TurnResult => notBuilt(`hangUp ${input.turn}`);
+export const passMinutes = (input: Now & { readonly minutes: number }): GameState => notBuilt(`passMinutes ${input.minutes}`);
+export const startSecondCall = (input: Now): GameState => notBuilt(`startSecondCall ${input.level.id}`);
+export const hasWon = (input: Now): boolean => notBuilt(`hasWon ${input.level.id}`);
+export const countStars = (input: Now): Stars => notBuilt(`countStars ${input.level.id}`);
+export const countPoints = (input: Now): number => notBuilt(`countPoints ${input.level.id}`);
+export const numbersMatchState = (input: Now & { readonly line: string; readonly facts?: string }): boolean => notBuilt(`numbersMatchState ${input.line}`);
+export const lineIsTrue = (input: Now & { readonly line: SpokenLine; readonly told: Pick<Told, "facts" | "ran">; readonly heard: string }): boolean => notBuilt(`lineIsTrue ${input.line.text}`);

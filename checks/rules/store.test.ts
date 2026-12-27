@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createMemoryStore } from "@/game/store";
 import { stateWith } from "../helpers";
 
-const debugOff = { debugLogging: false };
+const debugOff = { debugLogging: false, releaseUndone: false };
 
 describe("scaffold", () => {
   test("the latest save comes back", async () => {

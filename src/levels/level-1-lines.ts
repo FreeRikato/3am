@@ -1,0 +1,244 @@
+import type { LevelFacts } from "@/game/shapes";
+
+export const level1Lines: LevelFacts["lines"] = {
+  errors_full: {
+    english: 'Every line says "No space left on device".',
+    tamil: 'எல்லா line-லயும் "No space left on device"-னு வருது.',
+    hindi: 'हर line में "No space left on device" आ रहा है।',
+  },
+  errors_none: {
+    english: "No errors now. Orders are coming in.",
+    tamil: "இப்போ error எதுவும் இல்ல. Orders வருது.",
+    hindi: "अब कोई error नहीं है। Orders आ रहे हैं।",
+  },
+  disk_full: {
+    english: "The disk is full. 100 percent.",
+    tamil: "Disk full ஆயிடுச்சு. 100 percent.",
+    hindi: "Disk full है। 100 percent.",
+  },
+  disk_now: {
+    english: "The disk is at {percent} percent. {free} GB is free.",
+    tamil: "Disk {percent} percent-ல இருக்கு. {free} GB free.",
+    hindi: "Disk {percent} percent पर है। {free} GB खाली है।",
+  },
+  disk_climbing: {
+    english: "The disk is at {percent} percent and climbing, faster than before.",
+    tamil: "Disk {percent} percent-ல இருக்கு, முன்னாடிய விட வேகமா ஏறுது.",
+    hindi: "Disk {percent} percent पर है, और पहले से तेज़ भर रही है।",
+  },
+  biggest: {
+    english: "It's the shop logs. {logs} GB of them, on a {size} GB disk.",
+    tamil: "எல்லாம் shop logs தான். {size} GB disk-ல {logs} GB logs.",
+    hindi: "सब shop के logs हैं। {size} GB की disk पर {logs} GB logs.",
+  },
+  writer_debug: {
+    english: "It's the app log. Every request, full details. Debug logging is on, since yesterday evening's release.",
+    tamil: "App log தான். ஒவ்வொரு request-உம் full details-ஓட எழுதுது. நேத்து evening release-ல இருந்து debug logging on-ல இருக்கு.",
+    hindi: "App log है। हर request, पूरी details के साथ। कल शाम के release से debug logging on है।",
+  },
+  writer_debug_no_history: {
+    english: "It's the app log. Every request, full details. Debug logging is on, but with the old logs gone I can't see since when.",
+    tamil: "App log தான். ஒவ்வொரு request-உம் full details-ஓட எழுதுது. Debug logging on-ல இருக்கு, ஆனா பழைய logs இல்லாததால எப்போ இருந்துன்னு தெரியல.",
+    hindi: "App log है। हर request, पूरी details के साथ। Debug logging on है, पर पुराने logs नहीं हैं, तो कब से है ये नहीं दिख रहा।",
+  },
+  writer_quiet: {
+    english: "Nothing is writing much now. Debug logging is off.",
+    tamil: "இப்போ எதுவும் பெருசா எழுதல. Debug logging off-ல இருக்கு.",
+    hindi: "अब कुछ ज़्यादा नहीं लिख रहा। Debug logging off है।",
+  },
+  ask_delete_some: {
+    english: "Only the last {hours} hours of logs will stay. The older ones go, and we can't get them back. Sure?",
+    tamil: "கடைசி {hours} மணி நேர logs மட்டும் இருக்கும். பழசு போயிடும், திரும்ப கிடைக்காது. Sure-ஆ?",
+    hindi: "सिर्फ़ पिछले {hours} घंटे के logs रहेंगे। पुराने चले जाएँगे, वापस नहीं आएँगे। Sure?",
+  },
+  ask_delete_all: {
+    english: "Everything? Then no logs stay, and we can't check what happened. Sure?",
+    tamil: "எல்லாமேவா? அப்புறம் ஒரு log-உம் இருக்காது, என்ன ஆச்சுன்னு பாக்க முடியாது. Sure-ஆ?",
+    hindi: "सब कुछ? फिर एक भी log नहीं रहेगा, और क्या हुआ था ये देख नहीं पाएँगे। Sure?",
+  },
+  deleted_some: {
+    english: "Done. I deleted the older logs and kept the last {hours} hours. The disk is at {percent} percent.",
+    tamil: "Done. பழைய logs delete பண்ணிட்டேன், கடைசி {hours} மணி நேரம் இருக்கு. Disk {percent} percent.",
+    hindi: "Done. पुराने logs delete कर दिए, पिछले {hours} घंटे के रखे हैं। Disk {percent} percent पर है।",
+  },
+  deleted_all: {
+    english: "Done. All the logs are deleted. The disk is at {percent} percent.",
+    tamil: "Done. எல்லா logs-உம் delete பண்ணிட்டேன். Disk {percent} percent.",
+    hindi: "Done. सारे logs delete कर दिए। Disk {percent} percent पर है।",
+  },
+  deleted_none: {
+    english: "No logs are older than {hours} hours, so it freed nothing. The disk is still at {percent} percent.",
+    tamil: "{hours} மணி நேரத்துக்கு பழைய logs எதுவும் இல்ல, அதனால இடம் கிடைக்கல. Disk இன்னும் {percent} percent.",
+    hindi: "{hours} घंटे से पुराने logs हैं ही नहीं, तो जगह नहीं बनी। Disk अभी भी {percent} percent पर है।",
+  },
+  orders_back: {
+    english: "Orders are coming in again.",
+    tamil: "Orders மறுபடி வருது.",
+    hindi: "Orders फिर से आ रहे हैं।",
+  },
+  debug_off: {
+    english: "Debug logging is off now, and I restarted the app.",
+    tamil: "Debug logging off பண்ணிட்டேன், app-ஐ restart பண்ணிட்டேன்.",
+    hindi: "Debug logging बंद कर दी, और app restart कर दिया।",
+  },
+  debug_already_off: {
+    english: "Debug logging is already off.",
+    tamil: "Debug logging ஏற்கனவே off-ல தான் இருக்கு.",
+    hindi: "Debug logging पहले से off है।",
+  },
+  release_undone: {
+    english: "We're back on the older release. That turned debug logging off too.",
+    tamil: "பழைய release-க்கு போயிட்டோம். அதுல debug logging-உம் off ஆயிடுச்சு.",
+    hindi: "पुराने release पर आ गए। उससे debug logging भी off हो गई।",
+  },
+  release_already_undone: {
+    english: "We're already on the older release.",
+    tamil: "நம்ம ஏற்கனவே பழைய release-ல தான் இருக்கோம்.",
+    hindi: "हम पहले से पुराने release पर हैं।",
+  },
+  restarted_full: {
+    english: "Restarted. Same error, no space left.",
+    tamil: "Restart பண்ணிட்டேன். அதே error, இடம் இல்ல.",
+    hindi: "Restart कर दिया। वही error, जगह नहीं है।",
+  },
+  restarted_ok: {
+    english: "Restarted. Orders are still coming in.",
+    tamil: "Restart பண்ணிட்டேன். Orders வருது.",
+    hindi: "Restart कर दिया। Orders आ रहे हैं।",
+  },
+  add_disk: {
+    english: "I can ask for more disk, but it'll take a while. And something filled this one up, no?",
+    tamil: "பெரிய disk கேக்கலாம், ஆனா நேரம் ஆகும். இத ஏதோ ஒண்ணு fill பண்ணிருக்கு, இல்லையா?",
+    hindi: "बड़ी disk माँग सकता हूँ, पर टाइम लगेगा। और इसे किसी चीज़ ने भरा है, है ना?",
+  },
+  cancelled: {
+    english: "Okay, leaving it. The logs stay as they are.",
+    tamil: "சரி, விட்டுடுறேன். Logs அப்படியே இருக்கும்.",
+    hindi: "ठीक है, रहने देता हूँ। Logs वैसे ही रहेंगे।",
+  },
+  nothing_to_stop: {
+    english: "Okay, I'm not touching anything.",
+    tamil: "சரி, நான் எதையும் தொடல.",
+    hindi: "ठीक है, मैं कुछ नहीं छू रहा।",
+  },
+  nothing_waiting: {
+    english: "Yes to what? I'm not waiting on anything. What should I do?",
+    tamil: "எதுக்கு yes? நான் எதுக்கும் wait பண்ணல. என்ன பண்ணணும்?",
+    hindi: "किस बात का yes? मैं किसी चीज़ का wait नहीं कर रहा। क्या करूँ?",
+  },
+  yes_or_no: {
+    english: "Wait, is that a yes or a no?",
+    tamil: "இரு, அது yes-ஆ no-வா?",
+    hindi: "रुको, वो yes है या no?",
+  },
+  still_waiting: {
+    english: "I'm still waiting for your yes on the logs.",
+    tamil: "Logs-க்கு உன் yes-க்காக இன்னும் wait பண்றேன்.",
+    hindi: "Logs के लिए आपके yes का अभी भी wait कर रहा हूँ।",
+  },
+  answer_down: {
+    english: "Nobody can order until there's space. The disk is at {percent} percent. And logs don't come back once they go.",
+    tamil: "இடம் கிடைக்கிற வரைக்கும் யாராலயும் order பண்ண முடியாது. Disk {percent} percent. Logs போனா திரும்ப வராது.",
+    hindi: "जब तक जगह नहीं बनती, कोई order नहीं कर सकता। Disk {percent} percent पर है। और logs एक बार गए तो वापस नहीं आते।",
+  },
+  answer_up: {
+    english: "Orders are coming in, and the disk is at {percent} percent. Logs don't come back once they go.",
+    tamil: "Orders வருது, disk {percent} percent. Logs போனா திரும்ப வராது.",
+    hindi: "Orders आ रहे हैं, disk {percent} percent पर है। Logs एक बार गए तो वापस नहीं आते।",
+  },
+  explain_disk: {
+    english: "The disk is where the server keeps its files. When it's full, the app can't save an order.",
+    tamil: "Server அதோட files-ஐ disk-ல தான் வைக்கும். அது full ஆனா app-ஆல order save பண்ண முடியாது.",
+    hindi: "Server अपनी files disk पर रखता है। वो full हो जाए तो app order save नहीं कर सकता।",
+  },
+  explain_logs: {
+    english: "Logs are the app's diary. It writes a line for each thing it does.",
+    tamil: "Logs-னா app-ஓட diary. அது பண்ற ஒவ்வொண்ணுக்கும் ஒரு line எழுதும்.",
+    hindi: "Logs मतलब app की diary. वो जो भी करता है, उसकी एक line लिखता है।",
+  },
+  explain_debug_logging: {
+    english: "Debug logging makes an app write down every request in full. It's meant for short tests, because it takes a lot of space.",
+    tamil: "Debug logging-னா app ஒவ்வொரு request-ஐயும் முழுசா எழுதும். நிறைய இடம் எடுக்கும், அதனால சின்ன test-க்கு மட்டும் தான்.",
+    hindi: "Debug logging में app हर request पूरी लिखता है। बहुत जगह लेता है, इसलिए छोटे test के लिए ही होता है।",
+  },
+  explain_release: {
+    english: "A release is a new version of the app going live. We can undo it and go back to the older one.",
+    tamil: "Release-னா app-ஓட புது version live போறது. வேணும்னா undo பண்ணி பழசுக்கு போகலாம்.",
+    hindi: "Release मतलब app का नया version live जाना। चाहें तो undo करके पुराने पर जा सकते हैं।",
+  },
+  explain_restart: {
+    english: "A restart stops the app and starts it again. It doesn't free any disk.",
+    tamil: "Restart-னா app-ஐ நிறுத்தி மறுபடி start பண்றது. அதனால disk-ல இடம் கிடைக்காது.",
+    hindi: "Restart मतलब app को रोककर फिर चालू करना। उससे disk में जगह नहीं बनती।",
+  },
+  explain_df: {
+    english: "df is a command that shows how full each disk is. Want me to run it?",
+    tamil: "df-னா disk எவ்ளோ full-னு காட்டுற command. Run பண்ணட்டுமா?",
+    hindi: "df एक command है जो दिखाता है disk कितनी full है। चला दूँ?",
+  },
+  explain_other: {
+    english: "I'm not sure how to explain that one. Ask me about the disk, the logs or the release.",
+    tamil: "அத எப்படி சொல்றதுன்னு தெரியல. Disk, logs, இல்ல release பத்தி கேளு.",
+    hindi: "वो कैसे समझाऊँ, पता नहीं। Disk, logs या release के बारे में पूछो।",
+  },
+  page_shop_down: {
+    english: 'The shop opens, but pressing Pay says "Something went wrong".',
+    tamil: 'Shop open ஆகுது, ஆனா Pay அழுத்தினா "Something went wrong"-னு வருது.',
+    hindi: 'Shop खुल रही है, पर Pay दबाने पर "Something went wrong" आता है।',
+  },
+  page_shop_up: {
+    english: "The shop works. Orders are going through.",
+    tamil: "Shop வேலை செய்யுது. Orders போகுது.",
+    hindi: "Shop चल रही है। Orders जा रहे हैं।",
+  },
+  page_graphs: {
+    english: "Here's the disk graph. It's at {percent} percent.",
+    tamil: "இதோ disk graph. {percent} percent-ல இருக்கு.",
+    hindi: "ये रहा disk graph. {percent} percent पर है।",
+  },
+  page_releases: {
+    english: "The last release went out yesterday evening. The note says debug logging was turned on to check something.",
+    tamil: "கடைசி release நேத்து evening போச்சு. ஏதோ check பண்ண debug logging on பண்ணதா note-ல இருக்கு.",
+    hindi: "आख़िरी release कल शाम गया था। Note में लिखा है कि कुछ check करने के लिए debug logging on की थी।",
+  },
+  page_releases_undone: {
+    english: "The older release is live again.",
+    tamil: "பழைய release தான் இப்போ live-ல இருக்கு.",
+    hindi: "अब पुराना release live है।",
+  },
+  message_sent: {
+    english: "Posted it in the team chat.",
+    tamil: "Team chat-ல போட்டுட்டேன்.",
+    hindi: "Team chat में डाल दिया।",
+  },
+  look_up_done: {
+    english: "I ran it. It's on the screen.",
+    tamil: "Run பண்ணிட்டேன். Screen-ல இருக்கு.",
+    hindi: "चला दिया। Screen पर है।",
+  },
+  look_up_refused: {
+    english: "I won't run that one, sorry. I'll only run something that just looks.",
+    tamil: "Sorry, அத run பண்ண மாட்டேன். சும்மா பாக்குற command மட்டும் தான் run பண்ணுவேன்.",
+    hindi: "Sorry, वो नहीं चलाऊँगा। सिर्फ़ देखने वाली command चलाऊँगा।",
+  },
+  off_topic: {
+    english: "Sorry, can we fix this first?",
+    tamil: "Sorry, முதல்ல இத சரி பண்ணலாமா?",
+    hindi: "Sorry, पहले इसे ठीक करें?",
+  },
+  unclear: {
+    english: "Sorry, you broke up. Say that again?",
+    tamil: "Sorry, voice கட் ஆச்சு. மறுபடி சொல்லு?",
+    hindi: "Sorry, आवाज़ कट गई। फिर से बोलो?",
+  },
+  lost_full: {
+    english: "The disk is full again. Orders have stopped.",
+    tamil: "Disk மறுபடி full ஆயிடுச்சு. Orders நின்னுடுச்சு.",
+    hindi: "Disk फिर से full हो गई। Orders रुक गए।",
+  },
+  won: {
+    english: "It's holding steady. That's the real fix.",
+    tamil: "இப்போ ஏறல, அப்படியே நிக்குது. இது தான் real fix.",
+    hindi: "अब नहीं बढ़ रही, वहीं रुकी है। यही असली fix है।",
+  },
+};
