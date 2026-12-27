@@ -19,7 +19,7 @@ flowchart LR
 3. Set up just-bash with our own `df`, `sudo`, `ssh`, restart and delete by age.
 4. Put the brain behind one function that always returns the form.
 5. Save the state after every turn, with a turn number.
-6. Try just-bash on Vercel early, since it is untested there. Going online needs the owner's yes.
+6. Try just-bash on Vercel early, since it is untested there. Going online needs the owner's yes, so this is still to do.
 
 ## Done when
 

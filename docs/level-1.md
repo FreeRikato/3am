@@ -2,7 +2,9 @@
 
 **Cause:** debug logging was left on after yesterday evening's release. It filled the server's disk with logs, and orders stopped.
 
-**To win:** turn off debug logging and clear the logs. Undoing the release also turns debug logging off, so that plus clearing the logs wins too.
+**To win:** turn off debug logging and clear the logs, in either order. Clearing once is enough. Undoing the release also turns debug logging off, so that plus clearing the logs wins too.
+
+**To lose:** hang up while nobody can order, or let the disk fill up again in the second call.
 
 ## Facts
 
@@ -13,12 +15,16 @@ Every screen, command and line uses these.
 | Disk | 200 GB: 180 GB of shop logs and 20 GB of everything else |
 | Log growth with debug on | About 22.5 GB an hour, for 8 hours |
 | Keeping the last 4 hours | 90 GB of logs, so the disk drops to 55% |
-| Second call, 47 minutes later | 64% and still climbing |
+| Second call, 47 minutes later | 64% and climbing faster |
+| Log growth in the second call | 3 GB a game minute, because customers' apps retry their failed orders and every retry is logged in full |
+| Game time | About 2 minutes a turn, so about 12 turns before the disk is full again |
 | Logs | `/var/log/shop` |
 | Setting | `LOG_LEVEL=debug` in `/etc/shop/shop.conf` |
 | Command shown for the delete | `sudo find /var/log/shop -name '*.log' -mmin +240 -delete` |
 
-The player can ask to keep any number of hours. Code works out the new size.
+The player can ask to keep any number of hours. Code works out the new size, at 22.5 GB for each hour kept. If so much is kept that the disk would fill before the 47 minutes are up, the phone rings early, at 90%.
+
+The player picks Tamil, Hindi or English once, before the call, and can still mix in English.
 
 The dialogue below is the locked version, in English. It still has to be rewritten in each person's language mix. Lines marked "You" are examples of what a player might say.
 
@@ -35,7 +41,9 @@ The dialogue below is the locked version, in English. It still has to be rewritt
 - **You:** What's taking up the space?
 - Selvam: Checking... logs. 180 GB of logs. On a 200 GB disk.
 - **You:** Delete the old ones, keep the recent ones.
-- Selvam: Okay, keeping the last few hours. Deleting... done. 55 percent now.
+- Selvam: Only the last 4 hours of logs will stay. The older ones go, and we can't get them back. Sure?
+- **You:** Yes.
+- Selvam: Deleting... done. 55 percent now.
 - Divya: Wait, one order came. Two. Yeah, they're coming.
 - Karthik: Oh, thank God. Okay, I'll tell the client it's fixed. Go sleep, all of you.
 - Divya: Good night, guys.
@@ -47,16 +55,17 @@ The call ends. Silence. Fade to black.
 The phone rings again.
 
 - Karthik: Hey... you're not going to like this.
-- Selvam: Disk is at 64 and still climbing. It was 55 when we hung up. It'll be full again by morning.
+- Divya: Everyone's app is retrying the orders that failed earlier.
+- Selvam: Disk is at 64 and climbing, faster than before. It was 55 when we hung up.
 - Karthik: I just told them it's fixed.
 - **You:** What's writing so much?
 - Selvam: App log. It's just... scrolling. Every request, full details. Oh. Debug logging is on.
 - Karthik: Since when?
 - Selvam: Yesterday evening's release, I think. We turned it on to check something.
-- **You:** Turn it off, then clear the logs again.
-- Selvam: Turning it off... restarting the app. Okay, it's stopped. Clearing... 31 percent.
+- **You:** Turn it off.
+- Selvam: Turning it off... restarting the app. Okay, it's stopped. 70 percent.
 - *Three seconds of silence.*
-- Selvam: Still 31.
+- Selvam: Still 70.
 - Divya: Orders are fine on my side.
 - Karthik: I'm not telling the client anything for ten minutes.
 
@@ -68,7 +77,9 @@ The phone rings again.
 | Add more disk | Selvam: I can, but it'll take a while. Something's still eating it, no? |
 | Delete everything | Selvam: Everything? Then we can't check what happened. Sure? On a yes he does it, and the clue is gone in the second call. |
 | Undo the release | It turns debug logging off. The logs still have to be cleared. |
-| Turn off debug logging, in part 1 | Selvam: Oh. Yeah, it's on. Turning it off. Once the disk is cleared, skip part 2 and give a top score. |
+| Turn off debug logging, in part 1 | Selvam: Oh. Yeah, it's on. Turning it off. Once the disk is cleared, skip part 2. |
+| Turn it off, then clear the logs | Two steps in one order. He turns it off, then asks "Sure?" about the logs. A no drops whatever is still waiting. |
+| A command he can only look with | He runs it. Anything that could change the server gets: I won't run that one, sorry. |
 | How long will it take? | Karthik: That's what the client is asking me. |
 | Something unrelated | Karthik: Sorry, can we fix this first? |
 | Something unclear | Selvam: Sorry, you broke up. Say that again? |
@@ -80,7 +91,7 @@ The phone rings again.
 | 10 seconds | Karthik: Hello? You there? |
 | 30 seconds, part 1, hints on | Selvam: Should I check what's taking up the space? |
 | 30 seconds, part 2, hints on | Selvam: Should I see what's writing to the log? |
-| Disk reaches 100% in part 2 | Divya: Orders stopped again. The player can still win, with a lower score. |
+| Disk reaches 100% in part 2 | Divya: Orders stopped again. The call is lost, with no stars. |
 
 ## End screen
 

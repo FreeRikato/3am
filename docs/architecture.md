@@ -35,8 +35,8 @@ sequenceDiagram
 
 | Part | Job | Never does |
 |---|---|---|
-| **Level facts** | One checked file per level: cause, clues, fixes, opening lines | Hold code |
-| **Game state** | One JSON object: disk, settings, waiting question, talk, clock, score, turn number | Hold keys or audio |
+| **Level facts** | One checked file per level: cause, clues, fixes, opening lines, and a backup line in each language for everything Selvam can say | Hold code |
+| **Game state** | One JSON object: language, disk, settings, waiting steps, talk, clock, score, outcome, turn number | Hold keys or audio |
 | **Brain** | Turns words into a small form, and facts into a spoken line | Run anything or decide a win |
 | **Pretend server** | Takes an action, returns the new state, command and output | Touch a real computer |
 | **Voice** | Hears and speaks, given a key, language and voice | Save a key |
@@ -49,8 +49,20 @@ The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `e
 The AI fills in blanks. Code writes the real command.
 
 ```json
-{ "do": "delete_logs", "keep_last_hours": 4, "say": "சரி, பழைய logs மட்டும்..." }
+{
+  "steps": [{ "do": "turn_off_debug" }, { "do": "delete_logs", "keep_last_hours": 4 }],
+  "say": "Debug off, clear logs"
+}
 ```
+
+- One order holds 1 to 3 steps, and they run in order. The first risky step pauses and keeps the rest waiting for the yes. A "no" drops them.
+- A yes in the same breath as a delete does not count, and words that sound like a no never count as a yes.
+- `say` only repeats the order. It is never spoken, because it is written before anything has happened.
+- `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. Everything else is refused in character.
+
+## The spoken line
+
+The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, the level's own backup line is used.
 
 In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wrote the command itself, and right every time when it filled in this form. See [sarvam.md](sarvam.md).
 
@@ -59,7 +71,8 @@ In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wr
 - Risky actions wait for a yes. A "no" changes nothing.
 - Each turn has a number, so a repeated or late turn applies once or not at all.
 - Hanging up cancels the turn, and nothing it returns later is played.
+- Game time passes only when code is given a number of minutes. Waiting for the AI is not counted.
 - Scores are worked out on our server. The browser never sends one.
 - A visitor's own key is passed through for that call, and never saved or logged.
 
-Built in [phase 2](phases/2-engine.md), and tested by [the checks](verification.md).
+The engine was built in [phase 2](phases/2-engine.md). Voice, the Mac, the usage cap and visitors' own keys come later. It is tested by [the checks](verification.md).

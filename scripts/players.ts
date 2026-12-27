@@ -56,6 +56,7 @@ async function playOne(player: Player, language: Language, run: number) {
     server: pretendServer,
     store: createMemoryStore(),
     onLine: ({ written, used }) => {
+      if (run !== 0) return;
       lines.written += 1;
       if (written !== used) lines.replaced.push(`${written.text} / ${written.subtitle}`);
     },

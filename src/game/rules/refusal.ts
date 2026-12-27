@@ -10,7 +10,7 @@ const YES_WORDS = /^\W*(yes|yeah|yep|sure|haan|aama)\b|^[\s,.]*(ஆமா|हा
 export const startsWithYes = (heard: string): boolean => YES_WORDS.test(heard);
 
 const NOT_ABOUT_THE_ORDER =
-  /(don['’]?t|do not|no need to) (worry|check|wait|ask|bother)|no (problem|worries)|((check|wait|verify)\s*பண்ண|பாக்க|பார்க்க|கேக்க|யோசிக்க)\s*(வேணாம்|வேண்டாம்)|(check|wait|verify)\s*मत\s*(करो|करना|कीजिए)/gi;
+  /(don['’]?t|do not|no need to) (worry|check|wait|ask|bother)|no (problem|worries)|((check|wait|verify)\s*பண்ண|பாக்க|பார்க்க|கேக்க|யோசிக்க)\s*(வேணாம்|வேண்டாம்)|(waste|வேஸ்ட்|late)\s*பண்ணாத|(check|wait|verify|waste|चेक|वेट|वेस्ट)\s*मत\s*कर\S*|मत\s*(check|wait|waste|चेक|वेट|वेस्ट|देख|पूछ|सोच|रुक)\S*/gi;
 
 export function soundsLikeNo(heard: string): boolean {
   const aboutTheOrder = heard.replace(NOT_ABOUT_THE_ORDER, " ");

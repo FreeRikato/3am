@@ -11,7 +11,7 @@ One language, TypeScript, and only free tools apart from Sarvam credits. Check e
 | Hosting | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free for non-commercial use |
 | Hearing | Sarvam Saaras v4 | ₹0.49 a minute |
 | Speaking | Sarvam Bulbul v4 Flash, or v3 for some languages | ₹2 or ₹3 per 1,000 characters |
-| Brain | Sarvam 105B Conversations | ₹10 per 10 lakh tokens in, ₹25 out |
+| Brain | Sarvam 105B Conversations, through the v2 chat API | ₹10 per 10 lakh tokens in, ₹25 out |
 | Pretend server | [just-bash](https://github.com/vercel-labs/just-bash) (Apache-2.0), plus our own commands | Free |
 | Selvam's Mac | [macos-ui](https://github.com/sylonik/macos-ui) and Magic UI Terminal (both MIT) | Free |
 | Graphs, tables, score | [shadcn/ui](https://github.com/shadcn-ui/ui) and [Magic UI](https://github.com/magicuidesign/magicui) (both MIT) | Free |

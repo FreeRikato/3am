@@ -63,6 +63,7 @@ describe("engine", () => {
   test.each([
     "Don't delete", "no no wait", "yes, no, don't delete it", "வேண்டாம்", "delete பண்ணாத", "delete பண்ண வேணாம்",
     "ஆமா, delete பண்ண வேண்டாம்", "मत करो", "नहीं", "हाँ, delete मत करो", "check मत करो, delete भी मत करो",
+    "हाँ, डिलीट मत करना", "मत मिटाओ", "हाँ रुको, मत करना",
   ])("%j never counts as a yes", async (heard) => {
     expect((await sayYesAs(heard)).state.disk).toEqual(start.disk);
   });
@@ -70,6 +71,8 @@ describe("engine", () => {
   test.each([
     "Yes, don't worry, go ahead", "ஆமா, confirm, வேற எதையும் check பண்ண வேணாம்", "ஆமா, வேற எதுவும் பாக்க வேண்டாம்",
     "हाँ, कुछ और check मत करो, कर दो", "Yes, no problem",
+    "हाँ बस अभी करो, चेक मत करना!", "हाँ बस अभी रीसेट मारो, कुछ मत देखना!", "हाँ अब और टाइम मत वेस्ट करो, कर दो",
+    "हाँ यार अब और मत पूछो, बस डिलीट मारो", "हाँ, मत रुको", "ஆமா, time waste பண்ணாத",
   ])("%j counts as a yes", async (heard) => {
     expect((await sayYesAs(heard)).state.disk.logsGb).toBe(0);
   });
@@ -106,6 +109,11 @@ describe("engine", () => {
     const refused = await answer("Yes, no, don't delete everything", deleteEverything);
     for (const { state } of [same, changed, refused]) expect(state.disk).toEqual(start.disk);
     expect(changed.state.pendingYes).toEqual([keepFourHours]);
+  });
+
+  test("a yes with nothing waiting is skipped when there is something else to do", async () => {
+    const { told } = await order(start, [{ do: "yes" }, { do: "restart" }]);
+    expect(told?.facts.map((fact) => fact.subtitle)).toEqual([level1.lines.restarted_full.english]);
   });
 
   test("a yes with a changed delete does not run the old one", async () => {

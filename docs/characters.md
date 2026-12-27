@@ -21,7 +21,7 @@ Our code holds the facts, as described in [architecture.md](architecture.md). Th
 ## How they behave
 
 - **Selvam has opinions.** "Restart பண்ணலாமா?" Sometimes he is wrong, and the player decides.
-- **Selvam asks before risky steps.** He says what will be lost, then waits for a yes.
+- **Selvam asks before every delete.** He says what will be kept and what will be lost, then waits for a yes. This question is always the level's own words, never the AI's.
 - **Selvam teaches when asked.** "What's df?" gets one plain line and an offer to run it.
 - **Karthik wants an update.** "What do I tell the client?" The player explains the problem in one plain sentence.
 - **Nobody** shouts, blames or gives a lecture.

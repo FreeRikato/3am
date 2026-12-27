@@ -24,7 +24,7 @@ IDs with `enhi` are made for mixed Hindi and English.
 
 ## How we use 105B
 
-It fills in [a small form](architecture.md#the-brains-form) and never writes a risky command. The language is chosen before the call, because hearing Hindi as Tamil gives Hindi words in Tamil script.
+It fills in [a small form](architecture.md#the-brains-form) and never writes a risky command. We call `POST /v2/chat/completions`, because Sarvam marks v1 as legacy, with a strict JSON schema made from our own shape. Ask for the JSON on one line and show examples: without them it sometimes fills the answer with blank lines until it is cut off. A burst of several hundred calls a minute got 429 answers with no `retry-after`. 120 a minute was fine. The language is chosen before the call, because hearing Hindi as Tamil gives Hindi words in Tamil script.
 
 ## Test results
 
@@ -37,5 +37,6 @@ It fills in [a small form](architecture.md#the-brains-form) and never writes a r
 | 105B writes a Tamil delete command | 0 of 6 right. It would delete the newest logs |
 | 105B fills in the form, 6 kinds of orders | 18 of 18 right, about 0.2 s |
 | Voice notes in Telugu, Bengali and Marathi | Spoken, then understood correctly, one try each |
+| 105B fills in the form with steps, 55 kinds of orders | 55 of 55 right, about 0.14 s |
 
 These were small tests with typed text or generated speech. A larger set belongs in [the checks](verification.md#3-understanding).

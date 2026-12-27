@@ -12,7 +12,10 @@ const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === 
 
 function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[] {
   const [asked] = state.pendingYes;
-  if (!asked) return form.steps;
+  if (!asked) {
+    const others = form.steps.filter((step) => step.do !== "yes");
+    return others.length > 0 ? others : form.steps;
+  }
   const isRisky = (step: Action) => level.riskyActions.includes(step.do);
   const repeats = form.steps.some((step) => isSame(step, asked));
   const changes = form.steps.some((step) => isRisky(step) && !isSame(step, asked));
@@ -121,7 +124,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
 
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
   state = { ...state, pendingYes: [...waiting] };
-  if (wasFull && !isFull(state)) facts.push(sayLine({ level, state }, "orders_back"));
+  if (wasFull && !isFull(state) && ran.at(-1) === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));
   const outcome = outcomeAfter({ level, state });
   if (outcome) {
     state = { ...state, outcome };

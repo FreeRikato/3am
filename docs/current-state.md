@@ -9,13 +9,27 @@ The demo, in `demo/`. Start it with `bun run demo`.
 - The phone rings, you pick up, hold to talk or type, and hang up.
 - Selvam hears you, does one of five jobs, and answers in Tamil and English in about 1.5 to 2 seconds.
 
-## Scaffold only
+## The engine, by text only
 
-- The new app is one dark page that says "2:46 AM".
-- `src/game/shapes/` holds the level facts, game state, brain's form and events. `src/levels/` holds level 1.
-- The brain, pretend server and voice have an interface and a fake. The rules have only their functions. Calling a real one throws "Not built yet".
-- The save slot works, in memory only. Rewind loads an earlier save and plays on as a new call.
-- `bun run verify` is the starting line: 25 checks pass, 17 wait for [phase 2](phases/2-engine.md), and 40 orders wait for the brain. The Tamil and Hindi orders still need a native speaker's check.
+Level 1 can be played by typing, with `bun run play`. You can win, lose, and reach the second call.
+
+- **Rules:** the growing disk, both ways to win, both ways to lose, stars, points, and "Sure?" before every delete.
+- **Pretend server:** the terminal, graph, shop page and release history are all built from the game state, so they agree.
+- **Brain:** Sarvam 105B turns words into steps and writes Selvam's line. Code checks the line before it is used. The free brain knows simple English orders and costs nothing.
+- **Route:** `POST /api/turn` takes typed text and returns the events. It answers only on this machine, and it has no rate limit yet, so it must not go online as it is.
+- **Saves:** in memory only, so a restart ends every call. Rewind loads an earlier save and plays on as a new call.
+- **Page:** the app itself is still one dark page that says "2:46 AM".
+
+### Scores
+
+| Check | Result |
+|---|---|
+| Free checks | 199 pass |
+| Orders on Sarvam 105B | 55 of 55, up from 48 of 52. Median 0.14 s |
+| Held-out orders | 16 of 16 at the start and at the end |
+| Fake players who won | Calm 4 of 5, clueless 4 of 5, panicked 2 of 4, reckless 0 of 4 |
+
+The fake players used up the 1,500 call budget, so 2 of the 20 games were not finished. They were stopped after 11 orders, or when the calls ran out. 13 were played before the last engine fixes, and those fixes have only been checked for free. The order lists are small, and the Tamil and Hindi in them, and in Selvam's lines, still need a native speaker's check.
 
 ## Preview only
 
@@ -29,12 +43,12 @@ The demo, in `demo/`. Start it with `bun run demo`.
 | Hearing and speaking | Keep, but take the key, language and voice as inputs |
 | Ringing, dark room, hold to talk | Keep how it feels, move into React |
 | Mac windows, dock and shop page | Move in, and let the game drive them |
-| Fixed command outputs | Replace with the pretend server |
+| Fixed command outputs | Replaced by the pretend server |
 | Calls kept in memory | Replace with saves |
 
 ## Known problems
 
-Each one becomes a [check](verification.md) before it is fixed. Numbers 1 to 3 have one now, and 7 has one for the save slot. The rest need the phase that builds them.
+Each one becomes a [check](verification.md) before it is fixed. They describe the demo. The engine already fixes 1, 2, 3 and 7. It fixes part of 10: numbers and the most likely false claims are caught, but not every invention.
 
 1. Debug logging, the real cause, can't be turned off.
 2. "Delete everything" deletes at once, with no question first.
@@ -53,4 +67,4 @@ Each one becomes a [check](verification.md) before it is fixed. Numbers 1 to 3 h
 - Running just-bash on Vercel
 - Phones, Safari and noisy rooms
 - Karthik or Divya on a call
-- Sarvam 105B under many players at once
+- Sarvam 105B under many players at once. Sending much faster than 120 calls a minute was refused

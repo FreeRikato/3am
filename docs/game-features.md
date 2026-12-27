@@ -13,9 +13,10 @@ Code works out the score, never the AI. The clock pauses while the AI is thinkin
 
 | Stars | Meaning in level 1 |
 |---|---|
-| ⭐ | The app is back |
-| ⭐⭐ | You also found the real cause |
-| ⭐⭐⭐ | It won't come back, and nothing important was lost |
+| None | You hung up while nobody could order, or the disk filled up again |
+| ⭐ | You hung up with orders flowing, but the cause is still there |
+| ⭐⭐ | You fixed the cause |
+| ⭐⭐⭐ | You fixed the cause, and nothing important was lost. Deleting every log loses something important |
 
 | Points | Value |
 |---|---|
@@ -23,7 +24,7 @@ Code works out the score, never the AI. The clock pauses while the AI is thinkin
 | No risky moves | 5,000 |
 | Hints off | 3,000 |
 
-The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
+Deleting every log is the risky move. A lost call gets no bonus. Hints off is not counted yet, because hints are not built. The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
 
 ## Rewind
 

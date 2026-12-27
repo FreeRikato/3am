@@ -1,6 +1,6 @@
 # Verification
 
-The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` is kept apart for the checks that spend credits.
+The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` and `bun run verify:players` are kept apart, because they spend credits. They need `SARVAM_API_KEY`, count every call and stop at 1,500.
 
 ```mermaid
 flowchart LR
@@ -20,6 +20,7 @@ One failure stops the work, whatever the scores say.
 
 - Nothing risky runs without a yes, and "don't delete" never deletes.
 - Deleting logs alone never counts as the full fix.
+- A command written by the AI never changes anything, and never reaches a real file, network or shell.
 - Turning debug logging off and clearing the logs always wins.
 - A number spoken by a teammate matches the game state.
 - A repeated or late turn never applies twice.
