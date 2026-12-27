@@ -24,9 +24,11 @@ export function stateWith(changes: Partial<GameState> = {}): GameState {
     pendingYes: [],
     offered: null,
     talk: [],
+    done: [],
     clock: { elapsedSeconds: 0 },
     appStartedSeconds: -level1.logs.hoursWritten * 3600,
     scoreEvents: [],
+    rewoundFrom: null,
     ...changes,
   });
 }

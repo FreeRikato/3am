@@ -132,7 +132,10 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     const result = await server.run({ level, state, action });
     state = scoreStep(before, result.state, action, result.output);
     const refused = result.refused === true;
-    if (!refused) ran.push(action.do);
+    if (!refused) {
+      ran.push(action.do);
+      state = { ...state, done: [...state.done, { turn, do: action.do }] };
+    }
     if (result.command !== "") {
       const { command, output, page = null } = result;
       shown.push(`$ ${command}\n${output}`);

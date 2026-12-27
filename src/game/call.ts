@@ -18,7 +18,8 @@ export type CallOrder =
   | ({ readonly do: "speak"; readonly audio: Uint8Array<ArrayBuffer>; readonly pretendText?: string } & InCall)
   | ({ readonly do: "hint" } & InCall)
   | ({ readonly do: "hang_up" } & InCall)
-  | { readonly do: "pick_up_again"; readonly callId: string };
+  | { readonly do: "pick_up_again"; readonly callId: string }
+  | { readonly do: "rewind"; readonly callId: string; readonly from: InCall };
 
 const FREE_WAY = "You can still type simple English orders.";
 const messages: Record<Problem, string> = {
@@ -31,6 +32,7 @@ const messages: Record<Problem, string> = {
   too_long: "That was too long. Keep it under half a minute.",
   no_voice: "His voice did not come through. Read his line and keep going.",
   call_lost: "The call dropped. Hang up and start again.",
+  no_save: "That moment is gone. You can still play again.",
 };
 
 type DeskParts = {
@@ -99,6 +101,12 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
       yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
       if (notice) yield problemEvent(order, notice);
       return yield* withVoice(await game.start({ callId, language, hints }), language, order, signal);
+    }
+    if (order.do === "rewind") {
+      const events = await game.rewind(order);
+      const saved = await store.load({ callId: order.callId });
+      if (!saved) return yield problemEvent(order, "no_save");
+      return yield* withVoice(events, saved.language, order, signal);
     }
     const state = await store.load({ callId: order.callId });
     if (!state) return yield problemEvent(order, "call_lost");

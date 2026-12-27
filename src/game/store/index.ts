@@ -7,6 +7,7 @@ export type SaveResult =
 
 export interface Store {
   save(state: GameState): Promise<SaveResult>;
+  history(of: { readonly callId: string }): Promise<readonly GameState[]>;
   load(at: { readonly callId: string; readonly turn?: number }): Promise<GameState | null>;
 }
 
@@ -28,6 +29,10 @@ export function createMemoryStore(): Store {
       call.saves.set(turn, save);
       call.latestTurn = turn;
       return { success: true };
+    },
+    async history({ callId }) {
+      const saves = calls.get(callId)?.saves.values() ?? [];
+      return Array.from(saves, (save) => gameStateSchema.parse(JSON.parse(save)));
     },
     async load({ callId, turn }) {
       const call = calls.get(callId);

@@ -25,11 +25,13 @@ export function startCall({ level, callId, language, hints }: StartInput): GameS
     pendingYes: [],
     offered: null,
     talk: [],
+    done: [],
     clock: { elapsedSeconds: 0 },
     appStartedSeconds: -hoursWritten * 3600,
     scoreEvents: [],
+    rewoundFrom: null,
   };
-  return { ...state, talk: [{ who: "selvam", text: sayLine({ level, state }, "opening_first").text }] };
+  return { ...state, talk: [{ who: "selvam", ...sayLine({ level, state }, "opening_first") }] };
 }
 
 export function startSecondCall({ level, state }: Now): GameState {
@@ -43,5 +45,5 @@ export function startSecondCall({ level, state }: Now): GameState {
     offered: null,
   };
   const opening = sayLine({ level, state: second }, "opening_second");
-  return { ...second, talk: [...state.talk, { who: "selvam", text: opening.text }] };
+  return { ...second, talk: [...state.talk, { who: "selvam", ...opening }] };
 }

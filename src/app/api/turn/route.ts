@@ -21,6 +21,7 @@ const requestSchema = z.discriminatedUnion("do", [
   z.strictObject({ do: z.literal("hint"), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
   z.strictObject({ do: z.literal("hang_up"), callId, turn }),
+  z.strictObject({ do: z.literal("rewind"), from: z.strictObject({ callId, turn }), free }),
 ]);
 const spokenSchema = z.strictObject({ callId, turn: z.coerce.number().pipe(turn) });
 const MAX_AUDIO_BYTES = 1_100_000;
@@ -68,6 +69,7 @@ async function readTyped(request: Request): Promise<Ask | null> {
   if (data.do === "start") return { order: { ...data, callId: randomUUID() }, free: false };
   if (data.do === "hang_up") return { order: data, free: true };
   const { free: isFree, ...order } = data;
+  if (order.do === "rewind") return { order: { ...order, callId: randomUUID() }, free: isFree };
   return { order, free: isFree };
 }
 

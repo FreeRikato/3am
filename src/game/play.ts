@@ -1,6 +1,6 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, hangUp, isStrayYes, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
+import { giveHint, hangUp, isStrayYes, lineIsTrue, momentsIn, reviewCall, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine } from "@/game/shapes";
 import type { Store } from "@/game/store";
@@ -16,6 +16,7 @@ type GameParts = {
 type CallTurn = { readonly callId: string; readonly turn: number };
 type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean };
 type Say = CallTurn & { readonly heard: string; readonly signal?: AbortSignal };
+type Rewind = { readonly callId: string; readonly from: CallTurn };
 type Events = readonly GameEvent[];
 
 const ABOUT_THE_MACHINE = /^\$ (ps|top|free|uptime)\b/;
@@ -53,6 +54,14 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
   const saveAndSend = async (state: GameState, events: Events): Promise<Events> =>
     (await store.save(state)).success ? events : [];
 
+  async function saveAndEnd(state: GameState, events: Events, ended: Events): Promise<Events> {
+    const sent = await saveAndSend(state, events);
+    if (sent.length === 0) return [];
+    if (state.outcome === null || state.outcome === "second_call") return [...sent, ...ended];
+    const saves = await store.history({ callId: state.callId });
+    return [...sent, { ...ids(state), type: "review", ...reviewCall({ level, saves, state }) }, ...ended];
+  }
+
   return {
     async start({ callId, language, hints = true }: Start): Promise<Events> {
       const state = startCall({ level, callId, language, hints });
@@ -68,10 +77,10 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       if (!result.told) return [];
       const line = await lineFor(result.state, result.told, order);
       signal?.throwIfAborted();
-      const state: GameState = { ...result.state, talk: [...result.state.talk, { who: "selvam", text: line.text }] };
+      const state: GameState = { ...result.state, talk: [...result.state.talk, { who: "selvam", ...line }] };
       const shown = result.events.filter((event) => event.type !== "ended");
       const ended = result.events.filter((event) => event.type === "ended");
-      return saveAndSend(state, [...shown, lineEvent(state, line), stateEvent(state), ...ended]);
+      return saveAndEnd(state, [...shown, lineEvent(state, line), stateEvent(state)], ended);
     },
 
     async pickUpAgain({ callId }: Pick<CallTurn, "callId">): Promise<Events> {
@@ -87,7 +96,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const { state, told } = giveHint({ level, state: before, turn });
       if (!told) return [];
       const line = join(told.facts);
-      const next: GameState = { ...state, talk: [...state.talk, { who: "selvam", text: line.text }] };
+      const next: GameState = { ...state, talk: [...state.talk, { who: "selvam", ...line }] };
       return saveAndSend(next, [lineEvent(next, line), stateEvent(next)]);
     },
 
@@ -95,7 +104,18 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const before = await store.load({ callId });
       if (!before) return [];
       const { state, events } = hangUp({ level, state: before, turn: Math.max(turn, before.turn + 1) });
-      return events.length === 0 ? [] : saveAndSend(state, [stateEvent(state), ...events]);
+      return events.length === 0 ? [] : saveAndEnd(state, [stateEvent(state)], events);
+    },
+
+    async rewind({ callId, from }: Rewind): Promise<Events> {
+      const saves = await store.history({ callId: from.callId });
+      if (!momentsIn(saves).some((moment) => moment.turn === from.turn)) return [];
+      const kept = saves.filter((save) => save.turn < from.turn).map((save) => ({ ...save, callId, rewoundFrom: from }));
+      for (const save of kept) await store.save(save);
+      const state = kept.at(-1);
+      const line = state?.talk.findLast(({ who }) => who === "selvam");
+      if (!state || !line) return [];
+      return [stateEvent(state), lineEvent(state, { text: line.text, subtitle: line.subtitle ?? line.text })];
     },
   };
 }

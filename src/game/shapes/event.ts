@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reviewSchema } from "./review";
 import { gameStateSchema, outcomeSchema } from "./state";
 import { teammateSchema } from "./talk";
 
@@ -8,7 +9,7 @@ const ids = {
   turn: z.int().nonnegative(),
 };
 
-export const problemSchema = z.enum(["no_key", "key", "cap", "down", "answer", "unheard", "too_long", "no_voice", "call_lost"]);
+export const problemSchema = z.enum(["no_key", "key", "cap", "down", "answer", "unheard", "too_long", "no_voice", "call_lost", "no_save"]);
 export type Problem = z.infer<typeof problemSchema>;
 
 export const soundSchema = z.strictObject({ audio: z.string().min(1), mimeType: z.string().min(1) });
@@ -47,6 +48,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ ...ids, type: z.literal("state"), state: gameStateSchema }),
   z.strictObject({ ...ids, type: z.literal("ended"), outcome: outcomeSchema, stars: z.int().min(0).max(3), points: z.int().nonnegative(), ringsAgainAtSeconds: z.number().nullable() }),
+  z.strictObject({ ...ids, type: z.literal("review"), ...reviewSchema.shape }),
   z.strictObject({ ...ids, type: z.literal("error"), problem: problemSchema, message: z.string().min(1) }),
   z.strictObject({ ...ids, type: z.literal("voice"), ...soundSchema.shape }),
   z.strictObject({

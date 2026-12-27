@@ -53,4 +53,25 @@ export const level1 = levelFactsSchema.parse({
   ],
   riskyActions: ["delete_logs"],
   lines: level1Lines,
+  report: {
+    didWell: {
+      found_first: "You found the cause before you changed anything.",
+      first_call_fix: "You fixed the cause in the first call, so the phone never rang again.",
+      error_first: "You asked for the exact error first.",
+      looked_first: "You looked before you touched anything.",
+      kept_logs: "You kept some logs, so you can still see what happened.",
+      orders_back: "You got orders coming in again.",
+      picked_up: "You picked up the phone in the middle of the night.",
+    },
+    missed: {
+      hung_up_while_down: { text: "You hung up while nobody could order.", nextTime: "Stay on the call until orders come in again." },
+      evidence_lost: { text: "You deleted every log, so nobody can see what happened.", nextTime: "Keep the last few hours of logs." },
+      cleared_blind: { text: "You cleared the space before you found out what kept filling it.", nextTime: "Ask what is writing so much before you clear the space." },
+      left_it_on: { text: "You saw the cause and left it on, so the phone rang again.", nextTime: "Turn off the cause before you end the call." },
+      hung_up_early: { text: "You hung up with the cause still there.", nextTime: "Turn off the cause before you hang up." },
+      changed_first: { text: "You changed things before you looked at anything.", nextTime: "Look at the errors first." },
+      never_asked: { text: "You never found out what changed.", nextTime: "Ask what changed before it broke. It is often the last release." },
+      nothing: { text: "Nothing that mattered.", nextTime: "Set an alert at 80 percent, and delete old logs automatically." },
+    },
+  },
 });

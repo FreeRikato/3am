@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { actionSchema } from "./form";
+import { actionNames, actionSchema } from "./form";
 import { languageSchema, teammateSchema } from "./talk";
 
 const turn = z.int().nonnegative();
@@ -44,9 +44,11 @@ export const gameStateSchema = z.strictObject({
   settings: z.strictObject({ debugLogging: z.boolean(), releaseUndone: z.boolean() }),
   pendingYes: z.array(actionSchema),
   offered: actionSchema.nullable(),
-  talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string() })),
+  talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string(), subtitle: z.string().optional() })),
+  done: z.array(z.strictObject({ turn, do: z.enum(actionNames) })),
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
   appStartedSeconds: z.number(),
   scoreEvents: z.array(scoreEventSchema),
+  rewoundFrom: z.strictObject({ callId: z.string().min(1), turn }).nullable(),
 });
 export type GameState = z.infer<typeof gameStateSchema>;
