@@ -58,12 +58,15 @@ The AI fills in blanks. Code writes the real command.
 - One order holds 1 to 3 steps, and they run in order. The first risky step pauses and keeps the rest waiting for the yes. A "no" drops them.
 - A yes in the same breath as a delete does not count.
 - The AI can't say yes for the player. Code reads the player's own words, and a waiting delete runs only when they clearly agree. A no, a question, something already done, other hours or anything unclear deletes nothing, and he asks again.
+- "I don't care, just do it" is still a yes. "I don't care" alone is not, and neither is a yes about the database.
+- The same step twice in one order is done once. A yes when he asked nothing is dropped. If the whole order came back as a yes but the player said more, the brain is asked once more, with yes left out of the form.
+- `wont_do` is for the database, a cache, the retries and anything else he can't do. It changes nothing. If the AI turns such an order into a delete, a release undo, debug off or a restart, code refuses that step.
 - `say` only repeats the order. It is never spoken, because it is written before anything has happened.
-- `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. Everything else is refused in character.
+- `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. `ps`, `top`, `free`, `uptime`, `date` and `stat` are ours, built from the game state in the Linux layout, and `top` prints once. Everything else is refused in character, with what he can look at instead.
 
 ## The spoken line
 
-When he looks something up, he answers from what is on his screen. The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, the level's own backup line is used.
+When he looks something up, he answers from what is on his screen. The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, or he only says it is on the screen, the level's own line is used. Code works that line out from the output, so it always says something useful.
 
 In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wrote the command itself, and right every time when it filled in this form. See [sarvam.md](sarvam.md).
 

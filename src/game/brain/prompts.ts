@@ -18,7 +18,7 @@ Actions:
 - open_page, page: open or show the shop page, the graphs or the release history
 - team_message, text: tell or post something to the team. "text" is the message itself, in the player's words
 - explain, topic: the player asks what a word means, such as "what is a release?"
-- look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, a list of files, or how many errors there are. Write one read-only Linux command. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
+- look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, the size of each file, how many errors there are, or CPU and memory. A command the player names is look_up with that command. Write one read-only Linux command. CPU or memory is top -b -n 1. File sizes are ls -lh. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
@@ -85,6 +85,6 @@ const MAX_SCREEN = 900;
 
 export function lineRequest({ heard, example, detail = "", fromScreen = false }: LineInput): string {
   const question = `The player said: ${JSON.stringify(heard)}`;
-  if (fromScreen) return `${question}\nHe ran this, and here is his screen:\n${detail.slice(0, MAX_SCREEN)}\nAnswer the player from this screen.`;
+  if (fromScreen) return `${question}\nHe ran this, and here is his screen:\n${detail.slice(0, MAX_SCREEN)}\nWhat it shows: ${example.subtitle}\nAnswer the player from this screen.`;
   return `${question}\nWhat Selvam has to say: ${example.subtitle}\nOne way to say it: ${example.text}`;
 }

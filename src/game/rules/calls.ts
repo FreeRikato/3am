@@ -26,6 +26,7 @@ export function startCall({ level, callId, language, hints }: StartInput): GameS
     offered: null,
     talk: [],
     clock: { elapsedSeconds: 0 },
+    appStartedSeconds: -hoursWritten * 3600,
     scoreEvents: [],
   };
   return { ...state, talk: [{ who: "selvam", text: sayLine({ level, state }, "opening_first").text }] };

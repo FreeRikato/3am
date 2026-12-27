@@ -95,8 +95,11 @@ const claims: readonly Claim[] = [
     words: /\b(no|zero|0) errors?\b|errors? எதுவும் இல்ல|errors? (ஒண்ணும்|எதும்) இல்ல|कोई errors? नहीं/i,
     holds: ({ state, told }) => !isFull(state) && !/ERROR|^[1-9]\d*$/m.test(told.detail ?? ""),
   },
+  { words: /\b(memory|cpu|ram|load)\b[^.?!।]*\b(full|high|heavy|maxed|running out|the problem|the issue|the cause)\b/i, holds: () => false },
   { words: /added[^.?!]*(disk|space|storage)|(rolled|reverted) back|\bupgraded\b/i, holds: ranAny("undo_release") },
 ];
+
+const POINTS_AT_THE_SCREEN = /\bon (the|my|his|your) screen\b|screen-ல|screen (पर|में)/i;
 
 const FINISHED = /[.?!।…]["'”’)]*\s*$/;
 const mustBeMentioned = [/debug/i, /release|deploy|version/i, /\b(slow|slowly|slower)\b/i, /crash/i, /\b(memory|cpu|ram)\b/i, /network|internet/i, /database|\bdb\b/i, /traffic|hack|virus|attack/i];
@@ -109,12 +112,13 @@ const scripts: Record<Language, (text: string) => boolean> = {
 
 export function lineIsTrue(input: LineInput): boolean {
   const { level, state, line, told, heard } = input;
-  const screen = told.ran.includes("look_up") ? (told.detail ?? "").replace(/(\d)G\b/g, "$1 GB") : "";
+  const screen = told.ran.includes("look_up") ? (told.detail ?? "").replace(/(\d)Gi?\b/g, "$1 GB") : "";
   const seen = screen === "" ? 0 : screen.trim().split("\n").length - 1;
   const facts = `${told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ")} ${screen} ${seen} ${Math.max(0, seen - 1)}`;
   const said = inEnglishLetters(`${line.text}\n${line.subtitle}`);
   return (
     line.text.length <= MAX_LINE &&
+    !(told.ran.includes("look_up") && POINTS_AT_THE_SCREEN.test(said)) &&
     FINISHED.test(line.text) &&
     FINISHED.test(line.subtitle) &&
     !/\bSelvam\b/.test(line.subtitle) &&

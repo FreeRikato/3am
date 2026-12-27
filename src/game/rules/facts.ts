@@ -1,23 +1,29 @@
 import type { Action, Language, LineId, SpokenLine } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
 import { hoursText } from "./hours";
+import { answerFromScreen } from "./look-up";
 import type { Now } from "./types";
 
-type Blanks = { readonly hours?: number; readonly count?: number };
+export type Blanks = { readonly hours?: number; readonly count?: number; readonly gb?: number; readonly name?: string };
 
-export function sayLine({ level, state }: Now, id: LineId, { hours = 0, count = 0 }: Blanks = {}): SpokenLine {
+export function sayLine({ level, state }: Now, id: LineId, { hours = 0, count = 0, gb = 0, name = "" }: Blanks = {}): SpokenLine {
   const { free, logs, size } = wholeGb(state);
-  const values: Record<string, number> = { percent: diskPercent(state), free, logs, size, count };
+  const values: Record<string, string | number> = { percent: diskPercent(state), free, logs, size, count, gb, name };
   const fill = (text: string, language: Language) =>
     text
       .replaceAll("{hours}", hoursText({ hours, language }))
       .replaceAll("{hours_alone}", hoursText({ hours, language, alone: true }))
-      .replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+      .replace(/\{(\w+)\}/g, (whole, blank: string) => String(values[blank] ?? whole));
   const words = level.lines[id];
   return { text: fill(words[state.language], state.language), subtitle: fill(words.english, "english") };
 }
 
-type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly output: string };
+type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly command: string; readonly output: string };
+
+function diskLine(state: Now["state"]): LineId {
+  if (isFull(state)) return "disk_full";
+  return state.part === 2 && state.settings.debugLogging ? "disk_climbing" : "disk_now";
+}
 
 function pageLine(page: string, full: boolean, undone: boolean): LineId {
   if (page === "shop") return full ? "page_shop_down" : "page_shop_up";
@@ -26,6 +32,18 @@ function pageLine(page: string, full: boolean, undone: boolean): LineId {
 }
 
 const FOUND_NOTHING = /^\s*$|No such file or directory|cannot access/;
+
+function refusedLine({ level, state }: Now): LineId {
+  const lastSaid = state.talk.findLast((line) => line.who === "selvam")?.text ?? "";
+  return lastSaid.includes(level.lines.look_up_refused[state.language]) ? "look_up_refused_again" : "look_up_refused";
+}
+
+function lookUpLine(now: Now, command: string, output: string): SpokenLine {
+  if (FOUND_NOTHING.test(output)) return sayLine(now, "look_up_nothing");
+  if (/\d+% \/$/m.test(output)) return sayLine(now, diskLine(now.state));
+  const { id, blanks } = answerFromScreen(command, output);
+  return sayLine(now, id, blanks);
+}
 
 function answerLine(about: "problem" | "deleting" | "time" | "next_step", state: Now["state"]): LineId {
   if (about === "deleting") return "if_deleted";
@@ -46,15 +64,14 @@ function deleteLine(before: Now["state"], after: Now["state"], hours: number): L
   return after.disk.logsGb < before.disk.logsGb ? "deleted_some" : "deleted_none";
 }
 
-export function lineForStep({ level, state, before, action, refused, output }: AfterStep): SpokenLine {
+export function lineForStep({ level, state, before, action, refused, command, output }: AfterStep): SpokenLine {
   const full = isFull(state);
   const say = (id: LineId, blanks?: Blanks) => sayLine({ level, state }, id, blanks);
   switch (action.do) {
     case "check_errors":
       return say(full ? "errors_full" : "errors_none");
     case "check_disk":
-      if (full) return say("disk_full");
-      return say(state.part === 2 && state.settings.debugLogging ? "disk_climbing" : "disk_now");
+      return say(diskLine(state));
     case "find_big":
       return say("biggest");
     case "find_log_writer":
@@ -70,9 +87,8 @@ export function lineForStep({ level, state, before, action, refused, output }: A
     case "open_page":
       return say(pageLine(action.page, full, state.settings.releaseUndone));
     case "look_up":
-      if (refused) return say("look_up_refused");
-      if (/^\d+$/.test(output)) return say("look_up_count", { count: Number(output) });
-      return say(FOUND_NOTHING.test(output) ? "look_up_nothing" : "look_up_done");
+      if (refused) return say(refusedLine({ level, state }));
+      return lookUpLine({ level, state }, command, output);
     case "team_message":
       return say("message_sent");
     case "explain":

@@ -236,10 +236,90 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Team chat-ல போட்டுட்டேன்.",
     hindi: "Team chat में डाल दिया।",
   },
-  look_up_done: {
-    english: "I ran it. It's on the screen.",
-    tamil: "Run பண்ணிட்டேன். Screen-ல இருக்கு.",
-    hindi: "चला दिया। Screen पर है।",
+  look_up_health: {
+    english: "CPU and memory look normal, so that's not it.",
+    tamil: "CPU, memory ரெண்டும் normal தான். பிரச்சனை அது இல்ல.",
+    hindi: "CPU और memory दोनों normal हैं। दिक्कत वो नहीं है।",
+  },
+  look_up_memory: {
+    english: "Memory looks normal, so that's not it.",
+    tamil: "Memory normal தான். பிரச்சனை அது இல்ல.",
+    hindi: "Memory normal है। दिक्कत वो नहीं है।",
+  },
+  look_up_load: {
+    english: "The server has been up {count} days and the load is low, so that's not it.",
+    tamil: "Server {count} நாளா ஓடுது, load கம்மி தான். பிரச்சனை அது இல்ல.",
+    hindi: "Server {count} दिन से चल रहा है, load कम है। दिक्कत वो नहीं है।",
+  },
+  look_up_app: {
+    english: "The app is running.",
+    tamil: "App ஓடிட்டு தான் இருக்கு.",
+    hindi: "App चल रहा है।",
+  },
+  look_up_app_down: {
+    english: "The app is running, but orders are failing.",
+    tamil: "App ஓடுது, ஆனா orders fail ஆகுது.",
+    hindi: "App चल रहा है, पर orders fail हो रहे हैं।",
+  },
+  look_up_app_up: {
+    english: "The app is running, and orders are coming in.",
+    tamil: "App ஓடுது, orders-உம் வருது.",
+    hindi: "App चल रहा है, और orders आ रहे हैं।",
+  },
+  look_up_sizes_same: {
+    english: "{count} files, about {gb} GB each.",
+    tamil: "{count} files இருக்கு, ஒவ்வொண்ணும் சுமார் {gb} GB.",
+    hindi: "{count} files हैं, हर एक करीब {gb} GB की।",
+  },
+  look_up_sizes: {
+    english: "{count} files. The biggest is {name}, {gb} GB.",
+    tamil: "{count} files இருக்கு. பெருசு {name}, {gb} GB.",
+    hindi: "{count} files हैं। सबसे बड़ी {name}, {gb} GB.",
+  },
+  look_up_folder_sizes: {
+    english: "{count} folders. The biggest is {name}, {gb} GB.",
+    tamil: "{count} folders இருக்கு. பெருசு {name}, {gb} GB.",
+    hindi: "{count} folders हैं। सबसे बड़ा {name}, {gb} GB.",
+  },
+  look_up_size: {
+    english: "{name} is {gb} GB.",
+    tamil: "{name}, {gb} GB இருக்கு.",
+    hindi: "{name} {gb} GB है।",
+  },
+  look_up_bytes: {
+    english: "{name} is {count} bytes.",
+    tamil: "{name}, {count} bytes தான்.",
+    hindi: "{name} सिर्फ़ {count} bytes है।",
+  },
+  look_up_list: {
+    english: "I see {count} there, starting with {name}.",
+    tamil: "அங்க {count} இருக்கு, முதல்ல {name}.",
+    hindi: "वहाँ {count} हैं, सबसे पहले {name}.",
+  },
+  look_up_one: {
+    english: "Just one there, {name}.",
+    tamil: "ஒண்ணு தான் இருக்கு, {name}.",
+    hindi: "बस एक है, {name}.",
+  },
+  look_up_config: {
+    english: "The log level is set to {name}.",
+    tamil: "Log level {name}-ல இருக்கு.",
+    hindi: "Log level {name} पर है।",
+  },
+  look_up_debug: {
+    english: "There are DEBUG lines. Every request is written in full.",
+    tamil: "DEBUG lines இருக்கு. ஒவ்வொரு request-உம் முழுசா எழுதுது.",
+    hindi: "DEBUG lines हैं। हर request पूरी लिखी जा रही है।",
+  },
+  look_up_says: {
+    english: 'It says "{name}".',
+    tamil: '"{name}"-னு இருக்கு.',
+    hindi: 'इसमें "{name}" लिखा है।',
+  },
+  look_up_lines: {
+    english: '{count} lines. The last one says "{name}".',
+    tamil: '{count} lines இருக்கு. கடைசில "{name}"-னு இருக்கு.',
+    hindi: '{count} lines हैं। आख़िरी में "{name}" लिखा है।',
   },
   look_up_count: {
     english: "The count is {count}.",
@@ -252,9 +332,14 @@ export const level1Lines: LevelFacts["lines"] = {
     hindi: "कुछ नहीं आया। वो file नहीं है, या कोई line match नहीं हुई।",
   },
   look_up_refused: {
-    english: "I won't run that one, sorry. I'll only run something that just looks.",
-    tamil: "Sorry, அத run பண்ண மாட்டேன். சும்மா பாக்குற command மட்டும் தான் run பண்ணுவேன்.",
-    hindi: "Sorry, वो नहीं चलाऊँगा। सिर्फ़ देखने वाली command चलाऊँगा।",
+    english: "I won't run that one, sorry. I can show you the errors, the disk, the files, or CPU and memory.",
+    tamil: "Sorry, அத run பண்ண மாட்டேன். Errors, disk, files, இல்ல CPU, memory காட்டலாம்.",
+    hindi: "Sorry, वो नहीं चलाऊँगा। Errors, disk, files, या CPU और memory दिखा सकता हूँ।",
+  },
+  look_up_refused_again: {
+    english: "Not that one either. I only look. Want the disk, or the last few errors?",
+    tamil: "அதுவும் வேணாம். நான் சும்மா பாக்க மட்டும் தான் செய்வேன். Disk பாக்கவா, இல்ல கடைசி errors-ஆ?",
+    hindi: "वो भी नहीं। मैं बस देख सकता हूँ। Disk देखूँ, या आख़िरी errors?",
   },
   wont_do_database: {
     english: "No, not the database. It holds every order.",

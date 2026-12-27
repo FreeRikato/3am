@@ -51,6 +51,7 @@ function deleteOldLogs({ level, state }: ServerInput, hours: number): ServerResu
 async function run(input: ServerInput): Promise<ServerResult> {
   const { level, state, action } = input;
   const { file, line, lineWhenOff } = level.debugSetting;
+  const restarted = { ...state, appStartedSeconds: state.clock.elapsedSeconds };
   const look = async (command: string) => ({ state, command, output: await runInShell({ level, state }, command) });
   switch (action.do) {
     case "check_errors":
@@ -65,18 +66,18 @@ async function run(input: ServerInput): Promise<ServerResult> {
       return deleteOldLogs(input, action.keep_last_hours);
     case "turn_off_debug":
       return {
-        state: { ...state, settings: { ...state.settings, debugLogging: false } },
+        state: { ...restarted, settings: { ...state.settings, debugLogging: false } },
         command: `sudo sed -i 's/${line}/${lineWhenOff}/' ${file} && sudo systemctl restart shop`,
         output: "shop.service restarted",
       };
     case "undo_release":
       return {
-        state: { ...state, settings: { debugLogging: false, releaseUndone: true } },
+        state: { ...restarted, settings: { debugLogging: false, releaseUndone: true } },
         command: `sudo shop-release ${level.releases.previous.name}`,
         output: `${level.releases.previous.name} is live`,
       };
     case "restart":
-      return { state, command: "sudo systemctl restart shop", output: "shop.service restarted" };
+      return { state: restarted, command: "sudo systemctl restart shop", output: "shop.service restarted" };
     case "open_page": {
       const page = pages[action.page]({ level, state });
       return { state, command: `open ${action.page}`, output: pageText(page), page };

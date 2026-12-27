@@ -10,6 +10,7 @@ export function createFakeBrain(answers: Readonly<Record<string, BrainForm>>): B
 }
 
 const keywords: readonly (readonly [RegExp, (heard: string) => Action])[] = [
+  [/\b(cpu|memory|top)\b/, () => ({ do: "look_up", command: "top -b -n 1" })],
   [/how many errors/, () => ({ do: "look_up", command: "grep -c ERROR /var/log/shop/app.log" })],
   [/what (would|if|happens)/, () => ({ do: "answer_question", about: "deleting" })],
   [/how long/, () => ({ do: "answer_question", about: "time" })],

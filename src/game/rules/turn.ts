@@ -137,7 +137,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       shown.push(`$ ${command}\n${output}`);
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
-    facts.push(lineForStep({ level, state, before, action, refused, output: result.output }));
+    facts.push(lineForStep({ level, state, before, action, refused, command: result.command, output: result.output }));
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
   }
 

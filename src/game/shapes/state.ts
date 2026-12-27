@@ -46,6 +46,7 @@ export const gameStateSchema = z.strictObject({
   offered: actionSchema.nullable(),
   talk: z.array(z.strictObject({ who: z.enum(["player", ...teammateSchema.options]), text: z.string() })),
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
+  appStartedSeconds: z.number(),
   scoreEvents: z.array(scoreEventSchema),
 });
 export type GameState = z.infer<typeof gameStateSchema>;

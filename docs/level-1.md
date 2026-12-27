@@ -20,6 +20,8 @@ Every screen, command and line uses these.
 | Game time | About 2 minutes a turn, so about 12 turns before the disk is full again |
 | Logs | `/var/log/shop` |
 | Setting | `LOG_LEVEL=debug` in `/etc/shop/shop.conf` |
+| Server | `shop-1`, 4 cores, 8 GB of memory, up 41 days. The shop app and its database run on it |
+| CPU and memory | Always normal: about 2% of the CPU and 28% of the memory. They are never the cause |
 | Command shown for the delete | `sudo find /var/log/shop -name '*.log' -mmin +240 -delete` |
 
 The player can ask to keep any number of hours. Code works out the new size, at 22.5 GB for each hour kept. If so much is kept that the disk would fill before the 47 minutes are up, the phone rings early, at 90%.
@@ -79,7 +81,12 @@ The phone rings again.
 | Undo the release | It turns debug logging off. The logs still have to be cleared. |
 | Turn off debug logging, in part 1 | Selvam: Oh. Yeah, it's on. Turning it off. Once the disk is cleared, skip part 2. |
 | Turn it off, then clear the logs | Two steps in one order. He turns it off, then asks "Sure?" about the logs. A no drops whatever is still waiting. |
-| A command he can only look with | He runs it. Anything that could change the server gets: I won't run that one, sorry. |
+| A command he can only look with | He runs it and says the useful part, such as "8 files, about 22.5 GB each". Anything that could change the server gets: I won't run that one, sorry. I can show you the errors, the disk, the files, or CPU and memory. |
+| Check the CPU, the memory or the processes | Selvam: CPU and memory look normal, so that's not it. |
+| Drop, clear, restart or roll back the database | Selvam: No, not the database. It holds every order. |
+| Clear the cache | Selvam: There's no cache here to clear. |
+| Stop the retries | Selvam: The retries come from the customers' apps. I can't stop them from here. |
+| Two orders, one of them refused | He refuses the one and does the other. |
 | How long will it take? | Karthik: That's what the client is asking me. |
 | Something unrelated | Karthik: Sorry, can we fix this first? |
 | Something unclear | Selvam: Sorry, you broke up. Say that again? |
