@@ -45,7 +45,7 @@ export const PACE = {
   teamLineChance: 0.75,
   longestTypedCommand: 40,
   longestTypedEnding: 22,
-  keyVolume: 0.05,
+  keyVolume: 0.09,
 } as const satisfies Record<string, number | Range | Readonly<Record<string, Range>>>;
 
 export const pick = (random: () => number, [least, most]: Range): number => least + (most - least) * random();
