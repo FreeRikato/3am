@@ -95,11 +95,11 @@ const SEE_LATER =
   /बाद में .*देख(ेंगे|ूंगा|ूंगी)|(அப்புறமா?|அப்பறமா?|பின்னாடி) .*(பாத்துக்கலாம்|பாக்கலாம்)|^(?:(?:we will|ill|lets) )?(look|check|see|deal|fix|figure) .*later$/;
 const HEDGES = words("nothing maybe perhaps probably unless if but until except actually शायद लेकिन मगर अगर पर ஆனா ஆனால் ஒருவேளை");
 const THEN = /^(then|after that|फिर|उसके बाद|அப்புறம்|அதுக்கு அப்புறம்)( |$)/;
-const KEEPS_A_COPY = /archiv|back ?up|(^| )(zip|gzip|move|copy)( |$)|बैकअप/;
+const KEEPS_A_COPY = /archiv|back ?up|(^| )back (\S+ ){1,3}up( |$)|(^| )(zip|gzip|move|copy|(up|down)load)( |$)|बैकअप|பேக்கப்/;
 const ROTATES = /rotat|compress|ரொட்டேட்|கம்ப்ரஸ்|रोटेट|कंप्रेस|कम्प्रेस/;
 const TAKES_ALL_OUT = /(^| )(निकाल (दो |दे )?(सब|सारे)|(सब|सारे|logs) निकाल)( |$)/;
 const ADDS_SPACE = /attach|அட்டாச்|अटैच|(new|bigger|another|extra|more|பெரிய|புது|नई|बडी) (disk|storage|drive|volume)/;
-const COPIES = /\b(move(?! (on|fast|quick))|copy|archive|back ?up)\b|\/tmp|(?<!रि)मूव|कॉपी|बैकअप|(?<!ரி)மூவ்|காப்பி/;
+const COPIES = /\b(move(?! (on|fast|quick))|copy|archive|back ?up|back (\S+ ){1,3}up|(up|down)load)\b|பேக்கப்|\/tmp|(?<!रि)मूव|कॉपी|बैकअप|(?<!ரி)மூவ்|காப்பி/;
 const COMPRESSES = /compress|\bg?zip\b|கம்ப்ரஸ்|कंप्रेस|कम्प्रेस/;
 const NEXT_ORDER = / (?:and|then|aur|और|फिर|அப்புறம்) /;
 const HALF_AN = /(half( an?)?|அரை|आध[ेा]|aadh[ae]) (?=hour|மணி|घंट|ghant)/g;

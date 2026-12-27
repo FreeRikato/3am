@@ -31,7 +31,7 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 | Check | Result |
 |---|---|
-| Free checks | 825 pass, 26 of them in a real browser with a pretend microphone |
+| Free checks | 832 pass, 26 of them in a real browser with a pretend microphone |
 | Orders on Sarvam 105B | Tamil 18 of 18, Hindi 15 of 15, English 27 of 27 |
 | Held-out orders | 15 of 16 on the last run, with one Tamil order missed. The run before got 16 |
 | A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are. "Yes, please rotate or compress those logs" deleted everything in a played call, and is now one of them |
