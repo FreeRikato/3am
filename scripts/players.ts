@@ -9,9 +9,11 @@ import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
 import { callsUsed, countedFetch, SARVAM_CALL_CAP, SARVAM_FOLDER, sarvamKey } from "./sarvam-budget";
 
-const MAX_TURNS = 14;
+const MAX_TURNS = 11;
 const AT_ONCE = 5;
 const STUCK_TURNS = 3;
+const KEEP_BACK = 30;
+const callsLeft = () => SARVAM_CALL_CAP - callsUsed() - KEEP_BACK > 0;
 const runs = Number(process.argv.find((arg) => arg.startsWith("--runs="))?.slice(7) ?? 5);
 
 const players = {
@@ -46,10 +48,11 @@ If you think it is truly over, or you give up, reply exactly: HANG UP`;
 
 async function playOne(player: Player, language: Language, run: number) {
   const callId = `${player}-${run}`;
+  const sarvam = createSarvamBrain({ key, baseUrl, fetch: send });
   const lines = { written: 0, replaced: [] as string[] };
   const game = createGame({
     level: level1,
-    brain: createSarvamBrain({ key, baseUrl, fetch: send }),
+    brain: run === 0 ? sarvam : { ...sarvam, writeLine: async ({ example }) => example },
     server: pretendServer,
     store: createMemoryStore(),
     onLine: ({ written, used }) => {
@@ -80,7 +83,7 @@ async function playOne(player: Player, language: Language, run: number) {
     return state;
   };
   take(await game.start({ callId, language }));
-  for (let count = 0; count < MAX_TURNS && now().outcome === null; count += 1) {
+  for (let count = 0; count < MAX_TURNS && now().outcome === null && callsLeft(); count += 1) {
     const words = await nextWords(player, language, talk.slice(-12).join("\n"));
     const turn = now().turn + 1;
     if (words.includes("HANG UP")) take(await game.hangUp({ callId, turn }));
@@ -90,10 +93,11 @@ async function playOne(player: Player, language: Language, run: number) {
       take(await game.pickUpAgain({ callId }));
     }
   }
-  if (now().outcome === null) take(await game.hangUp({ callId, turn: now().turn + 1 }));
+  const cutShort = now().outcome === null;
+  if (cutShort) take(await game.hangUp({ callId, turn: now().turn + 1 }));
   const end = { level: level1, state: now() };
   return {
-    player, run, language, outcomes, stars: countStars(end), points: countPoints(end), turns: end.state.turn,
+    player, run, language, outcomes, cutShort, stars: countStars(end), points: countPoints(end), turns: end.state.turn,
     stuck: longestUnclear >= STUCK_TURNS, linesWritten: lines.written, linesReplaced: lines.replaced, talk,
   };
 }
@@ -104,7 +108,10 @@ const queue = Array.from({ length: runs }, (_, run) =>
 const games: Awaited<ReturnType<typeof playOne>>[] = [];
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) games.push(await playOne(next.player, next.language, next.run));
+    for (let next = queue.shift(); next && callsLeft(); next = queue.shift()) {
+      games.push(await playOne(next.player, next.language, next.run));
+      writeFileSync(`${SARVAM_FOLDER}/players.json`, `${JSON.stringify(games, null, 2)}\n`);
+    }
   }),
 );
 
@@ -113,10 +120,9 @@ for (const player of ["calm", "panicked", "clueless", "reckless"] as const) {
   const own = games.filter((one) => one.player === player);
   const won = own.filter((one) => one.outcomes.at(-1) === "won").length;
   const second = own.filter((one) => one.outcomes.includes("second_call")).length;
-  console.log(`${player.padEnd(10)}won ${won}/${own.length}  second call ${second}  stars ${own.map((one) => one.stars).join(" ")}  turns ${own.map((one) => one.turns).join(" ")}  stuck ${own.filter((one) => one.stuck).length}`);
+  console.log(`${player.padEnd(10)}won ${won}/${own.length}  second call ${second}  stars ${own.map((one) => one.stars).join(" ")}  turns ${own.map((one) => one.turns).join(" ")}  stuck ${own.filter((one) => one.stuck).length}  cut short ${own.filter((one) => one.cutShort).length}`);
 }
 const written = games.reduce((sum, one) => sum + one.linesWritten, 0);
 const replaced = games.reduce((sum, one) => sum + one.linesReplaced.length, 0);
 console.log(`Lines written by Sarvam: ${written}, replaced by the level's own line: ${replaced}`);
 console.log(`Sarvam calls used: ${callsUsed()} of ${SARVAM_CALL_CAP}`);
-writeFileSync(`${SARVAM_FOLDER}/players.json`, `${JSON.stringify(games, null, 2)}\n`);

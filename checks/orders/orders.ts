@@ -64,5 +64,8 @@ export const orders: readonly Order[] = [
   hindiEnglish("Shop का page खोलो।", { do: "open_page", page: "shop" }),
   hindiEnglish("Debug logging क्या होता है?", { do: "explain", topic: "debug_logging" }),
   hindiEnglish("Team को बोल दो कि दस मिनट और लगेंगे।", { do: "team_message", text: "दस मिनट और लगेंगे।" }),
+  tamilEnglish("அந்த பழைய logs-அ மட்டும் delete பண்ணி space free பண்ணு.", deleteKeeping(4)),
+  tamilEnglish("அந்த error log-அ எடுத்து காட்டு.", { do: "check_errors" }),
+  hindiEnglish("पुराने logs हटाओ, जगह बनाओ।", deleteKeeping(4)),
   hindiEnglish("Log folder में कौन सी files हैं, दिखाओ।", { do: "look_up", command: "ls /var/log/shop" }),
 ];

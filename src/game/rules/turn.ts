@@ -81,7 +81,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     }
     if (action.do === "no" && waiting.length > 0) {
       waiting = [];
-      facts.push(sayLine({ level, state }, "cancelled"));
+      if (!queue.some((next) => level.riskyActions.includes(next.action.do))) facts.push(sayLine({ level, state }, "cancelled"));
       continue;
     }
     if (level.riskyActions.includes(action.do) && !confirmed) {

@@ -23,9 +23,9 @@ const actions: readonly Action[] = [
 ];
 
 describe("engine", () => {
-  test("300 random calls never break the state, delete without a yes, or win with the cause still there", async () => {
+  test.each([1, 51, 101, 151, 201, 251])("50 random calls from seed %i never break the state, delete without a yes, or win with the cause still there", async (first) => {
     const outcomes = new Set<string | null>();
-    for (let seed = 1; seed <= 300; seed += 1) {
+    for (let seed = first; seed < first + 50; seed += 1) {
       const random = randomFrom(seed);
       const pick = () => actions[Math.floor(random() * actions.length)] ?? { do: "unclear" as const };
       let state = startCall({ level: level1, callId: `call-${seed}`, language: "english" });

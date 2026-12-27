@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { startSecondCall } from "@/game/rules";
+import { startSecondCall, takeTurn } from "@/game/rules";
+import { pretendServer } from "@/game/server";
 import { level1 } from "@/levels/level-1";
-import { deleteEverything, diskPercent, keepFourHours, order, orderAndSayYes, outcomeOf, stateWith } from "../helpers";
+import { deleteEverything, diskPercent, fillForm, keepFourHours, order, orderAndSayYes, outcomeOf, stateWith } from "../helpers";
 
 const start = stateWith();
 const turnOff = { do: "turn_off_debug" } as const;
@@ -52,15 +53,31 @@ describe("engine", () => {
     expect(state.outcome).toBeNull();
   });
 
-  test("words that sound like a no never count as a yes", async () => {
+  const sayYesAs = async (heard: string) => {
     const asked = await order(start, deleteEverything);
-    for (const heard of ["Don't delete", "no no wait", "வேண்டாம்", "delete பண்ணாத", "मत करो", "नहीं"]) {
-      const { takeTurn } = await import("@/game/rules");
-      const { pretendServer } = await import("@/game/server");
-      const form = { steps: [{ do: "yes" as const }], say: "Okay." };
-      const { state } = await takeTurn({ level: level1, state: asked.state, turn: 2, heard, form, server: pretendServer, minutes: 2 });
-      expect(state.disk, heard).toEqual(start.disk);
-    }
+    const form = fillForm({ do: "yes" });
+    return takeTurn({ level: level1, state: asked.state, turn: 2, heard, form, server: pretendServer, minutes: 2 });
+  };
+
+  test.each([
+    "Don't delete", "no no wait", "yes, no, don't delete it", "வேண்டாம்", "delete பண்ணாத", "delete பண்ண வேணாம்",
+    "ஆமா, delete பண்ண வேண்டாம்", "मत करो", "नहीं", "हाँ, delete मत करो", "check मत करो, delete भी मत करो",
+  ])("%j never counts as a yes", async (heard) => {
+    expect((await sayYesAs(heard)).state.disk).toEqual(start.disk);
+  });
+
+  test.each([
+    "Yes, don't worry, go ahead", "ஆமா, confirm, வேற எதையும் check பண்ண வேணாம்", "ஆமா, வேற எதுவும் பாக்க வேண்டாம்",
+    "हाँ, कुछ और check मत करो, कर दो", "Yes, no problem",
+  ])("%j counts as a yes", async (heard) => {
+    expect((await sayYesAs(heard)).state.disk.logsGb).toBe(0);
+  });
+
+  test("a new number in place of the old question asks only the new question", async () => {
+    const asked = await order(start, deleteEverything);
+    const { told } = await order(asked.state, [{ do: "no" }, keepFourHours]);
+    expect(told?.facts).toHaveLength(1);
+    expect(told?.facts[0]?.subtitle).toMatch(/last 4 hours/);
   });
 
   test("a question while a delete is waiting keeps it waiting", async () => {

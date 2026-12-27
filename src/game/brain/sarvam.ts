@@ -33,8 +33,9 @@ type Question<T> = {
 };
 
 function jsonSchema(schema: z.ZodType) {
-  const { $schema: _, ...rest } = z.toJSONSchema(schema);
-  return rest;
+  const described = z.toJSONSchema(schema);
+  delete described.$schema;
+  return described;
 }
 
 function parseJson(text: string): unknown {

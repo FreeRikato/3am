@@ -5,11 +5,11 @@ export const understandPrompt = (level: LevelFacts): string => `You turn what a 
 Write "steps": 1 to 3 actions, in the order the player said them. Use one step unless the player clearly asks for more than one thing.
 
 Actions:
-- check_errors: look at errors or what the log says
+- check_errors: look at errors, the error log or what the app log says
 - check_disk: how full the disk is
 - find_big: what is taking up the space
 - find_log_writer: what is writing so much, or why the logs grow
-- delete_logs, keep_last_hours: delete or clear logs. "Everything" or "all" is 0. If no number is said, use ${level.logs.usualKeepHours}. Half an hour is 0.5
+- delete_logs, keep_last_hours: delete or clear logs. Only "everything" or "all" is 0. "Old logs", or no number, is ${level.logs.usualKeepHours}. Half an hour is 0.5
 - turn_off_debug: turn debug logging off
 - undo_release: undo or roll back the release
 - restart: restart the app or server
