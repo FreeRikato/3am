@@ -1,4 +1,5 @@
 import { hoursText } from "@/game/rules/hours";
+import { sinceThePlayer } from "@/game/rules/talk";
 import { languageOf, type GameState, type Language, type LevelFacts, type Teammate } from "@/game/shapes";
 import type { LineInput } from "./index";
 
@@ -67,7 +68,7 @@ export const understandRequest = ({ level, state }: { readonly level: LevelFacts
   `Recent talk:\n${lastLines(state, 4)}\n\nSelvam is waiting for a yes to: ${waitingQuestion(state)}${
     state.pendingYes.length > 0 ? " Agreeing is only {\"do\":\"yes\"}." : ""
   }${
-    state.talk.at(-1)?.text === level.team.karthik.want_update ? "\n\nKarthik just asked what to tell the client. An answer to him is one step, tell_client, even when it says what we are doing, such as \"we're deleting the logs\". An order for Selvam is still that order." : ""
+    sinceThePlayer(state).some(({ text }) => text === level.team.karthik.want_update) ? "\n\nKarthik just asked what to tell the client. An answer to him is one step, tell_client, even when it says what we are doing, such as \"we're deleting the logs\". An order for Selvam is still that order." : ""
   }\n\nThe player now says: ${JSON.stringify(heard)}`;
 
 const languageRules: Record<Language, string> = {

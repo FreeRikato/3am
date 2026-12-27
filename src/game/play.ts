@@ -1,6 +1,6 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
+import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 import type { Store } from "@/game/store";
@@ -32,8 +32,7 @@ const lineEvent = (state: GameState, line: Said): GameEvent => ({ ...ids(state),
 const stateEvent = (state: GameState): GameEvent => ({ ...ids(state), type: "state", state });
 
 function lastSaid(state: GameState): Events {
-  const sinceThePlayer = state.talk.slice(state.talk.findLastIndex(({ who }) => who === "player") + 1);
-  return sinceThePlayer
+  return sinceThePlayer(state)
     .slice(-MOST_SPEAKERS)
     .flatMap(({ who, spokenIn, text, subtitle }) => (who === "player" || !spokenIn || !subtitle ? [] : [lineEvent(state, { who, spokenIn, text, subtitle })]));
 }

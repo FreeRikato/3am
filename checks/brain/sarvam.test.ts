@@ -67,6 +67,21 @@ describe("engine", () => {
     expect(JSON.stringify(JSON.parse(body).response_format)).toContain('"restart"');
   });
 
+  test("Karthik's question is still open after he asks if you are there, and closed once you spoke", async () => {
+    const { want_update, nudge } = level1.team.karthik;
+    const karthik = (text: string) => ({ who: "karthik" as const, text });
+    const player = { who: "player" as const, text: "Any errors?" };
+    for (const [talk, isOpen] of [
+      [[player, karthik(want_update)], true],
+      [[player, karthik(want_update), karthik(nudge)], true],
+      [[karthik(want_update), player, karthik(nudge)], false],
+    ] as const) {
+      const { brain, send } = brainThatGets(() => answer(JSON.stringify(fillForm({ do: "restart" }))));
+      await brain.understand({ ...input, state: stateWith({ talk: [...talk] }) });
+      expect(String(send.mock.calls[0]?.[1]?.body).includes("Karthik just asked")).toBe(isOpen);
+    }
+  });
+
   test("when Sarvam is down it is tried once more, then the player is told", async () => {
     const leak = `bad key ${KEY} secret-body`;
     const { brain, problems, send } = brainThatGets(

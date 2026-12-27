@@ -359,6 +359,7 @@ export function createCallSession() {
       if (phase !== "ended" || !review) return;
       cancelAll();
       releasedAt = 0;
+      silence = "none";
       show({ phase: "rewinding", problem: null });
       void follow({ do: "rewind", from: { callId: review.callId, turn }, free });
     },

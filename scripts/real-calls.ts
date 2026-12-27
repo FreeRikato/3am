@@ -15,14 +15,14 @@ const calls: readonly RealCall[] = [
     language: "tamil",
     code: "ta-IN",
     voiceId: "vijay_ta_narration",
-    says: ["Customers என்ன சொல்றாங்க?", "Logs-ல என்ன error வருது?", "எது இவ்ளோ space எடுக்குது?", "Disk full ஆயிடுச்சுன்னு சொல்லு, இன்னும் பாத்துட்டு இருக்கோம்.", "யாரு இவ்ளோ log எழுதுறாங்க?", "Debug logging off பண்ணு, அப்புறம் பழைய logs delete பண்ணு.", "ஆமா, பண்ணு."],
+    says: ["Customers என்ன சொல்றாங்க?", "Logs-ல என்ன error வருது?", "எது இவ்ளோ space எடுக்குது?", "Disk full ஆயிடுச்சுன்னு சொல்லு, இன்னும் பாத்துட்டு இருக்கோம்.", "Debug logging off பண்ணு, அப்புறம் பழைய logs delete பண்ணு.", "ஆமா, பண்ணு."],
   },
   {
     name: "hindi",
     language: "hindi",
     code: "hi-IN",
     voiceId: "ishita_enhi_companion",
-    says: ["Divya, orders आ रहे हैं क्या?", "Disk कितनी full है?", "पुराने logs delete करो, last चार घंटे के रखो।", "हाँ, कर दो।", "इतना log कौन लिख रहा है?", "Debug logging बंद कर दो।"],
+    says: ["Divya, orders आ रहे हैं क्या?", "Disk कितनी full है?", "पुराने logs delete करो, last चार घंटे के रखो।", "हाँ, कर दो।", "Debug logging बंद कर दो।"],
   },
   {
     name: "english",
