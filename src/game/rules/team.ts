@@ -35,7 +35,11 @@ export function answerFromTeam(now: Now, step: TeamStep): Said {
   }
 }
 
-export function askNamed(step: Action, named: Teammate | null): Action {
+const CLIENT = /\bclient\b|கிளையன்ட்|கிளையண்ட்|க்ளையன்ட்|क्लाइंट|क्लाएंट|क्लायंट/i;
+const CUSTOMERS = /customer|கஸ்டமர்|कस्टमर|ग्राहक/i;
+
+export function askRightPerson(heard: string, step: Action, named: Teammate | null): Action {
+  if (step.do === "ask_team" && step.about !== "orders" && CLIENT.test(heard) && !CUSTOMERS.test(heard)) return { do: "ask_team", about: "client" };
   if (step.do !== "answer_question" || step.about !== "problem" || named === null || named === "selvam") return step;
   return { do: "ask_team", about: named === "karthik" ? "client" : "customers" };
 }

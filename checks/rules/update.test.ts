@@ -116,6 +116,8 @@ describe("engine", () => {
     ["Tell the client we are deleting the old logs", false],
     ["Disk full, logs delete பண்ணிட்டு இருக்கோம்னு சொல்லு", false],
     ["बोलो कि logs delete कर रहे हैं", false],
+    ["Logs நிறைஞ்சு disk full ஆயிடுச்சு, clear பண்ணிட்டு இருக்கோம், இன்னும் முடியல", false],
+    ["Disk full है, delete कर रहे हैं, अभी बाकी है", false],
     ["Tell them the disk is full. Delete the old logs.", true],
     ["Say we're on it, and clear the logs", true],
     ["Selvam, the logs have to go. Karthik, say we're on it.", true],
@@ -126,6 +128,18 @@ describe("engine", () => {
     const { state } = await takeTurn({ level: level1, state: stateWith(), turn: 1, heard, form, server: pretendServer, minutes: 2 });
     expect(state.pendingYes).toEqual(isOrder ? [keepFourHours] : []);
     expect(state.update.told).toHaveLength(1);
+  });
+
+  test.each([
+    ["Logs நிறைஞ்சு disk full ஆயிடுச்சு, clear பண்ணிட்டு இருக்கோம், இன்னும் முடியல", karthik.update_clear],
+    ["The disk filled up and we're deleting the old logs now, it's not over", karthik.update_clear],
+    ["Disk full हो गई थी, logs हटा रहे हैं, अभी ठीक नहीं हुआ", karthik.update_clear],
+    ["The disk filled up. We cleared the logs, it's not over", karthik.update_unsure],
+    ["Disk full, logs clear பண்ணிட்டோம், இன்னும் முடியல", karthik.update_unsure],
+  ])("%j: doing it now is not the same as done", async (heard, line) => {
+    const form = fillForm(update("disk_full", "cleared_logs", "not_yet"));
+    const { told } = await takeTurn({ level: level1, state: stateWith(), turn: 1, heard, form, server: pretendServer, minutes: 0 });
+    expect(told?.facts.map(({ text }) => text)).toEqual([line]);
   });
 
   test("telling him something never touches a waiting delete", async () => {

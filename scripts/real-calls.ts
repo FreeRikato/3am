@@ -15,21 +15,21 @@ const calls: readonly RealCall[] = [
     language: "tamil",
     code: "ta-IN",
     voiceId: "vijay_ta_narration",
-    says: ["என்ன problem?", "Logs-ல என்ன error வருது?", "எது இவ்ளோ space எடுக்குது?", "யாரு இவ்ளோ log எழுதுறாங்க?", "Debug logging off பண்ணு, அப்புறம் பழைய logs delete பண்ணு.", "ஆமா, பண்ணு."],
+    says: ["Customers என்ன சொல்றாங்க?", "Logs-ல என்ன error வருது?", "எது இவ்ளோ space எடுக்குது?", "Disk full ஆயிடுச்சுன்னு சொல்லு, இன்னும் பாத்துட்டு இருக்கோம்.", "யாரு இவ்ளோ log எழுதுறாங்க?", "Debug logging off பண்ணு, அப்புறம் பழைய logs delete பண்ணு.", "ஆமா, பண்ணு."],
   },
   {
     name: "hindi",
     language: "hindi",
     code: "hi-IN",
     voiceId: "ishita_enhi_companion",
-    says: ["Disk कितनी full है?", "पुराने logs delete करो, last चार घंटे के रखो।", "हाँ, कर दो।", "इतना log कौन लिख रहा है?", "Debug logging बंद कर दो।"],
+    says: ["Divya, orders आ रहे हैं क्या?", "Disk कितनी full है?", "पुराने logs delete करो, last चार घंटे के रखो।", "हाँ, कर दो।", "इतना log कौन लिख रहा है?", "Debug logging बंद कर दो।"],
   },
   {
     name: "english",
     language: "english",
     code: "en-IN",
     voiceId: "simran_enhi_companion",
-    says: ["How many errors are in the app log?", "What's in the config file?", "Turn off debug logging, then clear the old logs.", "Yes, go ahead."],
+    says: ["How many errors are in the app log?", "What's in the config file?", "Tell them the disk is full, and we're still working on it.", "Turn off debug logging, then clear the old logs.", "Yes, go ahead."],
   },
   {
     name: "already-deleted",
@@ -47,7 +47,13 @@ function speakThroughMic() {
   const audio = new AudioContext();
   const microphone = audio.createMediaStreamDestination();
   navigator.mediaDevices.getUserMedia = async () => microphone.stream;
+  const lines: string[] = [];
+  new MutationObserver(() => {
+    const line = document.querySelector("[aria-live=polite]")?.textContent ?? "";
+    if (line && line !== lines.at(-1)) lines.push(line);
+  }).observe(document, { subtree: true, childList: true, characterData: true });
   Object.assign(window, {
+    takeLines: () => lines.splice(0),
     async speakClip(address: string) {
       const buffer = await audio.decodeAudioData(await (await fetch(address)).arrayBuffer());
       const clip = audio.createBufferSource();
@@ -70,6 +76,8 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
   await page.locator(`input[name=language]`).nth(["tamil", "hindi", "english"].indexOf(language)).check({ force: true });
   await page.getByRole("button", { name: "Pick up" }).click();
   await yourTurn();
+  const takeLines = () => page.evaluate<string[]>("takeLines()");
+  console.log(`\n${language}, picking up\n  ${(await takeLines()).join("\n  ")}`);
   const turns: Turn[] = [];
   for (const text of says) {
     const { audio, mimeType } = await sarvam.speak({ text, language: code, voiceId });
@@ -81,7 +89,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
     await status.filter({ hasText: "One moment" }).waitFor();
     await Promise.race([yourTurn(), page.getByText("Play again").waitFor(), page.getByText("calling again").waitFor()]);
     const heard = await page.getByText(/^You: /).innerText({ timeout: 500 }).catch(() => "(screen changed)");
-    const said = await page.locator("[aria-live=polite]").innerText({ timeout: 500 }).catch(() => "(screen changed)");
+    const said = (await takeLines()).join("\n");
     const problem = await page.locator("footer [role=alert]").innerText({ timeout: 500 }).catch(() => "");
     const times = await page.evaluate(() => {
       const last = (name: string) => performance.getEntriesByName(name).at(-1)?.duration ?? null;
@@ -94,6 +102,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
     if (await page.getByText("calling again").isVisible()) {
       await page.getByRole("button", { name: "Pick up" }).click();
       await yourTurn();
+      console.log(`\n${language}, second call\n  ${(await takeLines()).join("\n  ")}`);
     }
   }
   await page.getByText("Play again").waitFor({ timeout: 15_000 }).catch(() => {});

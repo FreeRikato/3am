@@ -48,6 +48,8 @@ describe("engine", () => {
     ["कार्तिक, कितना टाइम लगेगा?", time, "karthik", karthik.how_long],
     ["Selvam, how long?", time, "selvam", level1.lines.how_long.english],
     ["Divya, coffee?", { do: "off_topic" }, "divya", divya.fix_first.english],
+    ["Karthik, client என்ன சொல்றாங்க?", ask("customers"), "karthik", karthik.client_down],
+    ["Client को क्या बोला?", ask("customers"), "karthik", karthik.client_down],
     ["Selvam, coffee?", { do: "off_topic" }, "selvam", level1.lines.off_topic.english],
   ])("%j names someone, and that person answers", async (heard, action, who, words) => {
     const { speakers, facts } = await say(heard, action);

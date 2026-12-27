@@ -7,7 +7,7 @@ import { keepOffLimits } from "./off-limits";
 import { namedIn } from "./names";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
-import { askNamed, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
+import { askRightPerson, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
 import { keepToTheUpdate, wantsUpdate, withUpdate } from "./update";
 import type { Now, Said, TurnInput, TurnResult } from "./types";
 
@@ -141,7 +141,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
   const named = namedIn(heard);
-  const steps = readAnswer(input).map((step) => askNamed(step, named));
+  const steps = readAnswer(input).map((step) => askRightPerson(heard, step, named));
   const isAsking = waiting.length > 0 || steps.some((step) => level.riskyActions.includes(step.do));
   const inOrder = isAsking ? [...steps.filter(isForTeam), ...steps.filter((step) => !isForTeam(step))] : steps;
   const queue: Step[] = inOrder.map((action) => ({ action, confirmed: false }));
