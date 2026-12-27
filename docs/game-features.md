@@ -20,12 +20,14 @@ Code works out the score, never the AI. The clock pauses while the AI is thinkin
 
 | Points | Value |
 |---|---|
-| Each star | 10,000 |
+| Each star | 20,000 |
+| Cause fixed in the first call | 7,000 |
+| Hints off | 3,000 |
 | Each order saved | 10 |
 
 Every call is scored over the same two hours of the night, from 2:47 AM. Orders come in at about 5 a minute while the shop works. If the cause is fixed, they keep counting to the end of the two hours. If you hang up with the cause still there, they count only until the disk would fill again. So a quicker fix scores more, waiting never helps, and more stars always beat fewer. A lost call scores nothing.
 
-Turning hints off adds 3,000. Two hours of orders are worth 6,000 at most, so together they still fit under one star. The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
+Two hours of orders are worth 6,000 at most. So a win in the first call always beats a win in the second with the same stars and hints, and all the extras together still fit under one star. The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
 
 ## Rewind
 

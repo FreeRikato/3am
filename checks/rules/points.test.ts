@@ -71,6 +71,25 @@ describe("engine", () => {
     expect(early.points).toBeGreaterThan(late.points);
   });
 
+  test("a first-call win beats every second-call win with the same stars and hints", async () => {
+    for (const erase of [keepFourHours, deleteEverything]) {
+      for (const hints of [true, false]) {
+        const pointsOf = async (...steps: Steps) => countPoints({ level, state: { ...(await play(...steps)), hints } });
+        const first = await Promise.all([
+          pointsOf(turnOff, erase, yes),
+          pointsOf(...wait(5), turnOff, erase, yes),
+          pointsOf(...wait(90), turnOff, erase, yes),
+        ]);
+        const second = await Promise.all([
+          pointsOf(erase, yes, turnOff),
+          pointsOf(erase, yes, ...wait(8), turnOff),
+          pointsOf(...wait(90), erase, yes, turnOff),
+        ]);
+        expect(Math.min(...first)).toBeGreaterThan(Math.max(...second));
+      }
+    }
+  });
+
   test("waiting around never raises a score", async () => {
     const plans: readonly Steps[] = [
       [turnOff, keepFourHours, yes],
@@ -95,7 +114,9 @@ describe("engine", () => {
     const state = await play(keepFourHours, yes, "hang up");
     const alone = countPoints({ level, state: { ...state, hints: false } });
     expect(alone).toBe(countPoints({ level, state }) + 3000);
-    expect(alone).toBeLessThan((await result(...wait(70), turnOff, deleteEverything, yes)).points);
+    expect(alone).toBeLessThan((await result(...wait(70), deleteEverything, yes, turnOff)).points);
+    const best = countPoints({ level, state: { ...(await play(turnOff, deleteEverything, yes)), hints: false } });
+    expect(best).toBeLessThan((await result(...wait(70), keepFourHours, yes, turnOff)).points);
   });
 
   test("a lost call scores nothing", async () => {

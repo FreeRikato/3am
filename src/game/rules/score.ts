@@ -3,7 +3,8 @@ import { isFull, ordersIn } from "./disk";
 import type { Now, Stars } from "./types";
 
 const POINTS_PER_ORDER = 10;
-const POINTS_PER_STAR = 10_000;
+const POINTS_PER_STAR = 20_000;
+const POINTS_FOR_FIRST_CALL_FIX = 7000;
 const POINTS_FOR_HINTS_OFF = 3000;
 
 export const hasWon = ({ state }: Now): boolean => !state.settings.debugLogging && !isFull(state);
@@ -25,5 +26,11 @@ export function countPoints(now: Now): number {
   const stars = countStars(now);
   if (stars === 0) return 0;
   const orders = now.state.scoreEvents.reduce((sum, event) => sum + ("count" in event ? event.count : 0), 0);
-  return orders * POINTS_PER_ORDER + stars * POINTS_PER_STAR + (now.state.hints ? 0 : POINTS_FOR_HINTS_OFF);
+  const fixedInFirstCall = stars > 1 && now.state.part === 1;
+  return (
+    orders * POINTS_PER_ORDER +
+    stars * POINTS_PER_STAR +
+    (fixedInFirstCall ? POINTS_FOR_FIRST_CALL_FIX : 0) +
+    (now.state.hints ? 0 : POINTS_FOR_HINTS_OFF)
+  );
 }
