@@ -36,7 +36,7 @@ const DO_IT = words(`proceed delete clear remove wipe erase kardo karo kijiye pa
   பண்ணு பண்ணுங்க பண்ணிடு பண்ணிடுங்க பண்ணிரு பண்ணலாம் செய் செய்ங்க அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
   करो करदो कीजिए कीजिये दीजिए उड़ाओ मिटाओ हटाओ मारो डालो डिलीट क्लियर`);
 
-const DO_IT_PHRASES = ["do it", "go ahead", "go for it", "of course", "sounds good", "im sure", "i am sure", "kar do", "kar de", "कर दो", "कर दे", "उडा दो", "मिटा दो", "हटा दो", "मार दो"].map(plain);
+const DO_IT_PHRASES = ["do it", "go ahead", "go on", "go for it", "of course", "sounds good", "im sure", "i am sure", "kar do", "kar de", "कर दो", "कर दे", "उडा दो", "मिटा दो", "हटा दो", "मार दो"].map(plain);
 
 const AROUND_A_YES = words(`it them that this all everything the logs log old older of now then and quickly fast is im i am go ahead for do sir bro man of course sounds good
   da pa na ji hai kar do de sab
@@ -50,7 +50,7 @@ const ALREADY_AGREED = /i( have|ve)? (already )?(told|said)( you)?( yes)?|alread
 
 const STATEMENTS = words(`deleted cleared removed wiped erased cleaned done was were did had already yesterday earlier ago ill ive wed weve
   will would going later tomorrow maybe perhaps probably might think guess if unless until not but except instead whether
-  full gone down failing calling complaining dangerous risky bad wrong got understood
+  full gone down failing calling complaining dangerous risky bad wrong got understood about
   nethu erkanave naalaikku apram maybe pannen panten panniten pannitten pannita aana
   maine mene kiya kiye diya diye gaya gaye tha thi chuka chuke pehle kal baad shayad lekin magar agar karunga karenge
   ஏற்கனவே நேத்து நாளைக்கு முன்னாடி அப்பறமா ஒருவேளை ஆனா ஆனால் ஆச்சு தெரியல தெரியலை இரு இருங்க பண்ணா புரிஞ்சுது புரியுது
@@ -61,7 +61,7 @@ const QUESTIONS = words(`what why how when who which where whats enna yen eppadi
 
 const ASKS_FIRST = /^(is|are|am i|do (you|we|i|they)|does|did|can|could|should|shall|would|has|have|let me)( |$)/;
 const TAMIL_STATEMENT = /(றேன்|ட்டேன்|ண்ணேன்|னேன்|வேன்|ட்டோம்|றோம்|னோம்|ட்டான்|ட்டாங்க|னாங்க|றாங்க|டுச்சு|யாச்சு|ட்டா|ண்ணிட்டா)$/;
-const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|லாமா|ட்டுமா|ணுமா|குமா|யுமா|ருமா|டுமா|னுமா|ருக்கா|சரியா|றியா|றீங்களா)$/;
+const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|ாங்களா|லாமா|ட்டுமா|ணுமா|குமா|யுமா|ருமா|டுமா|னுமா|ருக்கா|சரியா|றியா|றீங்களா)$/;
 
 const KEEPING = /(^| )(keep|leave|save|vechuko)( |$)|வச்சு|வெச்சு|வைங்க|வைச்சு|விட்டுடு|(^| )(रखो|रख|रखना|रखिए|छोडो|छोड)( |$)/;
 const HOURS = /(\d+(?:\.\d+)?) *(?:hours?|hrs?|மணி|घंट|mani|ghant)/g;

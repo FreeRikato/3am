@@ -18,14 +18,14 @@ const notAYes = {
     "Are you sure", "I will do it myself", "Let me think", "Okay, show me the errors", "Karthik told me to do it later",
     "The orders look okay now", "Maybe", "Hmm", "Restart the server", "Did you delete it", "Yes, but keep 4 hours", "If it is okay",
     "Yes, I deleted the logs", "Ok wait", "Not sure", "Nobody can order", "Sure?",
-    "Yes the disk is full", "Yes, the disk is full", "Delete is dangerous", "Okay okay I got it", "Yes the client is calling",
+    "Yes the disk is full", "Yes, the disk is full", "Delete is dangerous", "Okay okay I got it", "Yes the client is calling", "Sure about that",
   ],
   tamil: [
     "நான் பழைய logs-அ delete பண்ணிட்டேன்.", "பழைய logs delete பண்ணிட்டேன்", "ஏற்கனவே delete ஆயிடுச்சு", "நேத்து நான் clear பண்ணேன்",
     "Delete பண்ணிட்டியா", "Delete பண்ணா என்ன ஆகும்", "பண்ணலாமா", "Server restart பண்ணு", "சரி, errors காட்டு", "நானே பண்றேன்",
     "தெரியல", "நாளைக்கு பண்ணலாம்", "ஆமா, ஆனா 4 மணி நேரம் வச்சுக்கோ", "இரு, யோசிக்கிறேன்", "லாக்ஸ் டெலிட் பண்ணிட்டேன்", "சரியா இருக்கா",
     "naan delete pannitten", "delete pannita enna aagum", "seri, errors kaattu", "ஆமா, நான் delete பண்ணிட்டேன்",
-    "delete பண்ணனுமா", "ஓகே புரிஞ்சுது", "logs delete பண்ணிட்டாங்க", "ஆமா, disk full",
+    "delete பண்ணனுமா", "ஓகே புரிஞ்சுது", "logs delete பண்ணிட்டாங்க", "ஆமா, disk full", "delete பண்ணிட்டாங்களா",
   ],
   hindi: [
     "मैंने पुराने logs delete कर दिए", "मैंने कल delete कर दिया था", "Logs पहले ही delete हो गए", "क्या सब delete हो जाएगा", "Delete करने से क्या होगा",
@@ -40,7 +40,7 @@ const yes = {
     "Yes", "Yeah, go ahead", "Sure", "Okay", "OK, do it", "Yes please", "Do it", "Go ahead", "Delete it", "Yes, delete everything",
     "Yes, I already told you, do it", "I'm sure", "Fine, delete them all", "Go for it", "Confirm", "Hmm, okay", "Okay Selvam, delete the logs", "Yep, just do it now",
     "Delete everything", "Yes, delete everything and restart",
-    "Of course", "Sounds good", "Yes, that's what I want", "yes yes yes",
+    "Of course", "Sounds good", "Yes, that's what I want", "yes yes yes", "Go on",
   ],
   tamil: [
     "ஆமா", "ஆமாம், பண்ணு", "சரி", "சரி, பண்ணு.", "ஓகே", "பண்ணுங்க", "delete பண்ணு", "Delete பண்ணிடு", "ஆமா, எல்லாத்தையும் delete பண்ணு", "Sure, பண்ணு",
