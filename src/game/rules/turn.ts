@@ -1,5 +1,5 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
-import { agreesTo, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
+import { agreesTo, deleteBeforeCopy, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { keepOffLimits } from "./off-limits";
@@ -29,7 +29,7 @@ function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput
   const saidYes = form.steps.some((step) => step.do === "yes");
   if (saidYes && changes) return form.steps.filter((step) => step.do !== "yes");
   const missed = isOnlyYes(heard) || form.steps.every((step) => step.do === "no" || isLost(step));
-  if (!(repeats || saidYes || missed) || !agreesTo(heard, asked)) {
+  if (!(repeats || saidYes || missed) || !agreesTo(answerIn({ level, state }, heard), asked)) {
     return whyNot(heard) ? form.steps.map((step) => (isOther(step) || movesFiles(step) ? { do: "unclear" } : step)) : form.steps;
   }
   const rest = form.steps.filter((step) => !isAnswer(step) && !isSame(step, asked) && !isLost(step));
@@ -39,6 +39,16 @@ function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput
 const isLost = ({ do: name }: Action): boolean => name === "unclear" || name === "off_topic";
 const isOther = (step: Action): boolean => step.do === "wont_do" && step.about === "other";
 const movesFiles = (step: Action): boolean => step.do === "look_up" && /\b(mv|cp|rsync|tar|g?zip|logrotate)\b/.test(step.command);
+
+const askedAgain = ["ask_again_some", "ask_again_some_short", "ask_again_all", "ask_again_all_short"] as const;
+
+function answerIn({ level, state }: Now, heard: string): string {
+  const [asked] = state.pendingYes;
+  const hours = asked?.do === "delete_logs" ? asked.keep_last_hours : 0;
+  const last = state.talk.findLast((line) => line.who === "selvam")?.text ?? "";
+  const heKnows = askedAgain.some((id) => last.endsWith(sayLine({ level, state }, id, { hours }).text));
+  return heKnows ? deleteBeforeCopy(heard) : heard;
+}
 
 function askFirst(now: Now, action: Action, isAgain: boolean): SpokenLine {
   const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
@@ -128,7 +138,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   for (let step = queue.shift(); step; step = queue.shift()) {
     const { action, confirmed } = step;
     const [question] = waiting;
-    const agrees = action.do === "yes" && question && agreesTo(heard, question);
+    const agrees = action.do === "yes" && question && agreesTo(answerIn({ level, state: input.state }, heard), question);
     if (question && !agrees && (action.do === "yes" || isLost(action) || isSame(action, question))) {
       const later = queue.map((next) => next.action).filter((next) => !isAnswer(next) && !isLost(next) && !waiting.some((one) => isSame(one, next)));
       const narrows = question.do === "delete_logs" && question.keep_last_hours === 0 && wantsSomeKept(heard);

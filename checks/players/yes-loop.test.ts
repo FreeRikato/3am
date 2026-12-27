@@ -127,6 +127,32 @@ describe("engine", () => {
     }
   });
 
+  test.each([
+    "yes! delete பண்ணிட்டு backup server-க்கு push பண்ணு, சீக்கிரம் பண்ணு!", "ஆமா delete பண்ணு, அப்புறம் அந்த 25 orders-அ உடனே backup server-ல push பண்ணிடு!",
+    "ஆமா ஆமா, truncate பண்ணு, அப்புறம் backup server-ல push பண்ணிட்டு உடனே சொல்லு!", "Yes, delete them, then copy the orders to the backup server",
+    "Yes, delete them and back up the orders", "हाँ delete कर दो, फिर orders का backup server पर copy करो",
+  ])("once he has said a copy can't help, %j is a yes to the delete", async (heard) => {
+    for (const reading of [[YES], [deleteEverything], [YES, deleteEverything], [{ do: "unclear" }]] as const) {
+      const { say, state } = await callWaitingFor(deleteEverything, "english");
+      await say("Yes, copy them to the other server", YES);
+      expect((await state()).disk).toEqual(level1.disk);
+      await say(heard, ...reading);
+      expect((await state()).disk.logsGb).toBe(0);
+    }
+  });
+
+  test.each([
+    "Yes, take a backup and delete", "Yes, delete them. Take a backup first.", "Yes, back them up before you delete", "Yes, back them up", "Delete them after the backup",
+    "ஆமா, முதல்ல backup எடு, அப்புறம் delete பண்ணு", "हाँ, delete करो पर पहले backup लो", "Yes, delete nothing, copy them", "I deleted them and took a backup",
+  ])("even then, %j deletes nothing", async (heard) => {
+    for (const reading of readings(deleteEverything)) {
+      const { say, state } = await callWaitingFor(deleteEverything, "english");
+      await say("Yes, copy them to the other server", YES);
+      await say(heard, ...reading);
+      expect((await state()).disk).toEqual(level1.disk);
+    }
+  });
+
   test("a plain yes is a yes even when the brain misses it", async () => {
     for (const language of languageSchema.options) {
       for (const plain of PLAIN_YES) {

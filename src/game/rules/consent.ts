@@ -118,6 +118,17 @@ function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action):
   return !KEEPING.test(spoken) && (startsClearly || !ONLY_OLD.test(spoken) || EVERYTHING.test(spoken));
 }
 
+const COMES_FIRST = /\b(first|before|after)\b|पहले|முதல்ல|முன்னாடி/;
+
+export function deleteBeforeCopy(heard: string): string {
+  const said = plainOrder(heard).replace(/(பண்ணிட்டு|कर ?के) /g, "$1, ");
+  const parts = said.split(/[.,!;:।\n]+| (?:and|then|और|फिर|அப்புறம்) /).filter((part) => part.trim() !== "");
+  const deletes = parts.findIndex((part) => part.split(/\s+/).some((word) => DELETE.has(word)));
+  const copies = parts.findIndex((part) => COPIES.test(part));
+  if (deletes === -1 || copies <= deletes || COMES_FIRST.test(said)) return heard;
+  return parts.slice(0, deletes + 1).join(", ").replace(/பண்ணிட்டு/g, "பண்ணு");
+}
+
 export function whyNot(heard: string): "cant_copy" | "cant_compress" | "cant_rotate" | null {
   const said = plainOrder(heard);
   if (COPIES.test(said)) return "cant_copy";
