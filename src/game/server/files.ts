@@ -1,12 +1,14 @@
 import type { GameState, LevelFacts, Page } from "@/game/shapes";
-import { diskPercent, isFull, percentOf, wholeGb } from "@/game/rules/disk";
+import { diskPercent, isFull, percentOf, usedGb, wholeGb } from "@/game/rules/disk";
 
 type Now = { readonly level: LevelFacts; readonly state: GameState };
 export type ServerFile = { readonly path: string; readonly content: string; readonly sizeGb: number };
 
 const DAY_MINUTES = 24 * 60;
 
-function clockAt({ level, state }: Now, secondsAgo = 0): string {
+type WhenAndState = { readonly level: Pick<LevelFacts, "startsAt">; readonly state: GameState };
+
+function clockAt({ level, state }: WhenAndState, secondsAgo = 0): string {
   const [hours = 0, minutes = 0] = level.startsAt.split(":").map(Number);
   const total = hours * 60 + minutes + Math.floor((state.clock.elapsedSeconds - secondsAgo) / 60);
   const day = ((total % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
@@ -73,7 +75,14 @@ export function releasesPage({ level, state }: Now) {
   } satisfies Page;
 }
 
-export function graphsPage(now: Now) {
+const DROPS = [0, 0.4, 0.73, 1];
+
+export function diskWhileClearing(before: Pick<GameState, "disk">, after: Pick<GameState, "disk">): readonly number[] {
+  const [from, to] = [usedGb(before), usedGb(after)];
+  return [...new Set(DROPS.map((share) => percentOf(from + (to - from) * share, after.disk.sizeGb)))];
+}
+
+export function graphsPage(now: WhenAndState) {
   const { state } = now;
   const { sizeGb } = state.disk;
   const past = state.diskReadings.slice(-24).map((reading) => ({

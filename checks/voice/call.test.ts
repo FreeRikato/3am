@@ -54,7 +54,7 @@ describe("engine", () => {
     const events = await ask(start);
     expect(events.find((event) => event.type === "line")).toMatchObject({ who: "karthik", text: level1.team.karthik.opening_first });
     const waiting = events.flatMap((event) => (event.type === "waiting_lines" ? event.lines : []));
-    expect(waiting.filter(({ who }) => who === "selvam").map(({ text }) => text)).toEqual(waitingLines.tamil.map(({ text }) => text));
+    expect(waiting.filter(({ who, when }) => who === "selvam" && when === "first").map(({ text }) => text)).toEqual(waitingLines.tamil.map(({ text }) => text));
     for (const who of ["karthik", "divya"]) expect(waiting.filter((line) => line.who === who).length).toBeGreaterThanOrEqual(2);
   });
 

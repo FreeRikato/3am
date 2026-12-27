@@ -38,6 +38,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
     command: z.string(),
     output: z.string(),
     page: pageSchema.nullable(),
+    disk: z.array(z.int().min(0).max(100)).optional(),
   }),
   z.strictObject({
     ...ids,
@@ -55,7 +56,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
   z.strictObject({
     ...ids,
     type: z.literal("waiting_lines"),
-    lines: z.array(z.strictObject({ who: teammateSchema, spokenIn: languageSchema, text: z.string().min(1), subtitle: z.string().min(1), sound: soundSchema.nullable() })),
+    lines: z.array(z.strictObject({ who: teammateSchema, when: z.enum(["first", "restarting", "long_wait"]), spokenIn: languageSchema, text: z.string().min(1), subtitle: z.string().min(1), sound: soundSchema.nullable() })),
   }),
 ]);
 export type GameEvent = z.infer<typeof gameEventSchema>;

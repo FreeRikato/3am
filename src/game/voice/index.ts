@@ -52,8 +52,24 @@ const TEAM_WAITING_LINES: readonly (SpokenLine & { readonly who: Teammate })[] =
   { who: "divya", text: "अच्छा, रुको।", subtitle: "Okay, wait." },
 ];
 
+const RESTARTING: Record<Language, SpokenLine> = {
+  tamil: { text: "Restart பண்றேன்...", subtitle: "Restarting it..." },
+  hindi: { text: "Restart कर रहा हूँ...", subtitle: "Restarting it..." },
+  english: { text: "Restarting it...", subtitle: "Restarting it..." },
+};
+
+const LONG_WAIT_LINES: readonly (SpokenLine & { readonly who: Teammate })[] = [
+  { who: "karthik", text: "I'm still here.", subtitle: "I'm still here." },
+  { who: "divya", text: "मेरी side अभी भी कुछ नहीं।", subtitle: "Still nothing on my side." },
+];
+
 export const waitingLinesIn = (language: Language) =>
-  [...waitingLines[language].map((line) => ({ ...line, who: "selvam" as const })), ...TEAM_WAITING_LINES].map((line) => ({
+  [
+    ...waitingLines[language].map((line) => ({ ...line, who: "selvam" as const, when: "first" as const })),
+    ...TEAM_WAITING_LINES.map((line) => ({ ...line, when: "first" as const })),
+    { ...RESTARTING[language], who: "selvam" as const, when: "restarting" as const },
+    ...LONG_WAIT_LINES.map((line) => ({ ...line, when: "long_wait" as const })),
+  ].map((line) => ({
     ...line,
     spokenIn: languageOf({ who: line.who, language }),
   }));

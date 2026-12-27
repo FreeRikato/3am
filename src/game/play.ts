@@ -1,7 +1,8 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
+import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, passMinutes, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
+import { diskWhileClearing } from "@/game/server/files";
 import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 import type { Store } from "@/game/store";
 
@@ -108,12 +109,16 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const before = await store.load({ callId });
       if (!before || turn <= before.turn || before.outcome !== null) return [];
       const form = await understand({ level, state: before, heard, signal });
-      const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: form.steps.every((step) => step.do === "tell_client") ? 0 : level.minutesPerTurn });
+      const minutes = form.steps.every((step) => step.do === "tell_client") ? 0 : level.minutesPerTurn;
+      const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes });
       if (!result.told) return [];
       const lines = await linesFor(result.state, result.told, order);
       signal?.throwIfAborted();
       const state: GameState = { ...result.state, talk: [...result.state.talk, ...lines] };
-      const shown = result.events.filter((event) => event.type !== "ended");
+      const disk = diskWhileClearing(passMinutes({ level, state: before, minutes }), state);
+      const shown = result.events
+        .filter((event) => event.type !== "ended")
+        .map((event) => (event.type === "screen" && event.command.endsWith(" -delete") ? { ...event, disk: [...disk] } : event));
       const ended = result.events.filter((event) => event.type === "ended");
       return saveAndEnd(state, [...shown, ...lines.map((line) => lineEvent(state, line)), stateEvent(state)], ended);
     },
