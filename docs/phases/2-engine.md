@@ -14,7 +14,7 @@ flowchart LR
 
 ## How
 
-1. Put the [level 1 facts](../level-1.md#facts) in one file.
+1. Start from the [level 1 facts](../level-1.md#facts) already in `src/levels/level-1.ts`.
 2. Build the rules: the growing disk, the two ways to win, and the yes before risky steps.
 3. Set up just-bash with our own `df`, `sudo`, `ssh`, restart and delete by age.
 4. Put the brain behind one function that always returns the form.

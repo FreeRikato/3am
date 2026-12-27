@@ -7,6 +7,7 @@ One language, TypeScript, and only free tools apart from Sarvam credits. Check e
 | Part | Choice | Cost |
 |---|---|---|
 | Website and game server | [Next.js](https://github.com/vercel/next.js), React, TypeScript | Free |
+| Installing and running scripts | [Bun](https://github.com/oven-sh/bun) 1.5. Node runs the server | Free |
 | Hosting | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free for non-commercial use |
 | Hearing | Sarvam Saaras v4 | ₹0.49 a minute |
 | Speaking | Sarvam Bulbul v4 Flash, or v3 for some languages | ₹2 or ₹3 per 1,000 characters |

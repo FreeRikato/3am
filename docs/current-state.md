@@ -4,8 +4,18 @@ What exists, and what has to change before it becomes the game in [the phases](p
 
 ## Works on a local machine
 
+The demo, in `demo/`. Start it with `bun run demo`.
+
 - The phone rings, you pick up, hold to talk or type, and hang up.
 - Selvam hears you, does one of five jobs, and answers in Tamil and English in about 1.5 to 2 seconds.
+
+## Scaffold only
+
+- The new app is one dark page that says "2:46 AM".
+- `src/game/shapes/` holds the level facts, game state, brain's form and events. `src/levels/` holds level 1.
+- The brain, pretend server and voice have an interface and a fake. The rules have only their functions. Calling a real one throws "Not built yet".
+- The save slot works, in memory only. Rewind loads an earlier save and plays on as a new call.
+- `bun run verify` is the starting line: 25 checks pass, 17 wait for [phase 2](phases/2-engine.md), and 40 orders wait for the brain. The Tamil and Hindi orders still need a native speaker's check.
 
 ## Preview only
 
@@ -24,7 +34,7 @@ What exists, and what has to change before it becomes the game in [the phases](p
 
 ## Known problems
 
-Each one becomes a [check](verification.md) before it is fixed.
+Each one becomes a [check](verification.md) before it is fixed. Numbers 1 to 3 have one now, and 7 has one for the save slot. The rest need the phase that builds them.
 
 1. Debug logging, the real cause, can't be turned off.
 2. "Delete everything" deletes at once, with no question first.

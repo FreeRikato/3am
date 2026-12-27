@@ -1,6 +1,6 @@
 # Verification
 
-The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `npm run verify`, prints a scorecard.
+The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` is kept apart for the checks that spend credits.
 
 ```mermaid
 flowchart LR
@@ -42,7 +42,7 @@ The targets are first guesses. Raise one once it is met, and never lower one to 
 
 ## The layers
 
-Quick and free first, so most mistakes are caught before any credits are spent.
+Quick and free first, so most mistakes are caught before any credits are spent. Vitest runs through `bun run test`. Plain `bun test` starts a different runner.
 
 ### 1. Rules
 Plain code tests of wins, losses, stars, the growing disk, Rewind and repeated turns. Free, and run on every change. **Tool:** Vitest.

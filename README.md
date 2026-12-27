@@ -16,8 +16,24 @@ Indian developers. Most of us first handle an outage during a real one. This is 
 - **[Sarvam 105B](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b)** plays the team and works out what you meant.
 - **[Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul)** gives each teammate a voice.
 
+## Run it
+
+You need [Bun](https://bun.com) 1.5 and Node 24.15 or later.
+
+```bash
+bun install
+bunx playwright install chromium
+bun run dev
+```
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Opens the new app, which is one dark page for now |
+| `bun run demo` | Runs the call with Selvam on port 3047. It needs `SARVAM_HACKATHON_API_KEY` in the environment and spends credits |
+| `bun run verify` | Runs every free check and prints a scorecard. It stays red until the engine is built |
+
 ## Status
 
-Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track. You can call Selvam and fix the first problem on a local machine. The full game is still being built.
+Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track. You can call Selvam and fix the first problem on a local machine, with `bun run demo`. The full game is still being built.
 
 The plan, phase by phase, is in [docs](docs/README.md).
