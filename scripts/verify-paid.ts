@@ -22,7 +22,7 @@ function stateFor(order: Order): GameState {
   return { ...start, pendingYes: order.pendingYes, talk };
 }
 
-const { send, latencies } = countedFetch(60);
+const { send, latencies } = countedFetch(1100);
 const problems: string[] = [];
 const brain = createSarvamBrain({
   key: sarvamKey(),

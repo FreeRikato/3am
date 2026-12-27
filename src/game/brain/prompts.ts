@@ -25,11 +25,19 @@ Actions:
 - unclear: too vague to act on
 
 Rules:
+- Agreeing is one step: yes. Do not repeat the action Selvam asked about.
 - "Don't delete" is no. It is never delete_logs or yes.
 - "What if we delete it?" is answer_question. It is never delete_logs.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
 - Never add a step the player did not ask for.
-"say" is a few words that repeat the order.`;
+"say" is a few words that repeat the order.
+
+Write the JSON on one line, with no line breaks. Examples:
+"Kill debug logging and clean up the logs" -> {"steps":[{"do":"turn_off_debug"},{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Debug off, clean logs"}
+"Clear the logs" -> {"steps":[{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Clear logs"}
+"காபி குடிச்சியா?" -> {"steps":[{"do":"off_topic"}],"say":"Coffee"}
+"पुरानी release पर जाओ" -> {"steps":[{"do":"undo_release"}],"say":"Undo release"}
+"हाँ" while Selvam waits for a yes -> {"steps":[{"do":"yes"}],"say":"Yes"}`;
 
 const lastLines = ({ talk }: GameState, count: number): string =>
   talk.slice(-count).map((line) => `${line.who}: ${line.text}`).join("\n");
@@ -41,7 +49,9 @@ function waitingQuestion({ pendingYes: [waiting] }: GameState): string {
 }
 
 export const understandRequest = (state: GameState, heard: string): string =>
-  `Recent talk:\n${lastLines(state, 4)}\n\nSelvam is waiting for a yes to: ${waitingQuestion(state)}\n\nThe player now says: ${JSON.stringify(heard)}`;
+  `Recent talk:\n${lastLines(state, 4)}\n\nSelvam is waiting for a yes to: ${waitingQuestion(state)}${
+    state.pendingYes.length > 0 ? " Agreeing is only {\"do\":\"yes\"}." : ""
+  }\n\nThe player now says: ${JSON.stringify(heard)}`;
 
 const languageRules: Record<Language, string> = {
   tamil: "everyday spoken Tamil in Tamil script, never written Tamil. Keep tech words (disk, logs, server, orders, percent, GB, delete, restart, debug) in English letters",

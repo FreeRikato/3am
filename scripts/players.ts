@@ -22,7 +22,7 @@ const players = {
 } as const;
 type Player = keyof typeof players;
 
-const { send } = countedFetch(60);
+const { send } = countedFetch(500);
 const key = sarvamKey();
 const baseUrl = process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai";
 const answerSchema = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1) });

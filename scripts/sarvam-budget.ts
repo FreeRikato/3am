@@ -5,7 +5,7 @@ export const SARVAM_CALL_CAP = 1500;
 export const SARVAM_FOLDER = ".sarvam";
 const COUNTER = `${SARVAM_FOLDER}/calls.json`;
 const TIMEOUT_MS = 8000;
-const MAX_WAITS = 4;
+const MAX_WAITS = 2;
 const counterSchema = z.object({ used: z.int().nonnegative() });
 
 export const callsUsed = (): number =>
@@ -39,7 +39,7 @@ export function countedFetch(gapMs: number) {
         latencies.push(performance.now() - from);
         return response;
       }
-      const seconds = Number(response.headers.get("retry-after")) || 5;
+      const seconds = Number(response.headers.get("retry-after")) || 20;
       nextStart = Math.max(nextStart, Date.now() + seconds * 1000);
     }
   };
