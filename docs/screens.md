@@ -33,6 +33,8 @@ Selvam sits in his dark room beside his laptop, and you watch his screen. Karthi
 A Mac-style desktop with a browser, a terminal and the team chat. He opens whichever one your request needs.
 
 - The player only watches. Nothing inside the screen can be clicked.
+- The pointer, the typing and the windows move at the speed in [pace.md](pace.md).
+- An open graph keeps itself up to date.
 - Browser pages: the shop, server graphs and release history.
 - No Apple logo, icons or wallpaper, and no real browser logos.
 - Everything on it also exists as text for screen readers.

@@ -28,12 +28,17 @@
 .mac-window-front { box-shadow: 0 0 0 .5px rgb(0 0 0 / .5), 0 26px 70px rgb(0 0 0 / .5); }
 .mac-window-back { box-shadow: 0 0 0 .5px rgb(0 0 0 / .4), 0 12px 32px rgb(0 0 0 / .3); }
 .mac-caret { display: inline-block; width: .6em; height: 1.15em; background: #d6d8de; vertical-align: text-bottom; }
+.mac-caret-blinks { animation: mac-blink 1.06s steps(1) infinite; }
+.mac-pointer-x { transition: transform 0s cubic-bezier(.3, .1, .2, 1); will-change: transform; }
+.mac-pointer-y { transition: transform 0s cubic-bezier(.45, .05, .25, 1); filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .4)); }
 .calling { animation: calling 1.6s ease-in-out infinite; }
 
 @keyframes mac-open { from { opacity: 0; transform: scale(.88); } }
+@keyframes mac-blink { 50% { opacity: 0; } }
 @keyframes calling { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .mac-pointer-x { display: none; }
 }
 
 .desk { container-type: size; padding-inline: 0; }

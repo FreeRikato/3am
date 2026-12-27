@@ -1,13 +1,15 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import type { Spot } from "@/components/call/hands";
 import type { CallView } from "@/components/call/session";
 import { BinIcon, BrowserIcon, ChatIcon, EditorIcon, FilesIcon, NotesIcon, SettingsIcon, TerminalIcon } from "./icons";
 import { BrowserContent, BrowserToolbar, ChatContent } from "./pages";
+import { Pointer } from "./pointer";
 import { MacTerminal } from "./terminal";
 import { MacWindow } from "./window";
 
-type MacProps = Pick<CallView, "screens" | "page" | "messages" | "front"> & { readonly time: string };
+type MacProps = Pick<CallView, "screens" | "page" | "messages" | "front" | "hands"> & { readonly time: string };
 
 const PHONE_SCREEN = "(width < 48rem)";
 const SMALL_FRAME_WIDTH = 760;
@@ -68,12 +70,33 @@ const layouts = {
 } as const;
 type LayoutName = keyof typeof layouts;
 
+const ICON = 48;
+const DOCK_STEP = ICON + 12;
+const DOCK_WIDTH = 509;
+const DOCK_FROM_BOTTOM = 40;
+
+function placesIn({ width, height, browser }: (typeof layouts)[LayoutName], isPhone: boolean): Record<Spot, readonly [number, number]> {
+  const iconOf = (app: (typeof APPS)[number]["id"]) => {
+    const index = APPS.findIndex(({ id }) => id === app);
+    const x = isPhone ? width / 2 : (width - DOCK_WIDTH) / 2 + 12 + ICON / 2 + index * DOCK_STEP;
+    return [x, height - (isPhone ? 24 : DOCK_FROM_BOTTOM)] as const;
+  };
+  return {
+    rest: [width * 0.68, height * 0.6],
+    dock: [width * 0.52, height * 0.84],
+    address: [browser.left + browser.width * 0.52, browser.top + 28],
+    terminal: iconOf("terminal"),
+    browser: iconOf("browser"),
+    chat: iconOf("chat"),
+  };
+}
+
 function pickLayout(frameWidth: number): LayoutName {
   if (window.matchMedia(PHONE_SCREEN).matches) return "phone";
   return frameWidth < SMALL_FRAME_WIDTH ? "small" : "large";
 }
 
-export function Mac({ screens, page, messages, front, time }: MacProps) {
+export function Mac({ screens, page, messages, front, hands, time }: MacProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [{ frameWidth, name }, setFrame] = useState<{ frameWidth: number; name: LayoutName }>({ frameWidth: layouts.large.width, name: "large" });
   useLayoutEffect(() => {
@@ -86,11 +109,13 @@ export function Mac({ screens, page, messages, front, time }: MacProps) {
   const isPhone = name === "phone";
   const place = layouts[name];
   const { width, height } = place;
+  const places = placesIn(place, isPhone);
   const open = new Set<string>([
     "files",
     ...(screens.length > 0 ? ["terminal"] : []),
     ...(page ? ["browser"] : []),
     ...(messages.length > 0 ? ["chat"] : []),
+    front,
   ]);
   const isShown = (app: "terminal" | "browser" | "chat") => open.has(app) && (!isPhone || front === app);
   return (
@@ -105,19 +130,19 @@ export function Mac({ screens, page, messages, front, time }: MacProps) {
           </div>
           <span className="tabular-nums">{time}</span>
         </div>
-        {page && page.page !== "chat" && isShown("browser") ? (
-          <MacWindow title="Browser" isFront={front === "browser"} place={place.browser} toolbar={<BrowserToolbar page={page.page} />}>
-            <BrowserContent page={page} />
+        {page?.page !== "chat" && isShown("browser") ? (
+          <MacWindow title="Browser" isFront={front === "browser"} place={place.browser} toolbar={<BrowserToolbar page={page?.page} typing={hands.typing} />}>
+            {page ? <BrowserContent page={page} /> : <div className="h-full bg-white" />}
           </MacWindow>
         ) : null}
         {isShown("terminal") ? (
           <MacWindow title="selvam: shop-1" isFront={front === "terminal"} isDark place={place.terminal}>
-            <MacTerminal screens={screens} size={place.letters} />
+            <MacTerminal screens={screens} typing={hands.typing} size={place.letters} />
           </MacWindow>
         ) : null}
         {isShown("chat") ? (
           <MacWindow title="Team chat" isFront={front === "chat"} place={place.chat}>
-            <ChatContent messages={messages} />
+            <ChatContent messages={messages} typing={hands.typing} />
           </MacWindow>
         ) : null}
         {isPhone ? null : (
@@ -134,6 +159,7 @@ export function Mac({ screens, page, messages, front, time }: MacProps) {
             </div>
           </div>
         )}
+        <Pointer pointer={hands.pointer} places={places} />
       </div>
     </div>
   );

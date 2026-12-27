@@ -10,7 +10,9 @@ export default defineConfig({
   outputDir: ".verify/browser",
   forbidOnly: true,
   fullyParallel: true,
-  workers: 6,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  workers: 8,
   use: {
     baseURL: "http://localhost:3060",
     launchOptions: {

@@ -38,7 +38,8 @@ One failure stops the work, whatever the scores say.
 | Orders understood, per language | 95% |
 | Replies that add a fact the game doesn't have | 0 |
 | Release of the button to first sound | under 1 second |
-| Release of the button to the real answer | under 3 seconds |
+| Release of the button to the real answer | the time for its kind of job in [pace.md](pace.md) |
+| Longest time with nothing heard or moving | 1 second |
 | Sensible fake players who win | 80% |
 | Reckless fake players who get three stars | 0 |
 | Fake players stuck for 3 turns or more | under 10% |
@@ -74,7 +75,7 @@ Proves a level is fair before anyone plays it:
 6. The opening does not give away the cause.
 
 ### 6. In the browser
-A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes, saves them in `.verify/screens`, and fails on any page error. The pretend voice and brain cost nothing. **Tool:** Playwright.
+A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes, saves them in `.verify/screens`, and fails on any page error. It also times every kind of job at real speed, looks for silent and still gaps, and cuts in at each step of a turn. The pretend voice and brain cost nothing. **Tool:** Playwright.
 
 ### 7. Public link
 Works in a private window with no key, stops at the cap, survives a restart in the middle of a call, and keeps keys out of logs.

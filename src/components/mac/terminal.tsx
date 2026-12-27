@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Screen } from "@/components/call/session";
+import { useEffect, useRef } from "react";
+import type { Hands, Screen } from "@/components/call/hands";
 
 const PROMPT = "selvam@shop-1:~$ ";
-const LONGEST_TYPING_MS = 750;
 const HOT = /(\b\d{1,3}%|\b\d{2,3}G\b|No space left on device|LOG_LEVEL=\w+|201 created)/;
 
 function Output({ text }: { readonly text: string }) {
@@ -19,33 +18,24 @@ function Output({ text }: { readonly text: string }) {
   );
 }
 
-function Command({ screen, isNewest }: { readonly screen: Screen; readonly isNewest: boolean }) {
-  const { command, output } = screen;
-  const [typed, setTyped] = useState(isNewest ? 0 : command.length);
-  const isDone = !isNewest || typed >= command.length;
-  useEffect(() => {
-    if (isDone) return;
-    const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pace = quick ? 0 : Math.min(30, LONGEST_TYPING_MS / command.length);
-    const step = quick ? command.length : Math.max(1, Math.ceil(16 / pace));
-    const timer = setTimeout(() => setTyped((count) => count + step), quick ? 0 : 16);
-    return () => clearTimeout(timer);
-  }, [typed, isDone, command]);
+const prompt = <span className="text-[#8fa3e8]">{PROMPT}</span>;
+
+function Command({ screen: { command, output, isRunning } }: { readonly screen: Screen }) {
   return (
     <div>
-      <span className="text-[#8fa3e8]">{PROMPT}</span>
-      {isDone ? command : command.slice(0, typed)}
-      {isDone ? null : <span className="mac-caret" />}
-      {isDone && output !== "" ? (
+      {prompt}
+      {command}
+      {output !== "" ? (
         <div>
           <Output text={output} />
         </div>
       ) : null}
+      {isRunning ? <div><span className="mac-caret mac-caret-blinks" /></div> : null}
     </div>
   );
 }
 
-export function MacTerminal({ screens, size }: { readonly screens: readonly Screen[]; readonly size: number }) {
+export function MacTerminal({ screens, typing, size }: { readonly screens: readonly Screen[]; readonly typing: Hands["typing"]; readonly size: number }) {
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLPreElement>(null);
   useEffect(() => {
@@ -57,16 +47,20 @@ export function MacTerminal({ screens, size }: { readonly screens: readonly Scre
     observer.observe(inner);
     return () => observer.disconnect();
   }, []);
+  const typed = typing?.into === "terminal" ? typing.text : "";
   return (
     <div ref={box} className="h-full overflow-hidden bg-[#1e1f25] px-4 py-3 text-[#e4e5ea]" style={{ fontSize: size, lineHeight: 1.45 }}>
       <pre ref={content} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
         {screens.map((screen, index) => (
-          <Command key={index} screen={screen} isNewest={index === screens.length - 1} />
+          <Command key={index} screen={screen} />
         ))}
-        <div>
-          <span className="text-[#8fa3e8]">{PROMPT}</span>
-          <span className="mac-caret" />
-        </div>
+        {screens.at(-1)?.isRunning ? null : (
+          <div>
+            {prompt}
+            {typed}
+            <span className={typed === "" ? "mac-caret mac-caret-blinks" : "mac-caret"} />
+          </div>
+        )}
       </pre>
     </div>
   );

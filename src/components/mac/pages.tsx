@@ -1,10 +1,13 @@
+import { ADDRESSES, type Hands } from "@/components/call/hands";
 import type { Page } from "@/game/shapes";
 
 type BrowserPage = Exclude<Page, { page: "chat" }>;
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const ADDRESSES = { shop: "kadai.example/pay", graphs: "status.kadai.example/disk", releases: "releases.kadai.example" } as const;
 
-export function BrowserToolbar({ page }: { readonly page: BrowserPage["page"] }) {
+type Typing = { readonly typing: Hands["typing"] };
+
+export function BrowserToolbar({ page, typing }: Typing & { readonly page: BrowserPage["page"] | undefined }) {
+  const typed = typing?.into === "browser" ? typing.text : null;
   return (
     <div className="flex items-center gap-4 text-[#5b5b60]">
       <svg width="34" height="14" viewBox="0 0 34 14" {...line}>
@@ -12,7 +15,8 @@ export function BrowserToolbar({ page }: { readonly page: BrowserPage["page"] })
         <path d="m27 1 6 6-6 6" opacity=".35" />
       </svg>
       <div className="mx-auto flex h-[30px] w-[340px] min-w-0 items-center justify-center rounded-full bg-white text-[13px] text-[#2b2b2e] shadow-[inset_0_0_0_.5px_rgba(0,0,0,.14)]">
-        {ADDRESSES[page]}
+        {typed ?? (page ? ADDRESSES[page] : "")}
+        {typed === null ? null : <span className="ml-px h-[15px] w-px bg-[#2b2b2e]" />}
       </div>
       <svg width="15" height="15" viewBox="0 0 15 15" {...line}>
         <path d="M7.5 1v13M1 7.5h13" />
@@ -121,12 +125,17 @@ export function BrowserContent({ page }: { readonly page: BrowserPage }) {
   }
 }
 
-export function ChatContent({ messages }: { readonly messages: readonly string[] }) {
+export function ChatContent({ messages, typing }: Typing & { readonly messages: readonly string[] }) {
+  const typed = typing?.into === "chat" ? typing.text : "";
   return (
     <div className="flex h-full flex-col justify-end gap-2 bg-[#f7f7fa] px-6 py-5 text-[15.5px] text-[#1d1d1f]">
       {messages.map((message, index) => (
         <p key={index} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#5a49d2] px-4 py-2 text-white">{message}</p>
       ))}
+      <div className="mt-2 min-h-[38px] rounded-xl bg-white px-3.5 py-2 leading-snug shadow-[inset_0_0_0_.5px_rgba(0,0,0,.18)]">
+        {typed}
+        <span className="ml-px inline-block h-[17px] w-px bg-[#1d1d1f] align-text-bottom" />
+      </div>
     </div>
   );
 }

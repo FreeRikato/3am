@@ -8,6 +8,7 @@ Level 1 can be played by voice, start to finish, with Karthik, Selvam and Divya 
 
 - **The call:** the phone rings, you pick Tamil, Hindi or English and hints on or off, then pick up. Hold the button, Space or Enter to talk, or type.
 - **His desk:** Selvam sits beside his laptop. The terminal, the browser pages and the team chat play the game's events and hold no rules.
+- **His pace:** he takes a moment, moves the pointer, types, waits for the command and reads it before he answers. See [pace.md](pace.md).
 - **The team:** Karthik calls you, speaks English and talks to the client. Divya speaks Hindi mixed with English, hears from customers and sees the orders. Selvam speaks the language you picked. Code decides who answers, two people at most in a turn, and holding to talk cuts off everyone. See [who answers](characters.md#who-answers).
 - **Karthik's question:** once in a game he asks what to tell the client, and code compares your answer with the real state.
 - **The second call remembers** what you told the client, and whether you deleted every log.
@@ -44,8 +45,9 @@ The paid checks ran once, on one version of the code. The fixes listed under the
 | A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are, and with 13 a player might say to Karthik or Divya |
 | Questions on Sarvam 105B | 14 of 17, and 5 of 5 held out. It was 17 of 17 before the team joined |
 | Real voice calls | 3 played, one in each language. All won with three stars. The Hindi and English ones were short, to stay inside the money set aside |
-| Button release to first sound | 0.01 to 0.06 s, a recorded waiting line |
-| Button release to the real answer | 1.6 s in the middle case, 1.8 s at worst, over 8 turns. In 3 more turns only the second person was timed |
+| Button release to first sound | About 0.4 s, a small breath and then a recorded waiting line. Free check |
+| Button release to the real answer, by kind of job | See [pace.md](pace.md#measured). Free check, in a real browser at real speed |
+| Sarvam's own time, before he was given a human pace | 1.6 s in the middle case, 1.8 s at worst, over 8 turns. In 3 more turns only the second person was timed |
 
 The players in the real calls spoke with generated voices, not people.
 

@@ -42,6 +42,8 @@ sequenceDiagram
 | **Voice** | Hears and speaks, given a key, language and voice | Save a key |
 | **Store** | Loads and saves the state, lists a call's saves, counts usage | Accept an old or repeated turn |
 
+The answer is fetched straight away, but shown at a person's speed. See [pace.md](pace.md).
+
 The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `review`, `ended`, `error`, plus `voice` and `waiting_lines` for sound. It holds no rules.
 
 ## The brain's form
@@ -91,7 +93,8 @@ To rewind, the browser sends the old call and the turn. The server copies the sa
 
 - Risky actions wait for a yes. A "no" changes nothing.
 - Each turn has a number, so a repeated or late turn applies once or not at all.
-- Hanging up cancels the turn, and nothing it returns later is played.
+- Hanging up or holding to talk cancels the turn, and nothing it returns later is played. If the answer had already arrived, the screen jumps to its end. If not, the order is dropped.
+- A yes typed before his question was shown is not sent.
 - Game time passes only when code is given a number of minutes. Waiting for the AI is not counted.
 - Scores are worked out on our server. The browser never sends one.
 - A visitor's own key is passed through for that call, and never saved or logged.

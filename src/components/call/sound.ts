@@ -1,12 +1,34 @@
 import type { Sound } from "@/game/shapes";
+import { PACE } from "./pace";
+
+export type Tap = "key" | "space" | "enter" | "click";
 
 export type Speaker = {
   play(sound: Sound, onStart?: () => void): Promise<void>;
+  isPlaying(): boolean;
+  tap(kind: Tap, touch: number): void;
   ring(): () => void;
   stop(): void;
 };
 
+const TAPS: Record<Tap, { readonly hertz: number; readonly seconds: number; readonly volume: number }> = {
+  key: { hertz: 1900, seconds: 0.03, volume: 0.8 },
+  space: { hertz: 1100, seconds: 0.045, volume: 0.9 },
+  enter: { hertz: 800, seconds: 0.06, volume: 1.2 },
+  click: { hertz: 2700, seconds: 0.014, volume: 0.7 },
+};
+const NOISE_SECONDS = 0.1;
+
+function noiseFor(audio: AudioContext): AudioBuffer {
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * NOISE_SECONDS), audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let at = 0; at < samples.length; at += 1) samples[at] = Math.random() * 2 - 1;
+  return buffer;
+}
+
 export function createSpeaker(audio: AudioContext): Speaker {
+  const noise = noiseFor(audio);
+  const taps = new Set<AudioBufferSourceNode>();
   let playing: { readonly source: AudioBufferSourceNode; readonly finish: () => void } | null = null;
   let asked = 0;
 
@@ -15,6 +37,8 @@ export function createSpeaker(audio: AudioContext): Speaker {
     playing?.source.stop();
     playing?.finish();
     playing = null;
+    for (const tap of taps) tap.stop();
+    taps.clear();
   }
 
   function burst(at: number) {
@@ -35,6 +59,24 @@ export function createSpeaker(audio: AudioContext): Speaker {
 
   return {
     stop,
+    isPlaying: () => playing !== null,
+    tap(kind, touch) {
+      const { hertz, seconds, volume } = TAPS[kind];
+      const now = audio.currentTime;
+      const source = audio.createBufferSource();
+      source.buffer = noise;
+      const tone = audio.createBiquadFilter();
+      tone.type = "bandpass";
+      tone.frequency.value = hertz * (0.85 + touch * 0.3);
+      tone.Q.value = 0.9;
+      const level = audio.createGain();
+      level.gain.setValueAtTime(PACE.keyVolume * volume * (0.7 + touch * 0.6), now);
+      level.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      source.connect(tone).connect(level).connect(audio.destination);
+      source.onended = () => taps.delete(source);
+      taps.add(source);
+      source.start(now, touch * (NOISE_SECONDS - seconds), seconds);
+    },
     async play({ audio: base64, mimeType }, onStart) {
       stop();
       const mine = asked;

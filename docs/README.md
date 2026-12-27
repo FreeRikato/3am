@@ -14,6 +14,7 @@ One topic per file. Level 1 can be played by voice on a local machine, with Kart
 | [levels-2-and-3.md](levels-2-and-3.md) | The next two crashes |
 | [special-levels.md](special-levels.md) | Tonight's crash, Surprise me, bring your own outage |
 | [game-features.md](game-features.md) | Hints, stars, Rewind, skill card, waiting lines, voice notes |
+| [pace.md](pace.md) | How long Selvam takes, and where to change it |
 | [screens.md](screens.md) | The call, Selvam's Mac and the ending |
 
 ## How it is built

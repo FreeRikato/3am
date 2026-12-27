@@ -77,12 +77,12 @@ function Laptop({ children, frame }: { readonly children: ReactNode; readonly fr
 
 function ScreenInWords({ view }: { readonly view: CallView }) {
   const { page, screens, messages, front } = view;
-  const last = screens.at(-1);
+  const last = screens.findLast((screen) => !screen.isRunning);
   return (
     <section aria-label="Selvam's screen, in words" className="sr-only">
       {front === "desktop" ? <p>Nothing is open yet.</p> : null}
       {front === "terminal" && last ? <pre>{`He ran: ${last.command}\n${last.output}`}</pre> : null}
-      {front === "chat" ? <p>Team chat: {messages.at(-1)}</p> : null}
+      {front === "chat" && messages.length > 0 ? <p>Team chat: {messages.at(-1)}</p> : null}
       {front === "browser" && page?.page === "shop" ? <p>The shop page says: {page.message}</p> : null}
       {front === "browser" && page?.page === "graphs" ? <p>The disk graph is at {page.diskPercent} percent.</p> : null}
       {front === "browser" && page?.page === "releases" ? (
@@ -100,9 +100,9 @@ type TalkButton = { readonly talk: React.RefObject<HTMLButtonElement | null> };
 
 function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
   const [waiting, ...rest] = view.state?.pendingYes ?? [];
-  if (waiting?.do !== "delete_logs") return null;
+  if (waiting?.do !== "delete_logs" || view.status === "thinking") return null;
   const hours = waiting.keep_last_hours;
-  const isBusy = view.status === "thinking" || view.status === "listening";
+  const isBusy = view.status === "listening";
   const answer = (words: "Yes" | "No") => {
     if (isBusy) return;
     session.type(words);
@@ -234,7 +234,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
         <button
           ref={talk}
           type="button"
-          aria-disabled={isBusy || view.free}
+          aria-disabled={view.free}
           onPointerDown={(event) => {
             event.preventDefault();
             talk.current?.focus();
@@ -254,9 +254,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
           onSubmit={(event) => {
             event.preventDefault();
             const text = typed.trim();
-            if (!text || isBusy) return;
-            session.type(text);
-            setTyped("");
+            if (text && session.type(text)) setTyped("");
           }}
         >
           <input
@@ -284,7 +282,7 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
   const laptop = useRef<HTMLDivElement>(null);
   const talk = useRef<HTMLButtonElement>(null);
   const { state } = view;
-  const speaker = speakerIn(view);
+  const onThePhone = view.teammateWaiting ?? speakerIn(view);
   const time = clockFrom(startsAt, state?.clock.elapsedSeconds ?? 0);
   useTalkKeys(session);
   return (
@@ -293,14 +291,14 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
       <Room light={laptop} withSelvam />
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 whitespace-nowrap px-[clamp(16px,3vw,44px)] py-3 text-[20px] max-md:py-2 max-md:text-[18px]">
         <p className="tabular-nums">{time}</p>
-        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">{whoIsHere(speaker)}</p>
+        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">{whoIsHere(onThePhone)}</p>
         {state ? <Orders state={state} stoppedMinutesBefore={stoppedMinutesBefore} /> : null}
       </header>
       <div className="desk flex items-end justify-center gap-10 max-md:items-start">
         <Laptop frame={laptop}>
-          <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} time={time} />
+          <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} hands={view.hands} time={time} />
         </Laptop>
-        <TeamPhone time={time} speaker={speaker} />
+        <TeamPhone time={time} speaker={onThePhone} />
       </div>
       <ScreenInWords view={view} />
       <Captions view={view} session={session} talk={talk} />

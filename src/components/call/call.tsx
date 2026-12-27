@@ -9,7 +9,7 @@ import { createCallSession, firstView } from "./session";
 type CallProps = { readonly startsAt: string; readonly stoppedMinutesBefore: number };
 
 export function Call({ startsAt, stoppedMinutesBefore }: CallProps) {
-  const [session] = useState(createCallSession);
+  const [session] = useState(() => createCallSession(startsAt));
   const view = useSyncExternalStore(session.subscribe, session.getView, firstView);
   useEffect(() => () => session.leave(), [session]);
   switch (view.phase) {
