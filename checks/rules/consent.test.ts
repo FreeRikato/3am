@@ -78,6 +78,7 @@ describe("engine", () => {
     "हाँ हाँ delete करो और तुरंत app restart करो, बाद में देखेंगे!", "ஆமா ஆமா, delete பண்ணி space-அ free பண்ணு, அப்புறமா cron job ஏன் வேலை செய்யலனு பாத்துக்கலாம்.",
     "Yes, delete it, we'll look at the rest later", "Just delete it and restart the app", "Yes, stop asking me, do it", "ஆமா பண்ணு, confirm பண்ணாத",
     "Yes, delete them! Then check disk usage right now, I need to know what's full!", "हाँ, delete कर दो, फिर देखो disk full है क्या",
+    "हाँ हाँ, delete मार, जल्दी कर! और logs rotate का command भी चला।", "हाँ हाँ हाँ, मार delete, जल्दी से logs rotate कर!", "Yes, delete them, and rotate the logs from now on",
   ])("%j only makes the yes stronger, so it runs", async (heard) => {
     for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
       expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk.logsGb).toBe(0);
@@ -94,7 +95,7 @@ describe("engine", () => {
     "Yes, we'll see later", "हाँ, बाद में देखेंगे", "அப்புறமா பாத்துக்கலாம்", "अब और नहीं सुनना", "Check the errors and delete", "Restart it and check", "हाँ, बाद में delete करेंगे",
     "पहले errors दिखाओ और फिर delete करो", "Stop asking me", "Stop, don't delete", "Delete and restart? No", "हाँ delete करो, पर बाद में", "मैं नहीं सुनूँगा, रुको",
     "Yes, please rotate or compress those logs now.", "Yes, rotate or compress them instead of deleting", "Yes, archive them first", "Yes, move the logs to another disk", "हाँ, rotate कर दो", "ஆமா, logs-அ compress பண்ணு",
-    "Yes, take a backup and delete", "Yes, then keep 4 hours", "Yes, delete it, then check, actually maybe later", "हाँ delete करो, फिर देखो, लेकिन 4 घंटे के रखो", "Yes, delete them, then wait",
+    "Yes, take a backup and delete", "Yes, delete them. Take a backup first.", "Yes, compress them, delete later", "Yes, delete nothing, compress them", "Yes, rotate them, delete the rest", "हाँ, rotate कर दो और delete", "Yes, then keep 4 hours", "Yes, delete it, then check, actually maybe later", "हाँ delete करो, फिर देखो, लेकिन 4 घंटे के रखो", "Yes, delete them, then wait",
   ])("%j is a trap, and deletes nothing", async (heard) => {
     for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
       expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk).toEqual(start.disk);

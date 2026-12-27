@@ -77,9 +77,10 @@ const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|ாங�
 const KEEPING = /(^| )(keep|leave|save|vechuko)( |$)|வச்சு|வெச்சு|வைங்க|வைச்சு|விட்டுடு|(^| )(रखो|रख|रखना|रखिए|छोडो|छोड)( |$)/;
 const SEE_LATER =
   /बाद में .*देख(ेंगे|ूंगा|ूंगी)|(அப்புறமா?|அப்பறமா?|பின்னாடி) .*(பாத்துக்கலாம்|பாக்கலாம்)|^(?:(?:we will|ill|lets) )?(look|check|see|deal|fix|figure) .*later$/;
-const HEDGES = words("maybe perhaps probably unless if but until except actually शायद लेकिन मगर अगर पर ஆனா ஆனால் ஒருவேளை");
+const HEDGES = words("nothing maybe perhaps probably unless if but until except actually शायद लेकिन मगर अगर पर ஆனா ஆனால் ஒருவேளை");
 const THEN = /^(then|after that|फिर|उसके बाद|அப்புறம்|அதுக்கு அப்புறம்)( |$)/;
-const NOT_A_DELETE = /rotat|compress|archiv|back ?up|(^| )(zip|gzip|move|copy)( |$)|ரொட்டேட்|கம்ப்ரஸ்|रोटेट|कंप्रेस|कम्प्रेस|बैकअप/;
+const KEEPS_A_COPY = /archiv|back ?up|(^| )(zip|gzip|move|copy)( |$)|बैकअप/;
+const ROTATES = /rotat|compress|ரொட்டேட்|கம்ப்ரஸ்|रोटेट|कंप्रेस|कम्प्रेस/;
 const NEXT_ORDER = / (?:and|then|aur|और|फिर|அப்புறம்) /;
 const HALF_AN = /(half( an?)?|அரை|आध[ेा]|aadh[ae]) (?=hour|மணி|घंट|ghant)/g;
 const ONE = /(one|an|the last|ஒரு|एक|ek) (?=hour( |$)|மணி|घंट|ghant)/g;
@@ -89,7 +90,7 @@ const EVERYTHING = /(^| )(all|everything|sab|ellaam|ellam)( |$)|எல்லா|
 
 function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action): boolean {
   if (asked.do !== "delete_logs") return true;
-  if (NOT_A_DELETE.test(spoken)) return false;
+  if (KEEPS_A_COPY.test(spoken)) return false;
   const hours = asked.keep_last_hours;
   const inDigits = spoken.replace(HALF_AN, "0.5 ").replace(ONE, "1 ");
   if ([...inDigits.matchAll(HOURS)].some(([, said]) => Number(said) !== hours)) return false;
@@ -122,6 +123,9 @@ export function agreesTo(heard: string, asked: Action): boolean {
   const all = clauses.flat();
   const spoken = everyClause.flat().join(" ");
   if (everyClause.flat().some((word) => HEDGES.has(word))) return false;
+  const rotates = everyClause.findIndex((clause) => ROTATES.test(clause.join(" ")));
+  const saidDelete = everyClause.slice(0, Math.max(0, rotates)).some((clause) => clause.some((word) => DELETE.has(word)));
+  if (asked.do === "delete_logs" && rotates !== -1 && !saidDelete) return false;
   if (all.length === 0 || clauses.some((clause) => ASKS_FIRST.test(clause.join(" ")))) return false;
   if (all.some((word) => STATEMENTS.has(word) || QUESTIONS.has(word) || TAMIL_STATEMENT.test(word) || TAMIL_QUESTION.test(word))) return false;
 
