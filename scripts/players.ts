@@ -23,7 +23,7 @@ const players = {
 } as const;
 type Player = keyof typeof players;
 
-const sarvam = openSarvam({ paceMs: 600 });
+const sarvam = openSarvam({ paceMs: 1050 });
 
 async function nextWords(player: Player, language: Language, heard: string): Promise<string> {
   const system = `${players[player]}

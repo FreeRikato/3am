@@ -36,6 +36,11 @@ describe("engine", () => {
     expect((await answerTo({ do: "explain", topic: "server" })).line).toMatch(/computer/);
   });
 
+  test("a retry and an error are explained as themselves", async () => {
+    expect((await answerTo({ do: "explain", topic: "retry" })).line).toBe(level1.lines.explain_retry.english);
+    expect((await answerTo({ do: "explain", topic: "error" })).line).toBe(level1.lines.explain_error.english);
+  });
+
   test("a count is said out loud, and it is the number on the screen", async () => {
     const { line, output } = await answerTo(COUNT);
     expect(Number(output)).toBeGreaterThan(10);

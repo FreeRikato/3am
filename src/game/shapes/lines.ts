@@ -48,6 +48,8 @@ export const lineIdSchema = z.enum([
   "explain_restart",
   "explain_df",
   "explain_server",
+  "explain_retry",
+  "explain_error",
   "explain_other",
   "page_shop_down",
   "page_shop_up",

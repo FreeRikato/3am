@@ -17,7 +17,7 @@ Actions:
 - add_disk: get a bigger or another disk
 - open_page, page: open or show the shop page, the graphs or the release history
 - team_message, text: tell or post something to the team. "text" is the message itself, in the player's words
-- explain, topic: the player asks what a word means, such as "what is a release?"
+- explain, topic: the player asks what a word means, such as "what is a release?" Use "retry" for retries, "error" for what the error means, and "other" for any word that is not in the list
 - look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, the size of each file, how many errors there are, or CPU and memory. A command the player names is look_up with that command. Write one read-only Linux command, never one that changes a file. CPU or memory is top -b -n 1. File sizes are ls -lh. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't

@@ -231,6 +231,16 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Server-னா நம்ம shop ஓடுற computer. இப்போ நான் அதுல தான் இருக்கேன்.",
     hindi: "Server वो computer है जिस पर हमारी shop चलती है। अभी मैं उसी में हूँ।",
   },
+  explain_retry: {
+    english: "A retry is the customer's app sending a failed order again, by itself. Each try writes more logs.",
+    tamil: "Retry-னா fail ஆன order-ஐ customer-ஓட app தானா மறுபடி அனுப்புறது. ஒவ்வொரு தடவையும் logs இன்னும் ஏறும்.",
+    hindi: "Retry मतलब fail हुआ order customer का app खुद फिर से भेजता है। हर बार logs और बढ़ते हैं।",
+  },
+  explain_error: {
+    english: "It means the app tried to save an order and couldn't. There was no room left on the disk.",
+    tamil: "App order-ஐ save பண்ண try பண்ணுது, ஆனா முடியல. Disk-ல இடமே இல்லனு அர்த்தம்.",
+    hindi: "मतलब app ने order save करने की कोशिश की, पर नहीं हुआ। Disk में जगह ही नहीं बची थी।",
+  },
   explain_other: {
     english: "I'm not sure how to explain that one. Ask me about the disk, the logs or the release.",
     tamil: "அத எப்படி சொல்றதுன்னு தெரியல. Disk, logs, இல்ல release பத்தி கேளு.",

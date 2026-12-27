@@ -12,7 +12,7 @@ import { openSarvam, RESULTS_FOLDER, spendReport } from "./sarvam";
 
 const COUNT_ERRORS = { do: "look_up", command: "grep -c ERROR /var/log/shop/app.log" } as const;
 const heldOut = process.argv.includes("--held-out");
-const brain = createSarvamBrain({ sarvam: openSarvam({ paceMs: 600 }) });
+const brain = createSarvamBrain({ sarvam: openSarvam({ paceMs: 1050 }) });
 
 function stateFor({ language, when }: Question): GameState {
   const start = startCall({ level: level1, callId: "question", language, hints: true });

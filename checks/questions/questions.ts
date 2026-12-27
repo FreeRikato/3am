@@ -17,6 +17,10 @@ export const questions: readonly Question[] = [
   { text: "अब क्या करें?", language: "hindi", when: "start", runs: "answer_question", answers: /check|call|errors|disk|look|see/i, avoids: NOT_ASKED },
   { text: "Logs check பண்ணி சொல்லு, ஏன் orders வரல?", language: "tamil", when: "start", runs: "check_errors", answers: /space/i, avoids: JUST_POINTS },
   { text: "Server-னா என்ன?", language: "tamil", when: "start", runs: "explain", answers: /computer|machine/i, avoids: /release/i },
+  { text: "ये retry क्या होता है?", language: "hindi", when: "climbing", runs: "explain", answers: /again/i, avoids: /restart|release/i },
+  { text: "What do you mean by retry?", language: "english", when: "climbing", runs: "explain", answers: /again/i, avoids: /restart|release/i },
+  { text: "இந்த error-க்கு என்ன அர்த்தம்?", language: "tamil", when: "start", runs: "explain", answers: /room|space|save|fail/i, avoids: /computer|release/i },
+  { text: "What is Kubernetes?", language: "english", when: "start", runs: "explain", answers: /not sure|don't know|explain/i, avoids: /restart|release is|server is/i },
 ];
 
 export const heldOutQuestions: readonly Question[] = [

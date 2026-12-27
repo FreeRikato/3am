@@ -15,7 +15,7 @@ const teamMessage = z.strictObject({
   text: z.string().min(1).max(300),
 });
 
-export const topicSchema = z.enum(["disk", "logs", "debug_logging", "release", "restart", "df", "server", "other"]);
+export const topicSchema = z.enum(["disk", "logs", "debug_logging", "release", "restart", "df", "server", "retry", "error", "other"]);
 export type Topic = z.infer<typeof topicSchema>;
 
 const explain = z.strictObject({ do: z.literal("explain"), topic: topicSchema });
