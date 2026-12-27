@@ -10,7 +10,7 @@ const PAUSE_BEFORE_END_MS = 900;
 const SHORTEST_SECONDS = 0.35;
 const LONGEST_MS = 28_000;
 
-export type Caption = { readonly text: string; readonly subtitle: string; readonly isWaiting: boolean };
+export type Caption = Pick<Extract<GameEvent, { type: "line" }>, "who" | "spokenIn" | "text" | "subtitle"> & { readonly isWaiting: boolean };
 export type Screen = { readonly command: string; readonly output: string };
 export type Ending = { readonly outcome: Outcome; readonly stars: number; readonly points: number; readonly ringsAgainAtSeconds: number | null };
 export type CallReview = Extract<GameEvent, { type: "review" }>;
@@ -28,6 +28,7 @@ export type CallView = {
   readonly problem: string | null;
   readonly heard: string | null;
   readonly caption: Caption | null;
+  readonly before: Caption | null;
   readonly screens: readonly Screen[];
   readonly page: Page | null;
   readonly messages: readonly string[];
@@ -50,6 +51,7 @@ const asleep: CallView = {
   problem: null,
   heard: null,
   caption: null,
+  before: null,
   screens: [],
   page: null,
   messages: [],
@@ -77,6 +79,7 @@ export function createCallSession() {
   let waitingLines: readonly WaitingLine[] = [];
   let lastWaiting = -1;
   let releasedAt = 0;
+  let closing: { readonly ending: Ending; readonly review: CallReview | null } | null = null;
   let onScreen = new Map<number, OnScreen>();
 
   function show(change: Partial<CallView>) {
@@ -86,6 +89,7 @@ export function createCallSession() {
 
   function cancelAll(): number {
     current += 1;
+    closing = null;
     request.abort();
     request = new AbortController();
     clearTimeout(quietTimer);
@@ -108,7 +112,7 @@ export function createCallSession() {
   }
 
   function startRinging(part: 1 | 2, ringsAtSeconds = 0) {
-    show({ phase: "ringing", part, ringsAtSeconds, caption: null, heard: null, problem: null, ending: null });
+    show({ phase: "ringing", part, ringsAtSeconds, caption: null, before: null, heard: null, problem: null, ending: null });
     stopRinging = speaker?.ring() ?? (() => {});
   }
 
@@ -152,7 +156,7 @@ export function createCallSession() {
     lastWaiting = choices[Math.floor(Math.random() * choices.length)] ?? 0;
     const line = waitingLines[lastWaiting];
     if (!line) return Promise.resolve();
-    show({ caption: { text: line.text, subtitle: line.subtitle, isWaiting: true } });
+    show({ before: null, caption: { who: "selvam", spokenIn: view.language, text: line.text, subtitle: line.subtitle, isWaiting: true } });
     if (!line.sound || !speaker) return Promise.resolve();
     return speaker.play(line.sound, () => measure("first sound")).catch(() => {});
   }
@@ -163,6 +167,7 @@ export function createCallSession() {
     let ending: Ending | null = null;
     let review: CallReview | null = null;
     let answered = false;
+    let hasSpoken = false;
     try {
       for await (const event of askServer(ask, request.signal)) {
         if (isLate()) return;
@@ -182,7 +187,12 @@ export function createCallSession() {
             if (isLate()) return;
             stopRinging();
             if (view.phase === "rewinding") void openMic();
-            show({ phase: "call", caption: { text: event.text, subtitle: event.subtitle, isWaiting: false } });
+            show({
+              phase: "call",
+              before: hasSpoken ? view.caption : null,
+              caption: { who: event.who, spokenIn: event.spokenIn, text: event.text, subtitle: event.subtitle, isWaiting: false },
+            });
+            hasSpoken = true;
             break;
           case "state":
             showState(event.state);
@@ -190,7 +200,7 @@ export function createCallSession() {
           case "voice":
             show({ status: "speaking" });
             await speaker?.play(event, () => measure("real answer")).catch(() => {
-              show({ problem: "His voice could not play. Read his line and keep going." });
+              show({ problem: "The voice could not play. Read the line and keep going." });
             });
             if (isLate()) return;
             break;
@@ -199,6 +209,7 @@ export function createCallSession() {
             break;
           case "ended":
             ending = event;
+            closing = { ending, review };
             break;
           case "error":
             answered = true;
@@ -227,6 +238,7 @@ export function createCallSession() {
   }
 
   async function finish(ending: Ending, review: CallReview | null) {
+    closing = null;
     const mine = current;
     await wait(PAUSE_BEFORE_END_MS);
     if (mine !== current) return;
@@ -252,6 +264,14 @@ export function createCallSession() {
     const waiting = sayWaitingLine();
     if ("text" in what) return follow({ do: "say", ...next, text: what.text, free: view.free }, waiting);
     return follow({ do: "speak", ...next, wav: what.wav }, waiting);
+  }
+
+  function cutToEnding(): boolean {
+    const last = closing;
+    if (!last) return false;
+    cancelAll();
+    void finish(last.ending, last.review);
+    return true;
   }
 
   const canTalk = () => view.phase === "call" && (view.status === "yourTurn" || view.status === "speaking");
@@ -284,6 +304,7 @@ export function createCallSession() {
     },
 
     startTalking() {
+      if (canTalk() && cutToEnding()) return;
       if (view.mic === "refused") void openMic();
       if (!canTalk() || !microphone || view.free) return;
       cancelAll();
@@ -304,7 +325,7 @@ export function createCallSession() {
     },
 
     type(text: string) {
-      if (canTalk()) void sendTurn({ text });
+      if (canTalk() && !cutToEnding()) void sendTurn({ text });
     },
 
     goFree() {
@@ -313,7 +334,7 @@ export function createCallSession() {
 
     async hangUp() {
       const { state, phase } = view;
-      if (phase !== "call") return;
+      if (phase !== "call" || cutToEnding()) return;
       cancelAll();
       closeMic();
       show({ phase: "ended", status: "yourTurn", ending: null, review: null });

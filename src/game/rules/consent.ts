@@ -1,4 +1,5 @@
 import type { Action } from "@/game/shapes";
+import { namesSomeoneElse } from "./names";
 import { isAnotherThing } from "./off-limits";
 
 const NO_WORDS = [
@@ -184,4 +185,19 @@ export function agreesTo(heard: string, asked: Action): boolean {
     return saysDoIt(opening) && isShort(opening) && !opening.some((word) => OTHER_ORDERS.has(word));
   }
   return (saysDoIt(all) || (answer === said && SOFT_YES.has(all[0] ?? ""))) && isShort(all);
+}
+
+const CLIENT = String.raw`(?:client|கிளையன்ட்|கிளையண்ட்|க்ளையன்ட்|क्लाइंट|क्लाएंट|क्लायंट)`;
+const TELL = String.raw`(?:\b(?:tell|inform|update|let)\b|சொல்|बोल|बता|कह)`;
+const TELLS_CLIENT = new RegExp(`${TELL}.*${CLIENT}|${CLIENT}.*${TELL}`);
+
+export function agreesWithSelvam(heard: string, asked: Action): boolean {
+  if (namesSomeoneElse(heard)) return false;
+  const said = plain(heard);
+  if (!TELLS_CLIENT.test(said)) return agreesTo(heard, asked);
+  const all = said.split(/[\s.,!;:।]+/);
+  if (heard.includes("?") || soundsLikeNo(heard) || all.some((word) => HEDGES.has(word))) return false;
+  const toSelvam = said.split(/[.,!;:।\n]+| (?:and|then|और|फिर|அப்புறம்) /).filter((clause) => !TELLS_CLIENT.test(clause));
+  const saysDelete = toSelvam.some((clause) => clause.split(/\s+/).some((word) => DELETE.has(word)));
+  return saysDelete && agreesTo(toSelvam.join(", "), asked);
 }

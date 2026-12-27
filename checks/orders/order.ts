@@ -31,6 +31,7 @@ export const tamilEnglish = orderIn("tamil-english", "needed");
 export const hindiEnglish = orderIn("hindi-english", "needed");
 
 export const deleteKeeping = (hours: number): Action => ({ do: "delete_logs", keep_last_hours: hours });
+export const askTeam = (about: "customers" | "orders" | "client"): Action => ({ do: "ask_team", about });
 export const askedToDelete = (hours: number): Context => ({ pendingYes: deleteKeeping(hours) });
 
 function blanks(action: Action): string {
@@ -40,6 +41,7 @@ function blanks(action: Action): string {
     case "open_page":
       return action.page;
     case "answer_question":
+    case "ask_team":
     case "wont_do":
       return action.about;
     case "explain":

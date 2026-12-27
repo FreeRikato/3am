@@ -12,6 +12,15 @@ type Player = {
   shoot(name: string): Promise<void>;
 };
 
+export const slowSounds = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      this.playbackRate.value = 0.2;
+      start.apply(this, args);
+    };
+  });
+
 export const test = base.extend<{ errors: string[]; player: Player }>({
   errors: [
     async ({ page }, give) => {

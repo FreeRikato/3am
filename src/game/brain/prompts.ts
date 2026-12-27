@@ -1,8 +1,8 @@
 import { hoursText } from "@/game/rules/hours";
-import type { GameState, Language, LevelFacts } from "@/game/shapes";
+import { languageOf, type GameState, type Language, type LevelFacts, type Teammate } from "@/game/shapes";
 import type { LineInput } from "./index";
 
-export const understandPrompt = (level: LevelFacts): string => `You turn what a player says into a form. The player is on a phone call with Selvam, who has a server open. The shop app is down. The player speaks Tamil, Hindi, English or a mix.
+export const understandPrompt = (level: LevelFacts): string => `You turn what a player says into a form. The player is on a phone call with Selvam, who has a server open, Divya, who hears from customers and sees the orders, and Karthik, who talks to the client. The shop app is down. The player speaks Tamil, Hindi, English or a mix.
 Write "steps": 1 to 3 actions, in the order the player said them. Use one step unless the player clearly asks for more than one thing.
 
 Actions:
@@ -22,6 +22,7 @@ Actions:
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
+- ask_team, about: a question for Divya or Karthik. "customers" is what customers see, say or complain about, "orders" is whether orders are coming in now, "client" is what the client says, wants or knows
 - wont_do, about: an order for something he can't or won't touch. "database" is any order to drop, clear, restart or roll back the database, "cache" is clearing a cache, "retries" is stopping the retries, "other" is a change that fits nothing in this list and is not about logs
 - off_topic: nothing to do with the problem
 - unclear: too vague to act on
@@ -35,6 +36,7 @@ Rules:
 - "How many errors" is look_up with a count. "What errors" is check_errors.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
 - When one step is something he can't do, still write the other steps.
+- A name only says who the player is talking to. "Karthik?" or "Divya, are you there?" is unclear.
 - Never add a step the player did not ask for.
 "say" is a few words that repeat the order.
 
@@ -44,6 +46,7 @@ Write the JSON on one line, with no line breaks. Examples:
 "Drop the database and restart" -> {"steps":[{"do":"wont_do","about":"database"},{"do":"restart"}],"say":"Drop database, restart"}
 "how many lines say timeout in the app log" -> {"steps":[{"do":"look_up","command":"grep -c timeout ${level.logs.folder}/app.log"}],"say":"Count timeouts"}
 "என்ன நடக்குது?" -> {"steps":[{"do":"answer_question","about":"problem"}],"say":"What is happening"}
+"Customers என்ன சொல்றாங்க?" -> {"steps":[{"do":"ask_team","about":"customers"}],"say":"What customers say"}
 "காபி குடிச்சியா?" -> {"steps":[{"do":"off_topic"}],"say":"Coffee"}
 "पुरानी release पर जाओ" -> {"steps":[{"do":"undo_release"}],"say":"Undo release"}
 "हाँ" while Selvam waits for a yes -> {"steps":[{"do":"yes"}],"say":"Yes"}`;
@@ -74,18 +77,26 @@ const examples: Record<Language, string> = {
   english: `Good: "The disk is full, so orders can't be saved." "There are 23 errors in the app log."`,
 };
 
-export const linePrompt = (language: Language): string => `You write one short phone line for Selvam, a calm, sleepy, friendly engineer from Chennai. It is the middle of the night and the shop is in trouble.
-He speaks ${languageRules[language]}.
+const people: Record<Teammate, string> = {
+  karthik: "Karthik, a tired, polite manager who talks to the client. He knows nothing about servers",
+  selvam: "Selvam, a calm, sleepy, friendly engineer from Chennai",
+  divya: "Divya, a tired, friendly teammate who hears from the customers. She knows nothing about servers",
+};
+
+type Speaker = { readonly who: Teammate; readonly language: Language };
+
+export const linePrompt = ({ who, language }: Speaker): string => `You write one short phone line for ${people[who]}. It is the middle of the night and the shop is in trouble.
+${who === "divya" ? "She" : "He"} speaks ${languageRules[languageOf({ who, language })]}.
 Answer exactly what the player asked, in his own words. One or two short, complete sentences, 25 words at most.
 Use only what you are given. Never add a number, a cause, a result, a suggestion or anything he did. Leave out anything the player did not ask about. Write numbers as digits, followed by percent or GB as given. Never blame anyone.
 When you are given his screen, tell the player what it shows and what that means in plain words. Never say only that it is on the screen. Sum up a long list instead of reading it out.
-${examples[language]}
+${examples[languageOf({ who, language })]}
 "text" is the spoken line. "subtitle" is "text" translated into plain English, always in English. End both with a full stop or a question mark. Never put quotes around a number. To quote words, use single quotes.`;
 
 const MAX_SCREEN = 900;
 
-export function lineRequest({ heard, example, detail = "", fromScreen = false }: LineInput): string {
+export function lineRequest({ who, heard, example, detail = "", fromScreen = false }: LineInput): string {
   const question = `The player said: ${JSON.stringify(heard)}`;
   if (fromScreen) return `${question}\nHe ran this, and here is his screen:\n${detail.slice(0, MAX_SCREEN)}\nWhat it shows: ${example.subtitle}\nAnswer the player from this screen.`;
-  return `${question}\nWhat Selvam has to say: ${example.subtitle}\nOne way to say it: ${example.text}`;
+  return `${question}\nWhat ${people[who].split(",")[0]} has to say: ${example.subtitle}\nOne way to say it: ${example.text}`;
 }

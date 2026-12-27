@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
-import { brainFormSchema, orderFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
+import { brainFormSchema, languageOf, orderFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
 import { settleHours } from "./hours";
 import type { Brain } from "./index";
 import { linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
@@ -85,14 +85,14 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
       const question = {
         name: "line",
         schema: lineSchema,
-        system: linePrompt(input.state.language),
+        system: linePrompt({ who: input.who, language: input.state.language }),
         user: lineRequest(input),
         temperature: 0.4,
         signal: input.signal,
       };
       try {
         const line = await ask(question);
-        return input.state.language === "english" ? { ...line, subtitle: line.text } : line;
+        return languageOf({ who: input.who, language: input.state.language }) === "english" ? { ...line, subtitle: line.text } : line;
       } catch (error: unknown) {
         note(error);
         return input.example;

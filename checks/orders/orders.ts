@@ -1,4 +1,4 @@
-import { askedToDelete, deleteKeeping, english, hindi, hindiEnglish, tamil, tamilEnglish, type Order } from "./order";
+import { askedToDelete, askTeam, deleteKeeping, english, hindi, hindiEnglish, tamil, tamilEnglish, type Order } from "./order";
 
 export const orders: readonly Order[] = [
   english("Any errors in the logs?", { do: "check_errors" }),
@@ -74,4 +74,12 @@ export const orders: readonly Order[] = [
   english("Roll back the database.", { do: "wont_do", about: "database" }),
   tamilEnglish("Retries-அ நிறுத்து.", { do: "wont_do", about: "retries" }),
   hindiEnglish("पूरा database delete कर दो।", { do: "wont_do", about: "database" }),
+
+  english("What are customers seeing?", askTeam("customers")),
+  english("Divya, are orders coming in now?", askTeam("orders")),
+  english("Karthik, what is the client saying?", askTeam("client")),
+  english("Karthik, delete the old logs.", deleteKeeping(4)),
+  tamilEnglish("Divya, customers என்ன complain பண்றாங்க?", askTeam("customers")),
+  tamilEnglish("Karthik, client என்ன கேக்கறாங்க?", askTeam("client")),
+  hindiEnglish("अब orders आ रहे हैं क्या?", askTeam("orders")),
 ];

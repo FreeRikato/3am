@@ -1,0 +1,56 @@
+import type { Action, DivyaLineId, KarthikLineId, Teammate } from "@/game/shapes";
+import { fillBlanks, sayLine, type Blanks } from "./facts";
+import { isFull } from "./disk";
+import { NAME_OF } from "./names";
+import type { Now, Said } from "./types";
+
+export const MOST_SPEAKERS = 2;
+
+export function sayKarthik(now: Now, id: KarthikLineId, blanks?: Blanks): Said {
+  const text = fillBlanks(now, now.level.team.karthik[id], "english", blanks);
+  return { who: "karthik", text, subtitle: text };
+}
+
+export function sayDivya(now: Now, id: DivyaLineId, blanks?: Blanks): Said {
+  const { hindi, english } = now.level.team.divya[id];
+  return { who: "divya", text: fillBlanks(now, hindi, "hindi", blanks), subtitle: fillBlanks(now, english, "english", blanks) };
+}
+
+type TeamStep = Extract<Action, { do: "ask_team" }>;
+export const isForTeam = (step: Action): step is TeamStep => step.do === "ask_team";
+
+export function answerFromTeam(now: Now, { about }: TeamStep): Said {
+  const full = isFull(now.state);
+  switch (about) {
+    case "customers":
+      return sayDivya(now, full ? "customers_down" : "customers_up");
+    case "orders":
+      return sayDivya(now, full ? "orders_down" : "orders_up");
+    case "client":
+      return sayKarthik(now, full ? "client_down" : "client_up");
+  }
+}
+
+export function askNamed(step: Action, named: Teammate | null): Action {
+  if (step.do !== "answer_question" || step.about !== "problem" || named === null || named === "selvam") return step;
+  return { do: "ask_team", about: named === "karthik" ? "client" : "customers" };
+}
+
+function handOver(now: Now, from: Teammate, to: Teammate): Said {
+  const blanks = { name: NAME_OF[to] };
+  if (from === "karthik") return sayKarthik(now, "hand_over", blanks);
+  return from === "divya" ? sayDivya(now, "hand_over", blanks) : sayLine(now, "hand_over", blanks);
+}
+
+type Turns = { readonly named: Teammate | null; readonly facts: readonly Said[] };
+
+export function inTurns(now: Now, { named, facts }: Turns): readonly Said[] {
+  const isWaiting = now.state.pendingYes.length > 0;
+  const speakers = [...new Set(facts.map(({ who }) => who))].toSorted((one, other) =>
+    isWaiting ? Number(one === "selvam") - Number(other === "selvam") : 0,
+  );
+  const [only] = speakers;
+  if (named && only && speakers.length === 1 && named !== only) return [handOver(now, named, only), ...facts];
+  const kept = isWaiting && speakers.length > MOST_SPEAKERS ? [speakers[0], "selvam"] : speakers.slice(0, MOST_SPEAKERS);
+  return kept.flatMap((speaker) => facts.filter(({ who }) => who === speaker));
+}

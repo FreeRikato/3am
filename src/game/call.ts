@@ -23,14 +23,14 @@ export type CallOrder =
 
 const FREE_WAY = "You can still type simple English orders.";
 const messages: Record<Problem, string> = {
-  no_key: `There is no Sarvam key on this machine, so he can't hear you or speak. ${FREE_WAY}`,
+  no_key: `There is no Sarvam key on this machine, so nobody can hear you or speak. ${FREE_WAY}`,
   key: `Sarvam did not accept the key. ${FREE_WAY}`,
   cap: `The money set aside for Sarvam is used up. ${FREE_WAY}`,
   down: "Sarvam is not answering. Try again in a moment, or type a simple English order.",
   answer: "The line broke up. Say that again, or type it.",
   unheard: "No words came through. Hold the button and say it again.",
   too_long: "That was too long. Keep it under half a minute.",
-  no_voice: "His voice did not come through. Read his line and keep going.",
+  no_voice: "The voice did not come through. Read the line and keep going.",
   call_lost: "The call dropped. Hang up and start again.",
   no_save: "That moment is gone. You can still play again.",
 };
@@ -62,16 +62,22 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
     order: CallOrder,
     signal?: AbortSignal,
   ): AsyncGenerator<GameEvent, void> {
-    yield* events;
-    const line = events.find((event) => event.type === "line");
-    if (!line) return;
-    const sound = await voice.speak({ who: line.who, text: line.text, language, signal }).catch((error: unknown) => {
-      if (signal?.aborted) return null;
-      return error instanceof SarvamProblem && error.kind === "cap" ? ("cap" as const) : ("no_voice" as const);
-    });
-    if (signal?.aborted || sound === null) return;
-    if (typeof sound === "string") yield problemEvent(order, sound);
-    else yield { version: 3, callId: line.callId, turn: line.turn, type: "voice", ...sound } satisfies GameEvent;
+    const lines = events.filter((event) => event.type === "line");
+    const sounds = lines.map(({ who, text }) =>
+      voice.speak({ who, text, language, signal }).catch((error: unknown) => {
+        if (signal?.aborted) return null;
+        return error instanceof SarvamProblem && error.kind === "cap" ? ("cap" as const) : ("no_voice" as const);
+      }),
+    );
+    const [first] = lines;
+    yield* events.filter((event) => event.type !== "line" || event === first);
+    for (const [index, line] of lines.entries()) {
+      if (line !== first) yield line;
+      const sound = await sounds[index];
+      if (signal?.aborted) return;
+      if (typeof sound === "string") yield problemEvent(order, sound);
+      else if (sound) yield { version: 3, callId: line.callId, turn: line.turn, type: "voice", ...sound } satisfies GameEvent;
+    }
   }
 
   async function* hearAndSay(

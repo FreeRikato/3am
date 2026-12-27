@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mac } from "@/components/mac/mac";
 import { hoursText } from "@/game/rules/hours";
-import type { GameState } from "@/game/shapes";
+import type { GameState, Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
 import { Room } from "./room";
-import type { CallSession, CallView } from "./session";
+import type { CallSession, CallView, Caption } from "./session";
 
 type DeskProps = {
   readonly view: CallView;
@@ -17,7 +17,23 @@ type DeskProps = {
 };
 
 const LONG_CAPTION = 90;
-const STATUS = { yourTurn: "Your turn", listening: "Listening", thinking: "Selvam is on it", speaking: "Selvam is speaking" } as const;
+const NAMES: Record<Teammate, string> = { karthik: "Karthik", selvam: "Selvam", divya: "Divya" };
+const ON_THE_PHONE = ["karthik", "divya"] as const;
+
+const speakerIn = ({ status, caption }: CallView): Teammate | null => (status === "speaking" && caption ? caption.who : null);
+
+function statusText(view: CallView): string {
+  if (view.status === "yourTurn") return "Your turn";
+  if (view.status === "listening") return "Listening";
+  const speaker = speakerIn(view);
+  return speaker ? `${NAMES[speaker]} is speaking` : "One moment";
+}
+
+function whoIsHere(speaker: Teammate | null): string {
+  const quiet = ON_THE_PHONE.filter((who) => who !== speaker).map((who) => NAMES[who]);
+  const onMute = `${quiet.join(" and ")} ${quiet.length === 1 ? "is" : "are"} on mute`;
+  return speaker ? `${NAMES[speaker]} is speaking. ${onMute}` : onMute;
+}
 
 const isFull = ({ disk }: GameState): boolean => disk.logsGb + disk.otherGb >= disk.sizeGb;
 
@@ -27,14 +43,14 @@ function Orders({ state, stoppedMinutesBefore }: { readonly state: GameState; re
   return <p className="font-semibold text-alert">No orders for {minutes} minutes</p>;
 }
 
-function TeamPhone({ time }: { readonly time: string }) {
+function TeamPhone({ time, speaker }: { readonly time: string; readonly speaker: Teammate | null }) {
   return (
-    <aside aria-label="Also on the call" className="hidden w-[148px] shrink-0 -rotate-2 self-end rounded-[22px] border-[7px] border-[#080b1c] bg-[#fff6df] px-3 pb-4 pt-3 text-center text-sky shadow-[0_0_60px_rgb(239_182_95/.35)] xl:block">
+    <aside aria-label="Also on the call" className="hidden w-[148px] shrink-0 -rotate-2 self-end rounded-[22px] border-[7px] border-[#080b1c] bg-[#fff6df] px-2 pb-3 pt-3 text-center text-sky shadow-[0_0_60px_rgb(239_182_95/.35)] xl:block">
       <p className="text-[15px] tabular-nums">{time}</p>
-      {["Karthik", "Divya"].map((name) => (
-        <p key={name} className="mt-3 text-[21px] font-bold leading-tight">
-          {name}
-          <span className="block text-[14px] font-normal">on mute</span>
+      {ON_THE_PHONE.map((who) => (
+        <p key={who} className={`mt-2 rounded-[10px] px-1 py-1.5 text-[21px] font-bold leading-tight ${who === speaker ? "bg-lit" : ""}`}>
+          {NAMES[who]}
+          <span className="block text-[14px] font-normal">{who === speaker ? "speaking" : "on mute"}</span>
         </p>
       ))}
     </aside>
@@ -114,13 +130,21 @@ function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session
   );
 }
 
+function SaidBefore({ who, subtitle }: Caption) {
+  return (
+    <p className="mx-auto mb-1 line-clamp-2 max-w-[900px] text-pretty text-[17px] leading-snug text-soft max-md:text-[15px]">
+      <span className="font-semibold">{NAMES[who]}:</span> {subtitle}
+    </p>
+  );
+}
+
 function Captions({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
-  const { caption, language, heard } = view;
-  const code = LANGUAGE_CODES[language];
+  const { caption, before, heard } = view;
   const isTranslated = caption && caption.text !== caption.subtitle;
   const words = caption ? (
     <>
-      <p lang={code} className={`text-balance font-bold leading-[1.28] ${caption.text.length > LONG_CAPTION ? "text-[clamp(18px,1.9vw,28px)]" : "text-[clamp(22px,2.5vw,36px)]"} ${caption.isWaiting ? "text-soft" : ""}`}>
+      <p className="text-[17px] font-semibold leading-tight text-lit">{NAMES[caption.who]}</p>
+      <p lang={LANGUAGE_CODES[caption.spokenIn]} className={`text-balance font-bold leading-[1.28] ${caption.text.length > LONG_CAPTION ? "text-[clamp(18px,1.9vw,28px)]" : "text-[clamp(22px,2.5vw,36px)]"} ${caption.isWaiting ? "text-soft" : ""}`}>
         {caption.text}
       </p>
       {isTranslated ? <p className="mt-1 text-pretty text-[clamp(16px,1.35vw,20px)] text-soft">{caption.subtitle}</p> : null}
@@ -129,9 +153,10 @@ function Captions({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
   return (
     <div className="mx-auto flex min-h-[150px] w-full max-w-[1100px] flex-col justify-center px-5 py-2.5 text-center max-md:min-h-[128px]">
       <SureQuestion view={view} session={session} talk={talk} />
-      {heard ? <p className="mb-1 truncate text-[17px] text-lit">You: {heard}</p> : null}
+      {heard ? <p className="mb-1 truncate text-[17px] text-soft">You: {heard}</p> : null}
+      {before ? <SaidBefore {...before} /> : null}
       {caption?.isWaiting ? words : null}
-      <div aria-live="polite">{caption?.isWaiting ? null : words}</div>
+      <div aria-live="polite" aria-atomic="true">{caption?.isWaiting ? null : words}</div>
     </div>
   );
 }
@@ -190,7 +215,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
   return (
     <footer className={`border-t-4 px-[clamp(16px,5vw,72px)] pb-5 pt-3 transition-colors ${isBusy ? "border-[#2c3566] bg-night/90" : "border-lit bg-[#19214a]/95"}`}>
       <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 text-[19px]">
-        <p role="status" className="font-semibold text-lit">{STATUS[view.status]}</p>
+        <p role="status" className="font-semibold text-lit">{statusText(view)}</p>
         <p role="alert" className="text-alert">{problem}</p>
         {view.canGoFree ? (
           <button type="button" data-own-keys onClick={session.goFree} className="font-semibold text-cream underline underline-offset-4">
@@ -249,22 +274,23 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
   const laptop = useRef<HTMLDivElement>(null);
   const talk = useRef<HTMLButtonElement>(null);
   const { state } = view;
+  const speaker = speakerIn(view);
   const time = clockFrom(startsAt, state?.clock.elapsedSeconds ?? 0);
   useTalkKeys(session);
   return (
     <main className="grid h-dvh min-h-[560px] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
-      <h1 className="sr-only">On a call with Selvam</h1>
+      <h1 className="sr-only">On a call with Karthik, Selvam and Divya</h1>
       <Room light={laptop} withSelvam />
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 whitespace-nowrap px-[clamp(16px,3vw,44px)] py-3 text-[20px] max-md:py-2 max-md:text-[18px]">
         <p className="tabular-nums">{time}</p>
-        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">Also here, on mute: Karthik and Divya</p>
+        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">{whoIsHere(speaker)}</p>
         {state ? <Orders state={state} stoppedMinutesBefore={stoppedMinutesBefore} /> : null}
       </header>
       <div className="desk flex items-end justify-center gap-10 max-md:items-start">
         <Laptop frame={laptop}>
           <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} time={time} />
         </Laptop>
-        <TeamPhone time={time} />
+        <TeamPhone time={time} speaker={speaker} />
       </div>
       <ScreenInWords view={view} />
       <Captions view={view} session={session} talk={talk} />

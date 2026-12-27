@@ -1,5 +1,6 @@
 import { levelFactsSchema } from "@/game/shapes";
 import { level1Lines } from "./level-1-lines";
+import { level1Team } from "./level-1-team";
 
 export const level1 = levelFactsSchema.parse({
   version: 3,
@@ -53,6 +54,7 @@ export const level1 = levelFactsSchema.parse({
   ],
   riskyActions: ["delete_logs"],
   lines: level1Lines,
+  team: level1Team,
   report: {
     didWell: {
       found_first: "You found the cause before you changed anything.",

@@ -12,7 +12,8 @@ test.describe("engine", () => {
     const { callId } = started[0];
     await send({ do: "say", callId, turn: 1, text: "Turn off debug logging, then clear the logs" });
     const ended = await send({ do: "say", callId, turn: 2, text: "yes" });
-    expect(ended.at(-2)).toMatchObject({ type: "ended", outcome: "won", callId, turn: 2 });
+    expect(ended.find((event) => event.type === "ended")).toMatchObject({ outcome: "won", callId, turn: 2 });
+    expect(ended.slice(-3).map(({ type }) => type)).toEqual(["voice", "line", "voice"]);
     expect(await send({ do: "say", callId, turn: 2, text: "yes" })).toEqual([]);
   });
 

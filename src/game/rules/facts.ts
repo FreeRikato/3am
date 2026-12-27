@@ -1,24 +1,34 @@
-import type { Action, Language, LineId, SpokenLine } from "@/game/shapes";
+import type { Action, Language, LineId, Teammate } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
 import { hoursText } from "./hours";
 import { answerFromScreen } from "./look-up";
-import type { Now } from "./types";
+import { answerFromTeam, sayDivya, sayKarthik } from "./team";
+import type { Now, Said } from "./types";
 
 export type Blanks = { readonly hours?: number; readonly count?: number; readonly gb?: number; readonly name?: string };
 
-export function sayLine({ level, state }: Now, id: LineId, { hours = 0, count = 0, gb = 0, name = "" }: Blanks = {}): SpokenLine {
-  const { free, logs, size } = wholeGb(state);
-  const values: Record<string, string | number> = { percent: diskPercent(state), free, logs, size, count, gb, name };
-  const fill = (text: string, language: Language) =>
-    text
-      .replaceAll("{hours}", hoursText({ hours, language }))
-      .replaceAll("{hours_alone}", hoursText({ hours, language, alone: true }))
-      .replace(/\{(\w+)\}/g, (whole, blank: string) => String(values[blank] ?? whole));
-  const words = level.lines[id];
-  return { text: fill(words[state.language], state.language), subtitle: fill(words.english, "english") };
+function stoppedAt({ startsAt, ordersStoppedMinutesBefore }: Now["level"]): string {
+  const [hours = 0, minutes = 0] = startsAt.split(":").map(Number);
+  const minute = hours * 60 + minutes - ordersStoppedMinutesBefore;
+  return `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`;
 }
 
-type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly command: string; readonly output: string };
+export function fillBlanks({ level, state }: Now, text: string, language: Language, { hours = 0, count = 0, gb = 0, name = "" }: Blanks = {}): string {
+  const { free, logs, size } = wholeGb(state);
+  const values: Record<string, string | number> = { percent: diskPercent(state), free, logs, size, count, gb, name, since: stoppedAt(level) };
+  return text
+    .replaceAll("{hours}", hoursText({ hours, language }))
+    .replaceAll("{hours_alone}", hoursText({ hours, language, alone: true }))
+    .replace(/\{(\w+)\}/g, (whole, blank: string) => String(values[blank] ?? whole));
+}
+
+export function sayLine(now: Now, id: LineId, blanks?: Blanks): Said {
+  const words = now.level.lines[id];
+  const { language } = now.state;
+  return { who: "selvam", text: fillBlanks(now, words[language], language, blanks), subtitle: fillBlanks(now, words.english, "english", blanks) };
+}
+
+type AfterStep = Now & { readonly named: Teammate | null; readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly command: string; readonly output: string };
 
 function diskLine(state: Now["state"]): LineId {
   if (isFull(state)) return "disk_full";
@@ -38,7 +48,7 @@ function refusedLine({ level, state }: Now): LineId {
   return lastSaid.includes(level.lines.look_up_refused[state.language]) ? "look_up_refused_again" : "look_up_refused";
 }
 
-function lookUpLine(now: Now, command: string, output: string): SpokenLine {
+function lookUpLine(now: Now, command: string, output: string): Said {
   const found = output.split("\n").filter((line) => !MISSING.test(line)).join("\n");
   if (found.trim() === "") return sayLine(now, "look_up_nothing");
   if (/\d+% \/$/m.test(found)) return sayLine(now, diskLine(now.state));
@@ -65,7 +75,7 @@ function deleteLine(before: Now["state"], after: Now["state"], hours: number): L
   return after.disk.logsGb < before.disk.logsGb ? "deleted_some" : "deleted_none";
 }
 
-export function lineForStep({ level, state, before, action, refused, command, output }: AfterStep): SpokenLine {
+export function lineForStep({ level, state, named, before, action, refused, command, output }: AfterStep): Said {
   const full = isFull(state);
   const say = (id: LineId, blanks?: Blanks) => sayLine({ level, state }, id, blanks);
   switch (action.do) {
@@ -94,14 +104,21 @@ export function lineForStep({ level, state, before, action, refused, command, ou
       return say("message_sent");
     case "explain":
       return say(`explain_${action.topic}`);
+    case "ask_team":
+      return answerFromTeam({ level, state }, action);
     case "answer_question":
+      if (action.about === "time" && named !== "selvam") return sayKarthik({ level, state }, "how_long");
       return say(answerLine(action.about, state));
     case "wont_do":
       return say(`wont_do_${action.about}`);
     case "add_disk":
+      return say("add_disk");
     case "off_topic":
+      if (named === "selvam") return say("off_topic");
+      return named === "divya" ? sayDivya({ level, state }, "fix_first") : sayKarthik({ level, state }, "fix_first");
     case "unclear":
-      return say(action.do);
+      if (named === "karthik") return sayKarthik({ level, state }, "here");
+      return named === "divya" ? sayDivya({ level, state }, "here") : say("unclear");
     case "yes":
       return say("nothing_waiting");
     case "no":

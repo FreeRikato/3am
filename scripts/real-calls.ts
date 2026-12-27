@@ -78,7 +78,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
     await page.evaluate(`speakClip("data:${mimeType};base64,${audio}")`);
     await page.waitForTimeout(150);
     await page.keyboard.up("Space");
-    await status.filter({ hasText: "Selvam is on it" }).waitFor();
+    await status.filter({ hasText: "One moment" }).waitFor();
     await Promise.race([yourTurn(), page.getByText("Play again").waitFor(), page.getByText("calling again").waitFor()]);
     const heard = await page.getByText(/^You: /).innerText({ timeout: 500 }).catch(() => "(screen changed)");
     const said = await page.locator("[aria-live=polite]").innerText({ timeout: 500 }).catch(() => "(screen changed)");

@@ -30,7 +30,7 @@ describe("engine", () => {
 
   test("each kind of question has its own answer", async () => {
     expect((await answerTo(ask("deleting"))).line).toBe(level1.lines.if_deleted.english);
-    expect((await answerTo(ask("time"))).line).toBe(level1.lines.how_long.english);
+    expect((await answerTo(ask("time"))).line).toBe(level1.team.karthik.how_long);
     expect((await answerTo(ask("next_step"))).line).toBe(level1.lines.next_step.english);
     expect((await answerTo(ask("problem"), secondCallAt(70))).line).toMatch(/73 percent and climbing/);
     expect((await answerTo({ do: "explain", topic: "server" })).line).toMatch(/computer/);

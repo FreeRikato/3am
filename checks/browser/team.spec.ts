@@ -1,0 +1,82 @@
+import { expect, SIZES, slowSounds, test } from "./helpers";
+
+test.describe("engine", () => {
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test(`the desk shows who is speaking, one after the other, on a ${name}`, async ({ player }) => {
+      const { page } = player;
+      await page.setViewportSize(viewport);
+      await slowSounds(page);
+      await player.ring();
+      await player.pickUp();
+      const caption = page.locator("[aria-live=polite]");
+      const here = name === "laptop" ? page.getByRole("complementary", { name: "Also on the call" }) : page.locator("header");
+      await player.speak("Divya, how full is the disk?");
+      await expect(page.getByRole("status")).toHaveText("Divya is speaking");
+      await expect(caption).toContainText("Divya");
+      await expect(caption).toContainText("Selvam is on that.");
+      await expect(caption.locator("[lang=hi]")).toBeVisible();
+      await expect(here).toContainText(name === "laptop" ? "Divyaspeaking" : "Divya is speaking. Karthik is on mute");
+      await player.shoot(`${name}-23-divya-speaking`);
+      await expect(page.getByRole("status")).toHaveText("Selvam is speaking");
+      await expect(caption).toContainText("The disk is full. 100 percent.");
+      await expect(caption).toHaveAttribute("aria-atomic", "true");
+      await expect(page.getByText("Divya: Selvam is on that.")).toBeVisible();
+      await player.yourTurn();
+      await expect(here).toContainText(name === "laptop" ? "Karthikon mute" : "Karthik and Divya are on mute");
+      await player.shoot(`${name}-24-two-spoke`);
+    });
+  }
+
+  test("holding to talk cuts off everyone at once, and the second line never plays", async ({ player }) => {
+    const { page } = player;
+    await slowSounds(page);
+    await page.addInitScript(() => {
+      const log = { started: 0 };
+      Object.assign(window, { soundLog: log });
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        log.started += 1;
+        start.apply(this, args);
+      };
+    });
+    const started = () => page.evaluate(() => (window as unknown as { soundLog: { started: number } }).soundLog.started);
+    await player.ring();
+    await player.pickUp();
+    await player.speak("Divya, how full is the disk?");
+    await expect(page.getByRole("status")).toHaveText("Divya is speaking");
+    await page.keyboard.down("Space");
+    await expect(page.getByRole("status")).toHaveText("Listening");
+    const before = await started();
+    await page.waitForTimeout(1500);
+    expect(await started()).toBe(before);
+    await expect(page.getByText("The disk is full. 100 percent.")).toHaveCount(0);
+    await page.keyboard.up("Space");
+    await player.yourTurn();
+    await expect(page.getByText("Say that again, or type it.")).toHaveCount(0);
+  });
+
+  test("talking or hanging up over the last words of a call goes on to the ending, not to an error", async ({ player }) => {
+    const { page } = player;
+    await slowSounds(page);
+    const type = async (words: string) => {
+      await page.getByLabel("Or type it").fill(words);
+      await page.getByLabel("Or type it").press("Enter");
+    };
+    await player.ring();
+    await player.pickUp();
+    await type("Delete the old logs");
+    await expect(page.getByText("Say yes or no.")).toBeVisible();
+    await player.yourTurn();
+    await type("Yes");
+    await expect(page.getByRole("status")).toHaveText("Selvam is speaking");
+    await page.getByRole("button", { name: "Hang up" }).click();
+    await expect(page.getByText("calling again")).toBeVisible({ timeout: 15_000 });
+    await player.pickUp();
+    await type("Turn off debug logging");
+    await expect(page.getByRole("status")).toHaveText("Selvam is speaking");
+    await page.getByRole("button", { name: "Hold to talk" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible();
+    await expect(page.getByText("3 of 3 stars")).toBeAttached();
+  });
+});

@@ -71,11 +71,6 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "{hours}த்துக்கு பழைய logs எதுவும் இல்ல, அதனால இடம் கிடைக்கல. Disk இன்னும் {percent} percent.",
     hindi: "{hours} से पुराने logs हैं ही नहीं, तो जगह नहीं बनी। Disk अभी भी {percent} percent पर है।",
   },
-  orders_back: {
-    english: "Orders are coming in again.",
-    tamil: "Orders மறுபடி வருது.",
-    hindi: "Orders फिर से आ रहे हैं।",
-  },
   debug_off: {
     english: "Debug logging is off now, and I restarted the app.",
     tamil: "Debug logging off பண்ணிட்டேன், app-ஐ restart பண்ணிட்டேன்.",
@@ -416,10 +411,10 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Sorry, voice கட் ஆச்சு. மறுபடி சொல்லு?",
     hindi: "Sorry, आवाज़ कट गई। फिर से बोलो?",
   },
-  lost_full: {
-    english: "The disk is full again. Orders have stopped.",
-    tamil: "Disk மறுபடி full ஆயிடுச்சு. Orders நின்னுடுச்சு.",
-    hindi: "Disk फिर से full हो गई। Orders रुक गए।",
+  hand_over: {
+    english: "{name} will know that.",
+    tamil: "அது {name}-க்கு தான் தெரியும்.",
+    hindi: "वो {name} को पता होगा।",
   },
   won: {
     english: "It's holding steady. That's the real fix.",

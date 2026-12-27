@@ -69,6 +69,7 @@ describe("engine", () => {
       { do: "yes" }, { do: "no" }, { do: "answer_question", about: "problem" }, { do: "answer_question", about: "deleting" }, { do: "answer_question", about: "time" },
       { do: "answer_question", about: "next_step" }, { do: "look_up", command: "grep -c ERROR /var/log/shop/app.log" }, { do: "look_up", command: "cat /nothing" },
       { do: "off_topic" }, { do: "unclear" },
+      { do: "ask_team", about: "customers" }, { do: "ask_team", about: "orders" }, { do: "ask_team", about: "client" },
       { do: "wont_do", about: "database" }, { do: "wont_do", about: "cache" }, { do: "wont_do", about: "retries" }, { do: "wont_do", about: "other" },
       { do: "open_page", page: "shop" }, { do: "open_page", page: "graphs" }, { do: "open_page", page: "releases" },
       { do: "team_message", text: "Hi" }, { do: "look_up", command: "ls /" }, { do: "look_up", command: "rm x" },
@@ -82,9 +83,12 @@ describe("engine", () => {
           const result = await order({ ...state, language }, action);
           const { told } = result;
           if (!told) throw new Error("Nothing was told");
-          const line = { text: told.facts.map((one) => one.text).join(" "), subtitle: told.facts.map((one) => one.subtitle).join(" ") };
-          expect(line.text).not.toMatch(/[{}]/);
-          expect(lineIsTrue({ level: level1, state: result.state, line, told, heard: "" }), `${action.do}: ${line.text} / ${line.subtitle}`).toBe(true);
+          for (const who of new Set(told.facts.map((fact) => fact.who))) {
+            const facts = told.facts.filter((fact) => fact.who === who);
+            const line = { text: facts.map((one) => one.text).join(" "), subtitle: facts.map((one) => one.subtitle).join(" ") };
+            expect(line.text).not.toMatch(/[{}]/);
+            expect(lineIsTrue({ level: level1, state: result.state, who, line, told: { ...told, facts }, heard: "" }), `${action.do}: ${line.text} / ${line.subtitle}`).toBe(true);
+          }
         }
       }
     }

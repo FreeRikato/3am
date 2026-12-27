@@ -68,7 +68,7 @@ describe("engine", () => {
       const { state, told } = await say("Yes, and also drop the database", steps, asked.state);
       expect(state.disk.logsGb).toBe(0);
       expect(told?.ran).toEqual(["delete_logs", "wont_do"]);
-      expect(told?.facts.at(-1)?.subtitle).toBe(level1.lines.orders_back.english);
+      expect(told?.facts.at(-1)?.subtitle).toBe(level1.team.divya.orders_back.english);
     }
   });
 

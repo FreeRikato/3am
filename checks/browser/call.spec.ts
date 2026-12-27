@@ -166,12 +166,12 @@ test.describe("engine", () => {
         String(address).includes("/api/turn?") ? new Promise((done) => setTimeout(() => done(new Response(null)), 1200)).then(() => lateReply()) : send(address, options);
       const lateReply = () => {
         const ids = { version: 3, callId: "late", turn: 1 };
-        const events = [{ ...ids, type: "line", who: "selvam", text: "Too late", subtitle: "Too late" }];
+        const events = [{ ...ids, type: "line", who: "selvam", spokenIn: "tamil", text: "Too late", subtitle: "Too late" }];
         return new Response(`${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
       };
     });
     await player.speak("How full is the disk?");
-    await expect(page.getByRole("status")).toHaveText("Selvam is on it");
+    await expect(page.getByRole("status")).toHaveText("One moment");
     await page.getByRole("button", { name: "Hang up" }).click();
     await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
     const before = await started();

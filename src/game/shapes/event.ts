@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { reviewSchema } from "./review";
 import { gameStateSchema, outcomeSchema } from "./state";
-import { teammateSchema } from "./talk";
+import { languageSchema, teammateSchema } from "./talk";
 
 const ids = {
   version: z.literal(3),
@@ -43,6 +43,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
     ...ids,
     type: z.literal("line"),
     who: teammateSchema,
+    spokenIn: languageSchema,
     text: z.string().min(1),
     subtitle: z.string().min(1),
   }),

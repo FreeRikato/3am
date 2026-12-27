@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { languageSchema } from "./talk";
 
+const words = z.string().min(1);
+
 export const lineIdSchema = z.enum([
   "errors_full",
   "errors_none",
@@ -16,7 +18,6 @@ export const lineIdSchema = z.enum([
   "deleted_some",
   "deleted_all",
   "deleted_none",
-  "orders_back",
   "debug_off",
   "debug_already_off",
   "release_undone",
@@ -85,7 +86,7 @@ export const lineIdSchema = z.enum([
   "wont_do_other",
   "off_topic",
   "unclear",
-  "lost_full",
+  "hand_over",
   "won",
   "opening_first",
   "opening_second",
@@ -94,4 +95,25 @@ export const lineIdSchema = z.enum([
 ]);
 export type LineId = z.infer<typeof lineIdSchema>;
 
-export const levelLinesSchema = z.record(lineIdSchema, z.record(languageSchema, z.string().min(1)));
+export const levelLinesSchema = z.record(lineIdSchema, z.record(languageSchema, words));
+
+const karthikLineSchema = z.enum(["here", "hand_over", "fix_first", "how_long", "client_down", "client_up"]);
+export type KarthikLineId = z.infer<typeof karthikLineSchema>;
+
+const divyaLineSchema = z.enum([
+  "here",
+  "hand_over",
+  "fix_first",
+  "customers_down",
+  "customers_up",
+  "orders_down",
+  "orders_up",
+  "orders_back",
+  "orders_stopped",
+]);
+export type DivyaLineId = z.infer<typeof divyaLineSchema>;
+
+export const teamLinesSchema = z.strictObject({
+  karthik: z.record(karthikLineSchema, words),
+  divya: z.record(divyaLineSchema, z.strictObject({ hindi: words, english: words })),
+});

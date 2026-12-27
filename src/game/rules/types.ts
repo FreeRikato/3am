@@ -1,5 +1,5 @@
 import type { PretendServer } from "@/game/server";
-import type { Action, BrainForm, GameEvent, GameState, LevelFacts, SpokenLine } from "@/game/shapes";
+import type { Action, BrainForm, GameEvent, GameState, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 
 export type Now = { readonly level: LevelFacts; readonly state: GameState };
 
@@ -11,8 +11,10 @@ export type TurnInput = Now & {
   readonly minutes: number;
 };
 
+export type Said = SpokenLine & { readonly who: Teammate };
+
 export type Told = {
-  readonly facts: readonly SpokenLine[];
+  readonly facts: readonly Said[];
   readonly ran: readonly Action["do"][];
   readonly asked: boolean;
   readonly detail: string;

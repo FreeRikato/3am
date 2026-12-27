@@ -1,5 +1,6 @@
-import type { Language, SpokenLine } from "@/game/shapes";
+import { languageOf, type Language, type SpokenLine, type Teammate } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
+import { NAME_OF } from "./names";
 import { hasWon } from "./score";
 import type { Now, Told } from "./types";
 
@@ -56,8 +57,9 @@ const inEnglishLetters = (text: string): string =>
   borrowedWords.reduce((words, [borrowed, english]) => words.replace(borrowed, english), text);
 
 type LineInput = Now & {
+  readonly who?: Teammate;
   readonly line: SpokenLine;
-  readonly told: Pick<Told, "facts" | "ran"> & { readonly detail?: string };
+  readonly told: Pick<Told, "ran"> & { readonly facts: readonly SpokenLine[]; readonly detail?: string };
   readonly heard: string;
 };
 
@@ -103,6 +105,7 @@ const POINTS_AT_THE_SCREEN = /\bon (the|my|his|your) screen\b|screen-ல|screen 
 
 const FINISHED = /[.?!।…]["'”’)]*\s*$/;
 const mustBeMentioned = [/debug/i, /release|deploy|version/i, /\b(slow|slowly|slower)\b/i, /crash/i, /\b(memory|cpu|ram)\b/i, /network|internet/i, /database|\bdb\b/i, /traffic|hack|virus|attack/i];
+const teamMustBeMentioned = [/\b(told|promised|called|emailed|refund\w*|discount\w*|lawyer|contract)\b/i, /\b(server|logs?)\b/i];
 
 const scripts: Record<Language, (text: string) => boolean> = {
   tamil: (text) => /\p{Script=Tamil}/u.test(text) && !/\p{Script=Devanagari}/u.test(text),
@@ -111,7 +114,8 @@ const scripts: Record<Language, (text: string) => boolean> = {
 };
 
 export function lineIsTrue(input: LineInput): boolean {
-  const { level, state, line, told, heard } = input;
+  const { level, state, who = "selvam", line, told, heard } = input;
+  const mentions = who === "selvam" ? mustBeMentioned : [...mustBeMentioned, ...teamMustBeMentioned];
   const screen = told.ran.includes("look_up") ? (told.detail ?? "").replace(/(\d)Gi?\b/g, "$1 GB") : "";
   const seen = screen === "" ? 0 : screen.trim().split("\n").length - 1;
   const facts = `${told.facts.map((fact) => `${fact.text} ${fact.subtitle}`).join(" ")} ${screen} ${seen} ${Math.max(0, seen - 1)}`;
@@ -121,11 +125,11 @@ export function lineIsTrue(input: LineInput): boolean {
     !(told.ran.includes("look_up") && POINTS_AT_THE_SCREEN.test(said)) &&
     FINISHED.test(line.text) &&
     FINISHED.test(line.subtitle) &&
-    !/\bSelvam\b/.test(line.subtitle) &&
-    scripts[state.language](line.text) &&
+    !new RegExp(`\\b${NAME_OF[who]}\\b`).test(line.subtitle) &&
+    scripts[languageOf({ who, language: state.language })](line.text) &&
     scripts.english(line.subtitle) &&
     [line.text, line.subtitle].every((text) => numbersMatchState({ level, state, line: text, facts })) &&
     claims.every(({ words, holds }) => !words.test(said) || holds(input)) &&
-    mustBeMentioned.every((words) => !words.test(said) || words.test(facts) || words.test(inEnglishLetters(heard)))
+    mentions.every((words) => !words.test(said) || words.test(facts) || words.test(inEnglishLetters(heard)))
   );
 }

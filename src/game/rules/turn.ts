@@ -1,11 +1,13 @@
-import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
-import { agreesTo, deleteBeforeCopy, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
+import type { Action, GameEvent, GameState, Outcome, ScoreEvent } from "@/game/shapes";
+import { agreesWithSelvam, deleteBeforeCopy, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { keepOffLimits } from "./off-limits";
+import { namedIn } from "./names";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
-import type { Now, TurnInput, TurnResult } from "./types";
+import { askNamed, inTurns, isForTeam, sayDivya } from "./team";
+import type { Now, Said, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
 type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "version" | "callId" | "turn"> : never) : never;
@@ -29,7 +31,7 @@ function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput
   const saidYes = form.steps.some((step) => step.do === "yes");
   if (saidYes && changes) return form.steps.filter((step) => step.do !== "yes");
   const missed = isOnlyYes(heard) || form.steps.every((step) => step.do === "no" || isLost(step));
-  if (!(repeats || saidYes || missed) || !agreesTo(answerIn({ level, state }, heard), asked)) {
+  if (!(repeats || saidYes || missed) || !agreesWithSelvam(answerIn({ level, state }, heard), asked)) {
     return whyNot(heard) ? form.steps.map((step) => (isOther(step) || movesFiles(step) ? { do: "unclear" } : step)) : form.steps;
   }
   const rest = form.steps.filter((step) => !isAnswer(step) && !isSame(step, asked) && !isLost(step));
@@ -50,7 +52,7 @@ function answerIn({ level, state }: Now, heard: string): string {
   return heKnows ? deleteBeforeCopy(heard) : heard;
 }
 
-function askFirst(now: Now, action: Action, isAgain: boolean): SpokenLine {
+function askFirst(now: Now, action: Action, isAgain: boolean): Said {
   const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
   const all = action.do === "delete_logs" && hours === 0;
   if (!isAgain) return sayLine(now, all ? "ask_delete_all" : "ask_delete_some", { hours });
@@ -118,27 +120,31 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (state.part === 2 && isFull(state)) {
     state = { ...addScore(state, ["disk_full_again"]), outcome: "lost", pendingYes: [] };
     events.push(endedEvent({ level, state }, "lost"));
-    return { state, events, told: { facts: [sayLine({ level, state }, "lost_full")], ran: [], asked: false, detail: "" } };
+    return { state, events, told: { facts: [sayDivya({ level, state }, "orders_stopped")], ran: [], asked: false, detail: "" } };
   }
 
-  const facts: SpokenLine[] = [];
+  const facts: Said[] = [];
   const ran: Action["do"][] = [];
   const shown: string[] = [];
   const cantDo = whyNot(heard);
   const reason = cantDo ? sayLine({ level, state }, cantDo) : null;
-  const tell = (line: SpokenLine | null) => {
+  const tell = (line: Said | null) => {
     if (line && !facts.some((fact) => fact.text === line.text)) facts.push(line);
   };
   let asked = false;
   let agreed = false;
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
-  const queue: Step[] = readAnswer(input).map((action) => ({ action, confirmed: false }));
+  const named = namedIn(heard);
+  const steps = readAnswer(input).map((step) => askNamed(step, named));
+  const isAsking = waiting.length > 0 || steps.some((step) => level.riskyActions.includes(step.do));
+  const inOrder = isAsking ? [...steps.filter(isForTeam), ...steps.filter((step) => !isForTeam(step))] : steps;
+  const queue: Step[] = inOrder.map((action) => ({ action, confirmed: false }));
 
   for (let step = queue.shift(); step; step = queue.shift()) {
     const { action, confirmed } = step;
     const [question] = waiting;
-    const agrees = action.do === "yes" && question && agreesTo(answerIn({ level, state: input.state }, heard), question);
+    const agrees = action.do === "yes" && question && agreesWithSelvam(answerIn({ level, state: input.state }, heard), question);
     if (question && !agrees && (action.do === "yes" || isLost(action) || isSame(action, question))) {
       const later = queue.map((next) => next.action).filter((next) => !isAnswer(next) && !isLost(next) && !waiting.some((one) => isSame(one, next)));
       const narrows = question.do === "delete_logs" && question.keep_last_hours === 0 && wantsSomeKept(heard);
@@ -182,7 +188,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       shown.push(`$ ${command}\n${output}`);
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
-    const line = lineForStep({ level, state, before, action, refused, command: result.command, output: result.output });
+    const line = lineForStep({ level, state, named, before, action, refused, command: result.command, output: result.output });
     tell(isOther(action) && reason ? reason : line);
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
   }
@@ -190,14 +196,14 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (agreed) tell(reason);
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
   state = { ...state, pendingYes: [...waiting] };
-  if (wasFull && !isFull(state) && ran.findLast((name) => name !== "wont_do") === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));
+  if (wasFull && !isFull(state) && ran.findLast((name) => name !== "wont_do") === "delete_logs") facts.push(sayDivya({ level, state }, "orders_back"));
   const outcome = outcomeAfter({ level, state });
   if (outcome) {
     state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };
     if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
     events.push(endedEvent({ level, state }, outcome));
   }
-  return { state, events, told: { facts, ran, asked, detail: shown.join("\n") } };
+  return { state, events, told: { facts: inTurns({ level, state }, { named, facts }), ran, asked, detail: shown.join("\n") } };
 }
 
 export function giveHint({ level, state, turn }: Now & { readonly turn: number }): TurnResult {
