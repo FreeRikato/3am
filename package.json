@@ -12,8 +12,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "verify": "bun scripts/verify.ts",
-    "verify:paid": "bun scripts/verify-paid.ts"
+    "play": "bun --tsconfig-override=scripts/tsconfig.json scripts/play.ts",
+    "verify": "bun --tsconfig-override=scripts/tsconfig.json scripts/verify.ts",
+    "verify:paid": "bun --tsconfig-override=scripts/tsconfig.json scripts/verify-paid.ts",
+    "verify:players": "bun --tsconfig-override=scripts/tsconfig.json scripts/players.ts"
   },
   "dependencies": {
     "just-bash": "3.6.5",

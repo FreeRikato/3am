@@ -39,6 +39,7 @@ const playwrightSpec = z.object({
 });
 
 const playwrightSuite = z.object({
+  title: z.string(),
   specs: z.array(playwrightSpec),
   get suites() {
     return z.array(playwrightSuite).optional();
@@ -69,10 +70,13 @@ export function readVitest(path: string): Check[] {
   });
 }
 
-const specsIn = (suite: z.infer<typeof playwrightSuite>): z.infer<typeof playwrightSpec>[] => [
-  ...suite.specs,
-  ...(suite.suites ?? []).flatMap(specsIn),
-];
+type Group = Check["group"];
+type GroupedSpec = z.infer<typeof playwrightSpec> & { readonly group: Group };
+
+function specsIn(suite: z.infer<typeof playwrightSuite>, parent: Group = "scaffold"): GroupedSpec[] {
+  const group = suite.title === "engine" ? "engine" : parent;
+  return [...suite.specs.map((spec) => ({ ...spec, group })), ...(suite.suites ?? []).flatMap((inner) => specsIn(inner, group))];
+}
 
 const playwrightStatus = { expected: "passed", unexpected: "failed", flaky: "failed", skipped: "not run" } as const;
 
@@ -80,10 +84,10 @@ export function readPlaywright(path: string): Check[] {
   if (!existsSync(path)) return [];
   return playwrightReport
     .parse(readJson(path))
-    .suites.flatMap(specsIn)
+    .suites.flatMap((suite) => specsIn(suite))
     .flatMap((spec) =>
       spec.tests.map((run) => ({
-        group: "scaffold",
+        group: spec.group,
         layer: "browser",
         name: spec.title,
         status: playwrightStatus[run.status],

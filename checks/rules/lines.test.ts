@@ -22,6 +22,18 @@ describe("engine", () => {
     expect(says(cleared, "I deleted the old logs.", undefined, "", ["delete_logs"])).toBe(true);
   });
 
+  test("a false claim is caught when English words are written in Tamil or Hindi letters", () => {
+    const tamil = { ...full, language: "tamil" } as const;
+    const hindi = { ...full, language: "hindi" } as const;
+    expect(says(tamil, "Okay", "பழைய லாக்ஸ் டெலிட் பண்ணிட்டேன்.")).toBe(false);
+    expect(says(tamil, "Okay", "ஆர்டர்ஸ் வருது.")).toBe(false);
+    expect(says(tamil, "Okay", "டீபக் லாகிங் ஆன்ல இருக்கு.")).toBe(false);
+    expect(says(hindi, "Okay", "पुराने लॉग्स डिलीट कर दिए।")).toBe(false);
+    expect(says(hindi, "Okay", "ऑर्डर्स आ रहे हैं।")).toBe(false);
+    expect(says({ ...cleared, language: "tamil" }, "Okay", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(false);
+    expect(says(tamil, "Okay", "டிஸ்க் ஃபுல் ஆயிடுச்சு.")).toBe(true);
+  });
+
   test("a wrong claim about orders, debug logging or the fix is refused", () => {
     expect(says(full, "Orders are coming in now.")).toBe(false);
     expect(says(cleared, "Orders are coming in now.")).toBe(true);

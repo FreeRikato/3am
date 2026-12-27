@@ -16,7 +16,7 @@ describe("scaffold", () => {
   });
 
   test("every action has at least one order", () => {
-    expect(new Set(all.map((order) => order.expected.do))).toEqual(new Set(actionNames));
+    expect(new Set(all.flatMap((order) => order.expected.map((step) => step.do)))).toEqual(new Set(actionNames));
   });
 
   test("every line with Tamil or Hindi script is marked for a native speaker", () => {

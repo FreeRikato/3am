@@ -1,4 +1,4 @@
-import type { BrainForm } from "@/game/shapes";
+import type { Action, BrainForm } from "@/game/shapes";
 import type { Brain } from "./index";
 
 export function createFakeBrain(answers: Readonly<Record<string, BrainForm>>): Brain {
@@ -8,3 +8,43 @@ export function createFakeBrain(answers: Readonly<Record<string, BrainForm>>): B
     writeLine: async ({ example }) => example,
   };
 }
+
+const keywords: readonly (readonly [RegExp, (heard: string) => Action])[] = [
+  [/what (would|if|happens)|how long/, () => ({ do: "answer_question" })],
+  [/^(no|don'?t|stop|wait)\b/, () => ({ do: "no" })],
+  [/^(yes|yeah|ok|okay|sure|go ahead|do it)\b/, () => ({ do: "yes" })],
+  [/^(run|look up) /, (heard) => ({ do: "look_up", command: heard.replace(/^(run|look up) /, "") })],
+  [/^tell (the )?team /, (heard) => ({ do: "team_message", text: heard.replace(/^tell (the )?team /, "") })],
+  [/what('s| is) (a )?(release|debug)/, (heard) => ({ do: "explain", topic: heard.includes("release") ? "release" : "debug_logging" })],
+  [/debug.*off|off.*debug|turn it off/, () => ({ do: "turn_off_debug" })],
+  [/undo|roll ?back/, () => ({ do: "undo_release" })],
+  [/delete|clear|clean/, (heard) => ({ do: "delete_logs", keep_last_hours: hoursIn(heard) })],
+  [/writing|why.*(grow|climb|log)/, () => ({ do: "find_log_writer" })],
+  [/space|big/, () => ({ do: "find_big" })],
+  [/graph/, () => ({ do: "open_page", page: "graphs" })],
+  [/release/, () => ({ do: "open_page", page: "releases" })],
+  [/shop|page/, () => ({ do: "open_page", page: "shop" })],
+  [/error|log/, () => ({ do: "check_errors" })],
+  [/more disk|bigger/, () => ({ do: "add_disk" })],
+  [/disk/, () => ({ do: "check_disk" })],
+  [/restart|reboot/, () => ({ do: "restart" })],
+];
+
+function hoursIn(heard: string): number {
+  if (/everything|all/.test(heard)) return 0;
+  return Number(/(\d+(\.\d+)?)\s*h/.exec(heard)?.[1] ?? 4);
+}
+
+function guess(part: string): Action {
+  const match = keywords.find(([words]) => words.test(part));
+  return match ? match[1](part) : { do: "unclear" };
+}
+
+export const keywordBrain: Brain = {
+  understand: async ({ heard }) => {
+    const parts = heard.toLowerCase().split(/,? (?:and )?then /).map((part) => part.trim()).filter(Boolean).slice(0, 3);
+    const steps = (parts.length > 0 ? parts : [""]).map(guess);
+    return { steps, say: heard || "unclear" };
+  },
+  writeLine: async ({ example }) => example,
+};

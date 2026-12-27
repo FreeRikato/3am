@@ -1,0 +1,127 @@
+import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
+import { isFull, passMinutes } from "./disk";
+import { lineForStep, sayLine } from "./facts";
+import { soundsLikeNo } from "./refusal";
+import { hasWon } from "./score";
+import type { Now, TurnInput, TurnResult } from "./types";
+
+type Step = { readonly action: Action; readonly confirmed: boolean };
+type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "version" | "callId" | "turn"> : never) : never;
+
+const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
+
+const eventFor = (state: GameState, body: EventBody): GameEvent => ({
+  version: 2,
+  callId: state.callId,
+  turn: state.turn,
+  ...body,
+});
+
+const addScore = (state: GameState, kinds: readonly Exclude<ScoreEvent["kind"], "orders_saved">[]): GameState => ({
+  ...state,
+  scoreEvents: [...state.scoreEvents, ...kinds.map((kind) => ({ kind, turn: state.turn }))],
+});
+
+function scoreStep(before: GameState, after: GameState, action: Action, shown: string): GameState {
+  const known = (kind: ScoreEvent["kind"]) => before.scoreEvents.some((event) => event.kind === kind);
+  const sawCause =
+    (action.do === "find_log_writer" && before.settings.debugLogging) ||
+    (action.do === "open_page" && action.page === "releases") ||
+    shown.includes("LOG_LEVEL=debug");
+  const lostEvidence = action.do === "delete_logs" && action.keep_last_hours === 0 && before.disk.logsGb > 0;
+  return addScore(after, [
+    ...(isFull(before) && !isFull(after) ? (["app_back"] as const) : []),
+    ...(sawCause && !known("cause_found") ? (["cause_found"] as const) : []),
+    ...(before.settings.debugLogging && !after.settings.debugLogging ? (["cause_fixed"] as const) : []),
+    ...(lostEvidence ? (["risky_move", "evidence_lost"] as const) : []),
+  ]);
+}
+
+function outcomeAfter({ level, state }: Now): Outcome | null {
+  if (state.pendingYes.length > 0 || isFull(state)) return null;
+  if (hasWon({ level, state })) return "won";
+  return state.part === 1 ? "second_call" : null;
+}
+
+const hasEnded = ({ state, turn }: { readonly state: GameState; readonly turn: number }): boolean =>
+  turn <= state.turn || state.outcome !== null;
+
+export async function takeTurn(input: TurnInput): Promise<TurnResult> {
+  const { level, turn, heard, form, server, minutes } = input;
+  if (hasEnded(input)) return { state: input.state, events: [] };
+
+  const late = passMinutes({ level, state: input.state, minutes });
+  let state: GameState = { ...late, turn, talk: [...late.talk, { who: "player", text: heard }] };
+  const events: GameEvent[] = [eventFor(state, { type: "heard", text: heard })];
+  if (state.part === 2 && isFull(state)) {
+    state = { ...addScore(state, ["disk_full_again"]), outcome: "lost", pendingYes: [] };
+    events.push(eventFor(state, { type: "ended", outcome: "lost" }));
+    return { state, events, told: { facts: [sayLine({ level, state }, "lost_full")], ran: [], asked: false, detail: "" } };
+  }
+
+  const facts: SpokenLine[] = [];
+  const ran: Action["do"][] = [];
+  const shown: string[] = [];
+  let asked = false;
+  let waiting: readonly Action[] = state.pendingYes;
+  const wasFull = isFull(state);
+  const queue: Step[] = form.steps.map((action) => ({ action, confirmed: false }));
+
+  for (let step = queue.shift(); step; step = queue.shift()) {
+    const { action, confirmed } = step;
+    if (action.do === "yes" && waiting.length > 0) {
+      if (soundsLikeNo(heard)) {
+        facts.push(sayLine({ level, state }, "yes_or_no"));
+        asked = true;
+        break;
+      }
+      queue.unshift(...waiting.map((next, index) => ({ action: next, confirmed: index === 0 })));
+      waiting = [];
+      continue;
+    }
+    if (action.do === "no" && waiting.length > 0) {
+      waiting = [];
+      facts.push(sayLine({ level, state }, "cancelled"));
+      continue;
+    }
+    if (level.riskyActions.includes(action.do) && !confirmed) {
+      waiting = [action, ...queue.map((next) => next.action).filter((next) => !isAnswer(next))];
+      const all = action.do === "delete_logs" && action.keep_last_hours === 0;
+      const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
+      facts.push(sayLine({ level, state }, all ? "ask_delete_all" : "ask_delete_some", hours));
+      asked = true;
+      break;
+    }
+    const before = state;
+    const result = await server.run({ level, state, action });
+    state = scoreStep(before, result.state, action, result.output);
+    const refused = result.refused === true;
+    if (!refused) ran.push(action.do);
+    if (result.output !== "" || result.page) {
+      const { command, output, page = null } = result;
+      shown.push(output);
+      events.push(eventFor(state, { type: "screen", command, output, page }));
+    }
+    facts.push(lineForStep({ level, state, before, action, refused }));
+  }
+
+  if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
+  state = { ...state, pendingYes: [...waiting] };
+  if (wasFull && !isFull(state)) facts.push(sayLine({ level, state }, "orders_back"));
+  const outcome = outcomeAfter({ level, state });
+  if (outcome) {
+    state = { ...state, outcome };
+    if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
+    events.push(eventFor(state, { type: "ended", outcome }));
+  }
+  return { state, events, told: { facts, ran, asked, detail: shown.join("\n") } };
+}
+
+export function hangUp({ level, state, turn }: Now & { readonly turn: number }): TurnResult {
+  if (hasEnded({ state, turn })) return { state, events: [] };
+  const down = isFull(state);
+  const outcome = down ? "lost" : hasWon({ level, state }) ? "won" : "hung_up";
+  const scored = addScore({ ...state, turn }, down ? ["hung_up_while_down"] : []);
+  const after: GameState = { ...scored, outcome, pendingYes: [] };
+  return { state: after, events: [eventFor(after, { type: "ended", outcome })] };
+}

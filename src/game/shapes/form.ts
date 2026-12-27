@@ -58,5 +58,5 @@ export const brainFormSchema = z
     steps: z.array(actionSchema).min(1).max(3),
     say: z.string().min(1).max(500),
   })
-  .meta({ id: "brain-form-v2" });
+  .meta({ title: "brain-form-v2" });
 export type BrainForm = z.infer<typeof brainFormSchema>;
