@@ -79,6 +79,8 @@ export function lineForStep({ level, state, before, action, refused, output }: A
       return say(`explain_${action.topic}`);
     case "answer_question":
       return say(answerLine(action.about, state));
+    case "wont_do":
+      return say(`wont_do_${action.about}`);
     case "add_disk":
     case "off_topic":
     case "unclear":

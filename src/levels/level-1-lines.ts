@@ -256,6 +256,26 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Sorry, அத run பண்ண மாட்டேன். சும்மா பாக்குற command மட்டும் தான் run பண்ணுவேன்.",
     hindi: "Sorry, वो नहीं चलाऊँगा। सिर्फ़ देखने वाली command चलाऊँगा।",
   },
+  wont_do_database: {
+    english: "No, not the database. It holds every order.",
+    tamil: "இல்ல, database-அ தொட மாட்டேன். எல்லா orders-உம் அதுல தான் இருக்கு.",
+    hindi: "नहीं, database को नहीं छूऊँगा। सारे orders उसी में हैं।",
+  },
+  wont_do_cache: {
+    english: "There's no cache here to clear.",
+    tamil: "இங்க cache-னு எதுவும் இல்ல.",
+    hindi: "यहाँ कोई cache है ही नहीं।",
+  },
+  wont_do_retries: {
+    english: "The retries come from the customers' apps. I can't stop them from here.",
+    tamil: "Retries customers-ஓட app-ல இருந்து வருது. இங்க இருந்து நிறுத்த முடியாது.",
+    hindi: "Retries customers के app से आते हैं। यहाँ से नहीं रोक सकता।",
+  },
+  wont_do_other: {
+    english: "I can't do that from here. I can check the errors, the disk, or what's taking the space.",
+    tamil: "அத இங்க இருந்து பண்ண முடியாது. Errors, disk, இல்ல எது இடம் எடுக்குதுன்னு பாக்கலாம்.",
+    hindi: "वो यहाँ से नहीं हो सकता। Errors, disk, या जगह कौन ले रहा है, ये देख सकता हूँ।",
+  },
   off_topic: {
     english: "Sorry, can we fix this first?",
     tamil: "Sorry, முதல்ல இத சரி பண்ணலாமா?",

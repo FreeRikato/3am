@@ -2,6 +2,7 @@ import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } fr
 import { agreesTo, soundsLikeNo } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
+import { keepOffLimits } from "./off-limits";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import type { Now, TurnInput, TurnResult } from "./types";
 
@@ -10,7 +11,8 @@ type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "ver
 
 const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
 
-function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[] {
+function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput): readonly Action[] {
+  const form = { steps: keepOffLimits(heard, written) };
   const [asked] = state.pendingYes;
   if (!asked) {
     const { offered } = state;

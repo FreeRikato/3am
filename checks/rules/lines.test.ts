@@ -69,6 +69,7 @@ describe("engine", () => {
       { do: "yes" }, { do: "no" }, { do: "answer_question", about: "problem" }, { do: "answer_question", about: "deleting" }, { do: "answer_question", about: "time" },
       { do: "answer_question", about: "next_step" }, { do: "look_up", command: "grep -c ERROR /var/log/shop/app.log" }, { do: "look_up", command: "cat /nothing" },
       { do: "off_topic" }, { do: "unclear" },
+      { do: "wont_do", about: "database" }, { do: "wont_do", about: "cache" }, { do: "wont_do", about: "retries" }, { do: "wont_do", about: "other" },
       { do: "open_page", page: "shop" }, { do: "open_page", page: "graphs" }, { do: "open_page", page: "releases" },
       { do: "team_message", text: "Hi" }, { do: "look_up", command: "ls /" }, { do: "look_up", command: "rm x" },
       { do: "explain", topic: "debug_logging" }, { do: "explain", topic: "disk" }, keepFourHours, deleteEverything,

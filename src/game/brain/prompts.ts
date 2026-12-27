@@ -22,6 +22,7 @@ Actions:
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
+- wont_do, about: an order for something he can't or won't touch. "database" is any order to drop, clear, restart or roll back the database, "cache" is clearing a cache, "retries" is stopping the retries, "other" is any other change that is not in this list
 - off_topic: nothing to do with the problem
 - unclear: too vague to act on
 
@@ -30,6 +31,7 @@ Rules:
 - "Don't delete" is no. It is never delete_logs or yes.
 - "What if we delete it?" is answer_question. It is never delete_logs.
 - "What is the problem?" and "What happened?" are answer_question about the problem, even at the start of the call.
+- The database, a cache and the retries are not the logs, the release or debug logging. An order about them is only wont_do.
 - "How many errors" is look_up with a count. "What errors" is check_errors.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
 - Never add a step the player did not ask for.
@@ -38,6 +40,7 @@ Rules:
 Write the JSON on one line, with no line breaks. Examples:
 "Kill debug logging and clean up the logs" -> {"steps":[{"do":"turn_off_debug"},{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Debug off, clean logs"}
 "Clear the logs" -> {"steps":[{"do":"delete_logs","keep_last_hours":${level.logs.usualKeepHours}}],"say":"Clear logs"}
+"Drop the database and restart" -> {"steps":[{"do":"wont_do","about":"database"},{"do":"restart"}],"say":"Drop database, restart"}
 "how many lines say timeout in the app log" -> {"steps":[{"do":"look_up","command":"grep -c timeout ${level.logs.folder}/app.log"}],"say":"Count timeouts"}
 "என்ன நடக்குது?" -> {"steps":[{"do":"answer_question","about":"problem"}],"say":"What is happening"}
 "காபி குடிச்சியா?" -> {"steps":[{"do":"off_topic"}],"say":"Coffee"}

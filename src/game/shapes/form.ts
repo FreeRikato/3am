@@ -30,6 +30,11 @@ const answerQuestion = z.strictObject({
   about: z.enum(["problem", "deleting", "time", "next_step"]),
 });
 
+const wontDo = z.strictObject({
+  do: z.literal("wont_do"),
+  about: z.enum(["database", "cache", "retries", "other"]),
+});
+
 const withoutBlanks = z.strictObject({
   do: z.enum([
     "check_errors",
@@ -47,7 +52,7 @@ const withoutBlanks = z.strictObject({
   ]),
 });
 
-const withBlanks = [deleteLogs, openPage, teamMessage, explain, lookUp, answerQuestion] as const;
+const withBlanks = [deleteLogs, openPage, teamMessage, explain, lookUp, answerQuestion, wontDo] as const;
 
 export const actionSchema = z.discriminatedUnion("do", [...withBlanks, withoutBlanks]);
 export type Action = z.infer<typeof actionSchema>;

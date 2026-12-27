@@ -19,6 +19,7 @@ const keywords: readonly (readonly [RegExp, (heard: string) => Action])[] = [
   [/^(yes|yeah|ok|okay|sure|go ahead|do it)\b/, () => ({ do: "yes" })],
   [/^(run|look up) /, (heard) => ({ do: "look_up", command: heard.replace(/^(run|look up) /, "") })],
   [/^tell (the )?team /, (heard) => ({ do: "team_message", text: heard.replace(/^tell (the )?team /, "") })],
+  [/database|cache|retr(y|ies)/, (heard) => ({ do: "wont_do", about: heard.includes("database") ? "database" : heard.includes("cache") ? "cache" : "retries" })],
   [/what('s| is) (a )?(release|debug)/, (heard) => ({ do: "explain", topic: heard.includes("release") ? "release" : "debug_logging" })],
   [/debug.*off|off.*debug|turn it off/, () => ({ do: "turn_off_debug" })],
   [/undo|roll ?back/, () => ({ do: "undo_release" })],

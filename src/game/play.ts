@@ -31,7 +31,7 @@ const stateEvent = (state: GameState): GameEvent => ({ ...ids(state), type: "sta
 export function createGame({ level, brain, server, store, onLine }: GameParts) {
   async function lineFor(state: GameState, told: Told, { heard, signal }: Say): Promise<SpokenLine> {
     const example = join(told.facts);
-    if (told.asked || told.ran.every((name) => name === "unclear")) return example;
+    if (told.asked || told.ran.includes("wont_do") || told.ran.every((name) => name === "unclear")) return example;
     const fromScreen = told.ran.every((name) => name === "look_up") && told.facts.length === told.ran.length;
     const written = await brain.writeLine({ level, state, heard, who: "selvam", example, detail: told.detail, fromScreen, signal });
     const used = lineIsTrue({ level, state, line: written, told, heard }) ? written : example;

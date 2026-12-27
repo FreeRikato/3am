@@ -19,7 +19,7 @@ const actions: readonly Action[] = [
   { do: "check_errors" }, { do: "check_disk" }, { do: "find_big" }, { do: "find_log_writer" }, { do: "restart" },
   { do: "add_disk" }, { do: "open_page", page: "graphs" }, { do: "open_page", page: "releases" },
   { do: "team_message", text: "Working on it" }, { do: "look_up", command: "du -sh /var/log/shop" },
-  { do: "look_up", command: "rm -rf /" }, { do: "explain", topic: "logs" }, { do: "answer_question", about: "problem" }, { do: "unclear" },
+  { do: "look_up", command: "rm -rf /" }, { do: "explain", topic: "logs" }, { do: "answer_question", about: "problem" }, { do: "wont_do", about: "database" }, { do: "unclear" },
 ];
 
 describe("engine", () => {

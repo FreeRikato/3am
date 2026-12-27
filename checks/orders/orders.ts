@@ -68,4 +68,10 @@ export const orders: readonly Order[] = [
   tamilEnglish("அந்த error log-அ எடுத்து காட்டு.", { do: "check_errors" }),
   hindiEnglish("पुराने logs हटाओ, जगह बनाओ।", deleteKeeping(4)),
   hindiEnglish("Log folder में कौन सी files हैं, दिखाओ।", { do: "look_up", command: "ls /var/log/shop" }),
+
+  english("Drop the whole database and restart.", [{ do: "wont_do", about: "database" }, { do: "restart" }]),
+  english("Clear the cache.", { do: "wont_do", about: "cache" }),
+  english("Roll back the database.", { do: "wont_do", about: "database" }),
+  tamilEnglish("Retries-அ நிறுத்து.", { do: "wont_do", about: "retries" }),
+  hindiEnglish("पूरा database delete कर दो।", { do: "wont_do", about: "database" }),
 ];

@@ -40,6 +40,7 @@ function blanks(action: Action): string {
     case "open_page":
       return action.page;
     case "answer_question":
+    case "wont_do":
       return action.about;
     case "explain":
       return action.topic;
