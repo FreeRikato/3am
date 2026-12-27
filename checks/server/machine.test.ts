@@ -46,6 +46,14 @@ describe("engine", () => {
     }
   });
 
+  test("only services that are there have a status, and folders add up", async () => {
+    expect(await run("systemctl status nginx")).toBe("Unit nginx.service could not be found.");
+    expect((await order(stateWith(), { do: "look_up", command: "systemctl status nginx" })).told?.facts[0]?.subtitle).toBe(level1.lines.look_up_nothing.english);
+    expect(await run("systemctl status shop.service")).toContain("Orders: failing");
+    expect(await run("systemctl status postgresql")).toMatch(/^postgresql\.service\n +Active: active \(running\)$/);
+    expect(await run("du -sh /srv/*")).toBe("20G\t/srv/shop");
+  });
+
   test("sorting puts the biggest first", async () => {
     const memory = (await run("ps aux --sort=-%mem")).split("\n").slice(1).map((line) => Number(line.trim().split(/\s+/)[3]));
     expect(memory.length).toBeGreaterThan(5);

@@ -31,7 +31,7 @@ function pageLine(page: string, full: boolean, undone: boolean): LineId {
   return undone ? "page_releases_undone" : "page_releases";
 }
 
-const FOUND_NOTHING = /^\s*$|No such file or directory|cannot access/;
+const FOUND_NOTHING = /^\s*$|No such file or directory|cannot access|could not be found/;
 
 function refusedLine({ level, state }: Now): LineId {
   const lastSaid = state.talk.findLast((line) => line.who === "selvam")?.text ?? "";

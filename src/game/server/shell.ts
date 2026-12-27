@@ -59,9 +59,12 @@ function serverCommands(now: Now) {
     return ok(listed);
   });
 
-  const systemctl = defineCommand("systemctl", async () =>
-    ok(`shop.service - Online shop\n  Active: active (running)\n  Orders: ${isFull(now.state) ? "failing" : "working"}\n  Logs: ${logs}G\n`),
-  );
+  const systemctl = defineCommand("systemctl", async ([, service = "shop"]) => {
+    const name = service.replace(/\.service$/, "");
+    if (name === "shop") return ok(`shop.service - Online shop\n  Active: active (running)\n  Orders: ${isFull(now.state) ? "failing" : "working"}\n  Logs: ${logs}G\n`);
+    const isRunning = now.level.machine.processes.some(({ kind, command }) => kind === "system" && command.includes(name));
+    return ok(isRunning ? `${name}.service\n  Active: active (running)\n` : `Unit ${name}.service could not be found.\n`);
+  });
 
   const wc = defineCommand("wc", async (args, { fs, cwd, stdin }) => {
     const only = args.filter((arg) => arg.startsWith("-"));

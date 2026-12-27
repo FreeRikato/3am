@@ -10,7 +10,7 @@ Actions:
 - check_disk: how full the disk is
 - find_big: what is taking up the space
 - find_log_writer: what is writing so much, or why the logs grow
-- delete_logs, keep_last_hours: delete or clear logs. Only "everything" or "all" is 0. "Old logs", or no number, is ${level.logs.usualKeepHours}. Half an hour is 0.5
+- delete_logs, keep_last_hours: delete or clear logs, log files or the log folder. Only "everything" or "all" is 0. "Old logs", or no number of hours, is ${level.logs.usualKeepHours}. Use 0.5 only for "half an hour"
 - turn_off_debug: turn debug logging off
 - undo_release: undo or roll back the release
 - restart: restart the app or server
@@ -22,7 +22,7 @@ Actions:
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
-- wont_do, about: an order for something he can't or won't touch. "database" is any order to drop, clear, restart or roll back the database, "cache" is clearing a cache, "retries" is stopping the retries, "other" is any other change that is not in this list
+- wont_do, about: an order for something he can't or won't touch. "database" is any order to drop, clear, restart or roll back the database, "cache" is clearing a cache, "retries" is stopping the retries, "other" is a change that fits nothing in this list and is not about logs
 - off_topic: nothing to do with the problem
 - unclear: too vague to act on
 

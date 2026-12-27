@@ -35,7 +35,7 @@ export const level1 = levelFactsSchema.parse({
       { kind: "system", user: "root", pid: 412, parent: 1, tty: "?", stat: "Ss", cpuPercent: 0.1, memoryMb: 38, virtualMb: 74, command: "/usr/lib/systemd/systemd-journald" },
       { kind: "system", user: "root", pid: 803, parent: 1, tty: "?", stat: "Ss", cpuPercent: 0, memoryMb: 9, virtualMb: 15, command: "sshd: /usr/sbin/sshd -D" },
       { kind: "system", user: "postgres", pid: 871, parent: 1, tty: "?", stat: "Ss", cpuPercent: 1.2, memoryMb: 640, virtualMb: 2210, command: "/usr/lib/postgresql/16/bin/postgres" },
-      { kind: "app", user: "shop", pid: 1184, parent: 1, tty: "?", stat: "Ssl", cpuPercent: 6.5, memoryMb: 412, virtualMb: 1098, command: "node /srv/shop/server.js" },
+      { kind: "app", user: "shop", pid: 1184, parent: 1, tty: "?", stat: "Ssl", cpuPercent: 6.5, memoryMb: 412, virtualMb: 1098, command: "node server.js" },
       { kind: "session", user: "selvam", pid: 6120, parent: 803, tty: "pts/0", stat: "Ss", cpuPercent: 0, memoryMb: 6, virtualMb: 10, command: "-bash" },
     ],
   },

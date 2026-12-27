@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
 import { brainFormSchema, orderFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
+import { settleHours } from "./hours";
 import type { Brain } from "./index";
 import { linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
 
@@ -58,6 +59,7 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
 
   return {
     async understand({ level, state, heard, onlyOrders, signal }): Promise<BrainForm> {
+      const settle = (form: BrainForm): BrainForm => ({ ...form, steps: settleHours({ level, state, heard }, form.steps) });
       const question = {
         name: "order",
         schema: onlyOrders ? orderFormSchema : brainFormSchema,
@@ -66,14 +68,14 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
         signal,
       };
       try {
-        return await ask({ ...question, temperature: 0 });
+        return settle(await ask({ ...question, temperature: 0 }));
       } catch (error: unknown) {
         const { kind } = note(error);
         if (kind === "cap" || kind === "key") throw error;
       }
       await new Promise((done) => setTimeout(done, PAUSE_BEFORE_RETRY_MS));
       try {
-        return await ask({ ...question, temperature: 0.3 });
+        return settle(await ask({ ...question, temperature: 0.3 }));
       } catch (error: unknown) {
         if (note(error).kind !== "answer") throw error;
         return { steps: [{ do: "unclear" }], say: "unclear" };

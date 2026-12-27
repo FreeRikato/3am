@@ -102,5 +102,5 @@ export function serverFiles(now: Now): ServerFile[] {
 
 export function folderSizes({ level, state }: Now): ReadonlyMap<string, number> {
   const { used, logs, other } = wholeGb(state);
-  return new Map([["/", used], ["/srv", other], ["/var", logs], ["/var/log", logs], [level.logs.folder, logs]]);
+  return new Map([["/", used], ["/srv", other], ["/srv/shop", other], ["/var", logs], ["/var/log", logs], [level.logs.folder, logs]]);
 }

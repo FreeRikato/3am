@@ -21,11 +21,13 @@ const plain = (text: string): string =>
 
 const DOES_NOT_MATTER =
   /\b(i )?(really )?(dont|do not) (really )?(care|give a (damn|shit))( about (that|it|this|them|anything)| what happens)?\b|\b(it )?(doesnt|does not) matter\b|\b(mujhe |koi )?(farak|fark) nahi(n)? padta\b|(எனக்கு )?கவலை\s*இல்ல\S*|(मुझे |कोई )?फर्क नहीं पडता|(मुझे |कोई )?परवाह नहीं/g;
+const NO_MORE_TALK =
+  /\b(dont|do not|stop) (confirm|confirming|ask|asking|repeating)( me)?( again)?\b|\bnot another word\b|\bno more questions\b|(अब )?(और |एक शब्द |कुछ )?नहीं सुन(ना|ूंगा|ूंगी)|(अब )?(और )?(confirm|कन्फर्म) मत कर\S*|(confirm|கன்ஃபார்ம்) பண்ணாத\S*/g;
 const LEAVE_NOTHING =
   /\b(dont|do not) (leave|keep|spare|skip) (anything|a thing|a single \S+|any of (it|them)|any logs?)\b|\b(kuch|ek) (bhi )?(\S+ )?mat (chh?od|bacha)\S*|(எதையும்|எதுவும்|ஒண்ணும்|ஒண்ணையும்|ஒரு \S+)\s*(மிச்சம் )?(விடாத|விட்டுடாத|வைக்காத|வச்சுக்காத)\S*|(कुछ|एक) (भी )?(\S+ )?मत (छोड|बचा)\S*/g;
 
 export function soundsLikeNo(heard: string): boolean {
-  const aboutTheOrder = plain(heard).replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
+  const aboutTheOrder = plain(heard).replace(NO_MORE_TALK, " ").replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
   return NO_WORDS.some((words) => words.test(aboutTheOrder));
 }
 
@@ -73,6 +75,9 @@ const TAMIL_STATEMENT = /(றேன்|ட்டேன்|ண்ணேன்|ன
 const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|ாங்களா|லாமா|ட்டுமா|ணுமா|குமா|யுமா|ருமா|டுமா|னுமா|ருக்கா|சரியா|றியா|றீங்களா)$/;
 
 const KEEPING = /(^| )(keep|leave|save|vechuko)( |$)|வச்சு|வெச்சு|வைங்க|வைச்சு|விட்டுடு|(^| )(रखो|रख|रखना|रखिए|छोडो|छोड)( |$)/;
+const SEE_LATER =
+  /बाद में .*देख(ेंगे|ूंगा|ूंगी)|(அப்புறமா?|அப்பறமா?|பின்னாடி) .*(பாத்துக்கலாம்|பாக்கலாம்)|^(?:(?:we will|ill|lets) )?(look|check|see|deal|fix|figure) .*later$/;
+const NEXT_ORDER = / (?:and|then|aur|और|फिर|அப்புறம்) /;
 const HALF_AN = /(half( an?)?|அரை|आध[ेा]|aadh[ae]) (?=hour|மணி|घंट|ghant)/g;
 const ONE = /(one|an|the last|ஒரு|एक|ek) (?=hour( |$)|மணி|घंट|ghant)/g;
 const HOURS = /(\d+(?:\.\d+)?) *(?:hours?|hrs?|மணி|घंट|mani|ghant)/g;
@@ -97,13 +102,17 @@ export function agreesTo(heard: string, asked: Action): boolean {
   const leavesNothing = asked.do === "delete_logs" && asked.keep_last_hours === 0;
   const said = leavesNothing ? plain(heard).replace(LEAVE_NOTHING, " ") : plain(heard);
   if (soundsLikeNo(said.replace(/பரவாயில்ல/g, " ")) || heard.includes("?") || isAnotherThing(heard)) return false;
-  const answer = said.replace(DOES_NOT_MATTER, " ");
-  const clauses = answer
+  const answer = said.replace(NO_MORE_TALK, " ").replace(DOES_NOT_MATTER, " ");
+  const everyClause = answer
     .replace(ALREADY_AGREED, " ")
     .split(/[.,!;:।\n]+/)
     .map((clause) => clause.split(/[\s"“”()-]+/).filter(Boolean))
     .map((clause) => clause.slice(clause.findIndex((word) => !FILLERS.has(word))))
     .filter((clause) => clause.some((word) => !FILLERS.has(word)));
+  const saysDoIt = (clause: readonly string[]) =>
+    clause.some((word) => DO_IT.has(word) || DELETE.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
+  const now = everyClause.filter((clause) => !SEE_LATER.test(clause.join(" ")));
+  const clauses = now.some(saysDoIt) ? now : everyClause;
   const all = clauses.flat();
   const spoken = all.join(" ");
   if (all.length === 0 || clauses.some((clause) => ASKS_FIRST.test(clause.join(" ")))) return false;
@@ -111,11 +120,12 @@ export function agreesTo(heard: string, asked: Action): boolean {
 
   const known = (word: string) => [SOFT_YES, CLEAR_YES, DO_IT, DELETE, AROUND_A_YES, FILLERS].some((list) => list.has(word));
   const isShort = (clause: readonly string[]) => clause.filter((word) => !known(word)).length <= 1;
-  const saysDoIt = (clause: readonly string[]) =>
-    clause.some((word) => DO_IT.has(word) || DELETE.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
   const saysYes = clauses.some((clause) => CLEAR_YES.has(clause[0] ?? "") && (isShort(clause) || saysDoIt(all)));
   if (!fitsTheQuestion(spoken, saysYes, asked)) return false;
   if (saysYes) return true;
-  if (all.some((word) => OTHER_ORDERS.has(word))) return false;
+  if (all.some((word) => OTHER_ORDERS.has(word))) {
+    const opening = (clauses[0] ?? []).join(" ").split(NEXT_ORDER)[0]?.split(" ") ?? [];
+    return saysDoIt(opening) && isShort(opening) && !opening.some((word) => OTHER_ORDERS.has(word));
+  }
   return (saysDoIt(all) || (answer === said && SOFT_YES.has(all[0] ?? ""))) && isShort(all);
 }
