@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { randomFrom } from "./random";
 
 type RoomProps = { readonly light: RefObject<HTMLElement | null>; readonly withSelvam?: boolean };
 type Point = readonly [number, number];
@@ -14,14 +15,6 @@ const BODY =
 const HAIR = "M.345 .56C.25 .5 .205 .41 .215 .29C.235 .14 .36 .06 .5 .07C.62 .08 .69 .14 .7 .215C.62 .2 .56 .215 .53 .25C.52 .31 .51 .34 .49 .36C.47 .42 .44 .47 .4 .5C.39 .53 .37 .55 .345 .56Z";
 const FACE = "M.625 .268C.645 .255 .668 .255 .688 .262M.64 .318C.655 .308 .67 .308 .682 .316M.69 .49L.724 .491M.71 .432C.7 .425 .7 .415 .706 .408";
 const HEADSET = "M.455 .36C.43 .22 .44 .13 .49 .055";
-
-function randomFrom(seed: number): () => number {
-  let value = seed;
-  return () => {
-    value = (value * 16_807) % 2_147_483_647;
-    return value / 2_147_483_647;
-  };
-}
 
 function shape(path: string, [left, top]: Point, size: number): Path2D {
   const placed = new Path2D();
