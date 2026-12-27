@@ -39,17 +39,22 @@ Not a recording. The game saves itself after every turn, and the ending shows th
 
 ## Skill card
 
-Tracks four habits across calls: look before touching, ask what changed, fix safely, explain clearly.
-
-Built so far: the first three, for the call that just ended. Each shows "Yes", "Not this time" or "No chance yet".
+Tracks four habits in the call that just ended. Each shows "Yes", "Not this time" or "No chance yet".
 
 | Habit | Yes when |
 |---|---|
 | Look before touching | The first step was a look, not a change |
 | Ask what changed | He saw the debug setting while it was on, or opened the release history |
 | Fix safely | Something was changed, and not every log was deleted |
+| Explain clearly | You told Karthik what broke, what was done and whether it is over, and all of it was true |
 
-Nothing is kept between calls yet, and "explain clearly" is not scored, because Karthik is not on the call to ask for an update.
+Nothing is kept between calls.
+
+### Karthik's question
+
+"What do I tell the client?" He asks once in a game, after you have looked at two things, or after the first look in the second call. He never asks while Selvam waits for a yes, or when the disk is nearly full again.
+
+The AI fills in three blanks from your sentence, and code compares them with the real state. Saying it is fixed when it isn't counts against the skill, even if you correct it later. Your answer takes no game time. If you ignore him, only this skill shows "Not this time". You can also tell him without being asked.
 
 ## Morning report
 
@@ -57,17 +62,25 @@ Built by code from what happened: how long the fix took, what broke, what you di
 
 ## Choices come back
 
-Delete every log in the first call, and in the second call Karthik asks for the one you deleted.
+Delete every log in the first call, and the client wants to see one in the second. Tell Karthik it is fixed too early, and he repeats it to the client, then has to take it back. The lines are in [level-1.md](level-1.md#what-the-second-call-remembers).
 
 ## Customer voice notes
 
-Divya plays a message from a customer in Telugu, Bengali or Marathi, and the team tells you what it means. Each one holds a real clue. They are recorded ahead of time with [Bulbul](sarvam.md).
+Ask "what are customers saying?" and Divya plays a message, then says what it means. If you ask what they see, she offers one, once. Each holds a real clue.
+
+| Language | Clue |
+|---|---|
+| Telugu | Pay has failed since about half past two |
+| Bengali | The cart is still there, only the order fails |
+| Marathi | The app keeps trying again by itself |
+
+They were recorded once with [Bulbul v3](sarvam.md) and checked by speech to text. The files are in `src/levels/notes`, about 77 KB in all. `bun run record:notes` makes any that are missing.
 
 ## Hiding the wait
 
 While the AI works, something real happens on the call:
 
-- a short saved line, such as "ஒரு நிமிஷம், பாக்குறேன்"
+- a short saved line, such as "ஒரு நிமிஷம், பாக்குறேன்". Whoever just asked you something says it, otherwise Selvam
 - Selvam starts typing, or a message pops up on his Mac
 - at most twice a call, he posts one line in the team chat after a real finding
 

@@ -21,6 +21,7 @@ Every screen, command and line uses these.
 | Logs | `/var/log/shop` |
 | Setting | `LOG_LEVEL=debug` in `/etc/shop/shop.conf` |
 | Server | `shop-1`, 4 cores, 8 GB of memory, up 41 days. The shop app and its database run on it |
+| A failed order | Pay started failing at about 2:27. The cart is kept, only the order is not saved, and the customer's app sends it again by itself |
 | CPU and memory | Always normal: about 2% of the CPU and 28% of the memory. They are never the cause |
 | Command shown for the delete | `sudo find /var/log/shop -name '*.log' -mmin +240 -delete` |
 
@@ -28,7 +29,7 @@ The player can ask to keep any number of hours. Code works out the new size, at 
 
 The player picks Tamil, Hindi or English once, before the call, and can still mix in English.
 
-The dialogue below is the locked version, in English. It still has to be rewritten in each person's language mix. Lines marked "You" are examples of what a player might say.
+The dialogue below is the locked version, in English, and a guide to how a call goes. The game trims it: two people speak at most in one turn, and each opening takes about 10 seconds. Lines marked "You" are examples of what a player might say.
 
 ## Part 1, 2:47 AM
 
@@ -71,6 +72,19 @@ The phone rings again.
 - Divya: Orders are fine on my side.
 - Karthik: I'm not telling the client anything for ten minutes.
 
+## What the second call remembers
+
+Karthik opens the second call with what really happened in the first.
+
+| In the first call | He says |
+|---|---|
+| Nothing was said about the client | I just told the client it's fixed. |
+| You told him it was fixed | I told the client it's fixed, like we said. |
+| You told him it wasn't over | At least I told the client we're still on it. |
+| You deleted every log | The client wants to see the log from when it broke. Selvam: None left, we deleted them all. |
+
+Selvam then says how full the disk is.
+
 ## When the player says something else
 
 | Player says | What happens |
@@ -95,7 +109,7 @@ The phone rings again.
 
 | When | What happens |
 |---|---|
-| 10 seconds | Karthik: Hello? You there? |
+| 10 seconds | Karthik: Hello? You there? Hints on or off, but never while Selvam waits for a yes |
 | 30 seconds, part 1, hints on | Selvam: Should I check what's taking up the space? |
 | 30 seconds, part 2, hints on | Selvam: Should I see what's writing to the log? |
 | Disk reaches 100% in part 2 | Divya: Orders stopped again. The call is lost, with no stars. |
@@ -110,4 +124,4 @@ It changes with how the player did, with [stars and a score](game-features.md#st
 - **What you missed:** you cleared the space without asking why it filled up.
 - **Next time:** set an alert at 80%, and delete old logs automatically.
 
-Until Karthik is added in [phase 4](phases/4-team-and-ending.md), Selvam makes both calls, and Karthik and Divya are on mute. After 30 quiet seconds he offers the next look, if hints are on, and a yes runs it.
+The nudge and the hint each come once for each silence. A yes to the hint runs that look.

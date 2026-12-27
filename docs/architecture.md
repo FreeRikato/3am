@@ -35,8 +35,8 @@ sequenceDiagram
 
 | Part | Job | Never does |
 |---|---|---|
-| **Level facts** | One checked file per level: cause, clues, fixes, opening lines, and a backup line in each language for everything Selvam can say | Hold code |
-| **Game state** | One JSON object: language, disk, settings, waiting steps, talk, steps that ran, clock, score, outcome, turn number, and the call it was rewound from | Hold keys or audio |
+| **Level facts** | One checked file per level: cause, clues, fixes, Karthik's and Divya's lines, the customers' notes, and a backup line in each language for everything Selvam can say | Hold code |
+| **Game state** | One JSON object: language, disk, settings, waiting steps, talk, steps that ran, what the client was told, notes played, clock, score, outcome, turn number, and the call it was rewound from | Hold keys or audio |
 | **Brain** | Turns words into a small form, and facts into a spoken line | Run anything or decide a win |
 | **Pretend server** | Takes an action, returns the new state, command and output | Touch a real computer |
 | **Voice** | Hears and speaks, given a key, language and voice | Save a key |
@@ -65,8 +65,15 @@ The AI fills in blanks. Code writes the real command.
 - The same step twice in one order is done once. A yes when he asked nothing is dropped. If the whole order came back as a yes but the player said more, the brain is asked once more, with yes left out of the form.
 - `wont_do` is for the database, a cache, the retries and anything else he can't do. It changes nothing. If the AI turns such an order into a delete, a release undo, debug off or a restart, code refuses that step.
 - Code settles how many hours to keep from the player's own words: the time they said, 0 for everything, and the usual 4 for old logs or no number. The number the AI wrote is used only when the words are not clear.
+- `ask_team` is a question for Divya or Karthik, and `tell_client` is what the client should hear. Both are answered before a delete is asked about, and neither can change the server. "Tell them we're clearing the logs" is not an order to clear them.
 - `say` only repeats the order. It is never spoken, because it is written before anything has happened.
 - `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. `ps`, `top`, `free`, `uptime`, `date` and `stat` are ours, built from the game state in the Linux layout, and `top` prints once. Everything else is refused in character, with what he can look at instead.
+
+## Who speaks
+
+Each fact comes with the person who says it. Code groups them, puts Selvam last while he waits for a yes, and keeps at most two people. The server sends the first line with the new state, then its sound, then the second line and its sound. The browser plays one at a time. Both sounds are made at the same moment, so the second is ready when the first ends.
+
+A normal turn is still two AI calls at most: one form, and one line for Selvam.
 
 ## The spoken line
 
@@ -78,7 +85,7 @@ In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wr
 
 When a call is over, code reads its saves and sends one `review`: the report, the skills and the moments you can go back to. The browser only shows it.
 
-To rewind, the browser sends the old call and the turn. The server copies the saves before that turn into a new call, marks it, and sends back the state, Selvam's last line and his voice. The browser puts back the windows it was showing at that turn. The store still refuses old and repeated turns.
+To rewind, the browser sends the old call and the turn. The server copies the saves before that turn into a new call, marks it, and sends back the state and the last lines that were said, with their voices. The browser puts back the windows it was showing at that turn. The store still refuses old and repeated turns.
 
 ## Rules that keep it safe
 

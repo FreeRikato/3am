@@ -26,7 +26,7 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 
 ## Look: his desk
 
-Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. Captions are large and centred, with the controls at the bottom.
+Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. The phone shows who is on mute and who is speaking. On small screens a line at the top says the same. Captions are large and centred, with the speaker's name above and the line before it in small, and the controls at the bottom.
 
 ## Selvam's Mac
 
