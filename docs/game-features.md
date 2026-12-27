@@ -20,11 +20,12 @@ Code works out the score, never the AI. The clock pauses while the AI is thinkin
 
 | Points | Value |
 |---|---|
+| Each star | 10,000 |
 | Each order saved | 10 |
-| No risky moves | 5,000 |
-| Hints off | 3,000 |
 
-Deleting every log is the risky move. A lost call gets no bonus. Hints off is not counted yet, because hints are not built. The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
+Every call is scored over the same two hours of the night, from 2:47 AM. Orders come in at about 5 a minute while the shop works. If the cause is fixed, they keep counting to the end of the two hours. If you hang up with the cause still there, they count only until the disk would fill again. So a quicker fix scores more, waiting never helps, and more stars always beat fewer. A lost call scores nothing.
+
+Two hours of orders are worth 6,000 at most, so a hints off bonus of 3,000 still fits under one star. It is not counted yet. The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
 
 ## Rewind
 

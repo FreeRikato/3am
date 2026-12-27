@@ -72,14 +72,14 @@ describe("engine", () => {
     expect(kindsOf(reckless.state)).toEqual(expect.arrayContaining(["risky_move", "evidence_lost", "cause_fixed"]));
   });
 
-  test("points are 10 for each saved order and 5,000 for no risky moves", () => {
+  test("points are 10 for each saved order, and 10,000 for each star", () => {
     const saved = { kind: "orders_saved", turn: 1, count: 12 } as const;
     const fixed = { settings: { debugLogging: false, releaseUndone: false }, disk: secondCallAt(55).disk };
-    const clean = stateWith({ ...fixed, scoreEvents: [saved] });
-    const risky = stateWith({ ...fixed, scoreEvents: [saved, { kind: "risky_move", turn: 1 }] });
-    expect(countPoints({ level, state: clean })).toBe(5120);
-    expect(countPoints({ level, state: risky })).toBe(120);
-    expect(countPoints({ level, state: stateWith() })).toBe(0);
+    const lost = { kind: "evidence_lost", turn: 1 } as const;
+    expect(countPoints({ level, state: stateWith({ ...fixed, scoreEvents: [saved] }) })).toBe(30_120);
+    expect(countPoints({ level, state: stateWith({ ...fixed, scoreEvents: [saved, lost] }) })).toBe(20_120);
+    expect(countPoints({ level, state: { ...secondCallAt(64), scoreEvents: [saved] } })).toBe(10_120);
+    expect(countPoints({ level, state: stateWith({ scoreEvents: [saved] }) })).toBe(0);
   });
 
   test("nothing happens after the call has ended", async () => {

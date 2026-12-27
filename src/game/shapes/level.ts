@@ -14,6 +14,7 @@ export const levelFactsSchema = z.strictObject({
   startsAt: z.iso.time({ precision: -1 }),
   minutesPerTurn: z.number().positive(),
   ordersPerMinute: z.number().positive(),
+  scoredMinutes: z.number().positive(),
   disk: z
     .strictObject({
       sizeGb: z.number().positive(),

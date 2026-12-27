@@ -24,12 +24,24 @@ function growthGbPerMinute(level: LevelFacts, state: GameState): number {
   return state.part === 2 ? level.secondCall.growthGbPerMinute : level.logs.growthGbPerHour / 60;
 }
 
+function minutesUntilFull({ level, state }: Now): number {
+  if (isFull(state)) return 0;
+  const rate = growthGbPerMinute(level, state);
+  return rate === 0 ? Infinity : (state.disk.sizeGb - usedGb(state)) / rate;
+}
+
+const ordersBy = (level: LevelFacts, minute: number): number =>
+  Math.round(Math.min(minute, level.scoredMinutes) * level.ordersPerMinute);
+
+export function ordersIn({ level, state, minutes }: Now & { readonly minutes: number }): number {
+  const from = state.clock.elapsedSeconds / 60;
+  return ordersBy(level, from + Math.min(minutes, minutesUntilFull({ level, state }))) - ordersBy(level, from);
+}
+
 export function passMinutes({ level, state, minutes }: Now & { readonly minutes: number }): GameState {
   const { disk, clock, turn } = state;
   const rate = growthGbPerMinute(level, state);
-  const freeGb = disk.sizeGb - usedGb(state);
-  const openMinutes = rate === 0 && freeGb > 0 ? minutes : Math.min(minutes, rate === 0 ? 0 : freeGb / rate);
-  const saved = Math.floor(openMinutes * level.ordersPerMinute);
+  const saved = ordersIn({ level, state, minutes });
   return {
     ...state,
     clock: { elapsedSeconds: clock.elapsedSeconds + Math.round(minutes * 60) },

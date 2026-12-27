@@ -9,6 +9,7 @@ export const level1 = levelFactsSchema.parse({
   startsAt: "02:47",
   minutesPerTurn: 2,
   ordersPerMinute: 5,
+  scoredMinutes: 120,
   disk: { sizeGb: 200, logsGb: 180, otherGb: 20 },
   logs: { folder: "/var/log/shop", growthGbPerHour: 22.5, hoursWritten: 8, usualKeepHours: 4 },
   debugSetting: { file: "/etc/shop/shop.conf", line: "LOG_LEVEL=debug", lineWhenOff: "LOG_LEVEL=info" },

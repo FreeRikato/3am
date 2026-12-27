@@ -8,7 +8,7 @@ export const outcomeSchema = z.enum(["second_call", "won", "lost", "hung_up"]);
 export type Outcome = z.infer<typeof outcomeSchema>;
 
 const scoreEventSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("orders_saved"), turn, count: z.int().positive() }),
+  z.strictObject({ kind: z.enum(["orders_saved", "orders_after_call"]), turn, count: z.int().positive() }),
   z.strictObject({
     kind: z.enum([
       "app_back",

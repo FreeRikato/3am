@@ -1,8 +1,9 @@
-import { isFull } from "./disk";
+import type { GameState } from "@/game/shapes";
+import { isFull, ordersIn } from "./disk";
 import type { Now, Stars } from "./types";
 
 const POINTS_PER_ORDER = 10;
-const POINTS_FOR_NO_RISKY_MOVES = 5000;
+const POINTS_PER_STAR = 10_000;
 
 export const hasWon = ({ state }: Now): boolean => !state.settings.debugLogging && !isFull(state);
 
@@ -12,9 +13,16 @@ export function countStars({ state }: Now): Stars {
   return state.scoreEvents.some((event) => event.kind === "evidence_lost") ? 2 : 3;
 }
 
+export function addOrdersAfterCall({ level, state }: Now): GameState {
+  const night = { ...state, part: 2 } as const;
+  const count = ordersIn({ level, state: night, minutes: level.scoredMinutes });
+  if (count === 0) return state;
+  return { ...state, scoreEvents: [...state.scoreEvents, { kind: "orders_after_call", turn: state.turn, count }] };
+}
+
 export function countPoints(now: Now): number {
-  const { scoreEvents } = now.state;
-  const orders = scoreEvents.reduce((sum, event) => sum + (event.kind === "orders_saved" ? event.count : 0), 0);
-  const careful = countStars(now) > 0 && !scoreEvents.some((event) => event.kind === "risky_move");
-  return orders * POINTS_PER_ORDER + (careful ? POINTS_FOR_NO_RISKY_MOVES : 0);
+  const stars = countStars(now);
+  if (stars === 0) return 0;
+  const orders = now.state.scoreEvents.reduce((sum, event) => sum + ("count" in event ? event.count : 0), 0);
+  return orders * POINTS_PER_ORDER + stars * POINTS_PER_STAR;
 }

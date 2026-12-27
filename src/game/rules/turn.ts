@@ -2,7 +2,7 @@ import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } fr
 import { isFull, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { soundsLikeNo, startsWithYes } from "./refusal";
-import { hasWon } from "./score";
+import { addOrdersAfterCall, hasWon } from "./score";
 import type { Now, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -34,7 +34,7 @@ const eventFor = (state: GameState, body: EventBody): GameEvent => ({
   ...body,
 });
 
-const addScore = (state: GameState, kinds: readonly Exclude<ScoreEvent["kind"], "orders_saved">[]): GameState => ({
+const addScore = (state: GameState, kinds: readonly Exclude<ScoreEvent["kind"], "orders_saved" | "orders_after_call">[]): GameState => ({
   ...state,
   scoreEvents: [...state.scoreEvents, ...kinds.map((kind) => ({ kind, turn: state.turn }))],
 });
@@ -127,7 +127,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (wasFull && !isFull(state) && ran.at(-1) === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));
   const outcome = outcomeAfter({ level, state });
   if (outcome) {
-    state = { ...state, outcome };
+    state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };
     if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
     events.push(eventFor(state, { type: "ended", outcome }));
   }
@@ -139,6 +139,6 @@ export function hangUp({ level, state, turn }: Now & { readonly turn: number }):
   const down = isFull(state);
   const outcome = down ? "lost" : hasWon({ level, state }) ? "won" : "hung_up";
   const scored = addScore({ ...state, turn }, down ? ["hung_up_while_down"] : []);
-  const after: GameState = { ...scored, outcome, pendingYes: [] };
+  const after: GameState = { ...addOrdersAfterCall({ level, state: scored }), outcome, pendingYes: [] };
   return { state: after, events: [eventFor(after, { type: "ended", outcome })] };
 }
