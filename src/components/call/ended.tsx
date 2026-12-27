@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { CallSession, CallView, Ending } from "./session";
+import { useEffect, useRef, type ReactNode } from "react";
+import { clockFrom } from "./clock";
+import { LANGUAGE_CODES } from "./language";
+import type { CallReview, CallSession, CallView, Ending } from "./session";
+
+type EndedProps = { readonly view: CallView; readonly session: CallSession; readonly startsAt: string };
+
+const HABITS = { look_first: "Look before touching", what_changed: "Ask what changed", fix_safely: "Fix safely" } as const;
+const SHOWN = { yes: "Yes", no: "Not this time", not_yet: "No chance yet" } as const;
+const SHOWN_COLORS = { yes: "text-lit", no: "text-alert", not_yet: "text-soft" } as const;
 
 function describe({ outcome, stars }: Ending): { readonly title: string; readonly next: string } {
   if (outcome === "lost") return { title: "Nobody can order", next: "One star needs orders coming in when the call ends." };
@@ -10,31 +18,114 @@ function describe({ outcome, stars }: Ending): { readonly title: string; readonl
   return { title: "Fixed for good", next: "The cause is gone and nothing important was lost." };
 }
 
-export function Ended({ view, session }: { readonly view: CallView; readonly session: CallSession }) {
-  const again = useRef<HTMLButtonElement>(null);
-  const { ending, problem } = view;
-  const words = ending ? describe(ending) : { title: "Call ended", next: "" };
-  useEffect(() => again.current?.focus(), []);
+function Row({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center bg-sleep px-6 text-center">
-      <h1 className="max-w-3xl text-balance text-[clamp(40px,6vw,76px)] font-bold leading-[1.05]">{words.title}</h1>
-      {ending ? (
-        <>
-          <p className="mt-6 text-[52px] leading-none tracking-[.12em] text-lit">
-            <span className="sr-only">{ending.stars} of 3 stars</span>
-            <span aria-hidden>
-              {"★".repeat(ending.stars)}
-              <span className="text-[#39405e]">{"★".repeat(3 - ending.stars)}</span>
-            </span>
-          </p>
-          <p className="mt-4 text-[26px] font-semibold tabular-nums">{ending.points.toLocaleString("en-IN")} points</p>
-          <p className="mt-2 max-w-xl text-pretty text-[20px] text-soft">{words.next}</p>
-        </>
+    <div className="border-t border-[#2c3566] py-3">
+      <dt className="text-[16px] text-soft">{label}</dt>
+      <dd className="text-pretty text-[20px] font-semibold leading-snug">{children}</dd>
+    </div>
+  );
+}
+
+function Report({ report }: Pick<CallReview, "report">) {
+  const { fixedInMinutes, whatBroke, didWell, missed, nextTime } = report;
+  return (
+    <section aria-labelledby="report">
+      <h2 id="report" className="mb-3 text-[26px] font-bold">Morning report</h2>
+      <dl>
+        <Row label="Fixed in">{fixedInMinutes === null ? "Not fixed" : `${fixedInMinutes} minutes`}</Row>
+        <Row label="What broke">{whatBroke}</Row>
+        <Row label="What you did well">{didWell}</Row>
+        <Row label="What you missed">{missed}</Row>
+        <Row label="Next time">{nextTime}</Row>
+      </dl>
+    </section>
+  );
+}
+
+function SkillCard({ skills }: Pick<CallReview, "skills">) {
+  return (
+    <section aria-labelledby="skills">
+      <h2 id="skills" className="mb-3 text-[26px] font-bold">Skill card</h2>
+      <dl>
+        {skills.map(({ habit, shown }) => (
+          <Row key={habit} label={HABITS[habit]}>
+            <span className={SHOWN_COLORS[shown]}>{SHOWN[shown]}</span>
+          </Row>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Timeline({ moments, view, session, startsAt }: Pick<CallReview, "moments"> & EndedProps) {
+  return (
+    <section aria-labelledby="rewind">
+      <h2 id="rewind" className="text-[26px] font-bold">Rewind</h2>
+      <p className="mb-4 text-[18px] text-soft">Pick a moment. The call goes on live from just before it.</p>
+      <ol role="list" aria-labelledby="rewind" className="border-l-2 border-[#2c3566] pl-4">
+        {moments.map(({ turn, part, elapsedSeconds, said, hurtMost }, index) => (
+          <li key={turn} className="mb-2">
+            {part === 2 && moments[index - 1]?.part === 1 ? <p className="py-2 text-[16px] text-soft">The phone rang again</p> : null}
+            <button
+              type="button"
+              aria-disabled={view.phase === "rewinding"}
+              onClick={() => session.rewind(turn)}
+              className={`flex w-full flex-wrap items-baseline gap-x-4 rounded-xl px-4 py-2.5 text-left text-[19px] aria-disabled:opacity-50 ${hurtMost ? "bg-[#3a2233]" : "bg-night hover:bg-sky"}`}
+            >
+              <span className="tabular-nums text-soft">{clockFrom(startsAt, elapsedSeconds)}</span>{" "}
+              <span lang={said === null ? undefined : LANGUAGE_CODES[view.language]} className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {said ?? "You hung up"}
+              </span>{" "}
+              {hurtMost ? <strong className="text-alert">This hurt most</strong> : null}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function Ended({ view, session, startsAt }: EndedProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { ending, review, problem } = view;
+  const words = ending ? describe(ending) : { title: "Call ended", next: "" };
+  useEffect(() => heading.current?.focus(), [words.title]);
+  return (
+    <main className="min-h-dvh bg-sleep px-6 py-[clamp(40px,9vh,96px)]">
+      <div className="grid justify-items-center text-center">
+        <h1 key={words.title} ref={heading} tabIndex={-1} className="max-w-3xl text-balance text-[clamp(40px,6vw,76px)] font-bold leading-[1.05] outline-none!">
+          {words.title}
+        </h1>
+        {ending ? (
+          <>
+            <p className="mt-6 text-[52px] leading-none tracking-[.12em] text-lit">
+              <span className="sr-only">{ending.stars} of 3 stars</span>
+              <span aria-hidden>
+                {"★".repeat(ending.stars)}
+                <span className="text-[#39405e]">{"★".repeat(3 - ending.stars)}</span>
+              </span>
+            </p>
+            <p className="mt-4 text-[26px] font-semibold tabular-nums">{ending.points.toLocaleString("en-IN")} points</p>
+            <p className="mt-2 max-w-xl text-pretty text-[20px] text-soft">{words.next}</p>
+          </>
+        ) : null}
+        {review?.rewound ? <p className="mt-2 text-[18px] text-soft">You used Rewind, so this score is just for you.</p> : null}
+        <button type="button" onClick={session.playAgain} className="mt-7 rounded-xl bg-lit px-10 py-3.5 text-[22px] font-bold text-sky">
+          Play again
+        </button>
+        <p role="alert" className="mt-3 text-[19px] text-alert">{problem}</p>
+        <p role="status" className="text-[19px] text-lit">{view.phase === "rewinding" ? "Going back" : ""}</p>
+      </div>
+      {review ? (
+        <div className="mx-auto mt-10 grid max-w-5xl gap-x-16 gap-y-12 md:grid-cols-[3fr_2fr]">
+          <Report report={review.report} />
+          <SkillCard skills={review.skills} />
+          <div className="md:col-span-2">
+            <Timeline moments={review.moments} view={view} session={session} startsAt={startsAt} />
+          </div>
+        </div>
       ) : null}
-      <p role="alert" className="text-[19px] text-alert">{problem}</p>
-      <button ref={again} type="button" onClick={session.playAgain} className="mt-9 rounded-xl bg-lit px-10 py-3.5 text-[22px] font-bold text-sky">
-        Play again
-      </button>
     </main>
   );
 }

@@ -13,9 +13,10 @@ const LONGEST_MS = 28_000;
 export type Caption = { readonly text: string; readonly subtitle: string; readonly isWaiting: boolean };
 export type Screen = { readonly command: string; readonly output: string };
 export type Ending = { readonly outcome: Outcome; readonly stars: number; readonly points: number; readonly ringsAgainAtSeconds: number | null };
+export type CallReview = Extract<GameEvent, { type: "review" }>;
 
 export type CallView = {
-  readonly phase: "asleep" | "waking" | "ringing" | "connecting" | "call" | "quiet" | "ended";
+  readonly phase: "asleep" | "waking" | "ringing" | "connecting" | "call" | "quiet" | "ended" | "rewinding";
   readonly status: "yourTurn" | "listening" | "thinking" | "speaking";
   readonly mic: "unasked" | "asking" | "ready" | "refused";
   readonly language: Language;
@@ -33,6 +34,7 @@ export type CallView = {
   readonly front: "desktop" | "terminal" | "browser" | "chat";
   readonly state: GameState | null;
   readonly ending: Ending | null;
+  readonly review: CallReview | null;
 };
 
 const asleep: CallView = {
@@ -54,8 +56,10 @@ const asleep: CallView = {
   front: "desktop",
   state: null,
   ending: null,
+  review: null,
 };
 
+type OnScreen = Pick<CallView, "screens" | "page" | "messages" | "front">;
 type WaitingLine = { readonly text: string; readonly subtitle: string; readonly sound: Sound | null };
 const wait = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
@@ -73,6 +77,7 @@ export function createCallSession() {
   let waitingLines: readonly WaitingLine[] = [];
   let lastWaiting = -1;
   let releasedAt = 0;
+  let onScreen = new Map<number, OnScreen>();
 
   function show(change: Partial<CallView>) {
     view = { ...view, ...change };
@@ -131,6 +136,16 @@ export function createCallSession() {
     else show({ screens: [...view.screens, { command, output }], front: "terminal" });
   }
 
+  function showState(state: GameState) {
+    if (view.phase === "rewinding") {
+      onScreen = new Map([...onScreen].filter(([turn]) => turn <= state.turn));
+      show({ heard: null, ...onScreen.get(state.turn) });
+    }
+    const { screens, page, messages, front } = view;
+    onScreen.set(state.turn, { screens, page, messages, front });
+    show({ state });
+  }
+
   function sayWaitingLine(): Promise<void> {
     if (waitingLines.length === 0) return Promise.resolve();
     const choices = waitingLines.map((_, index) => index).filter((index) => index !== lastWaiting);
@@ -146,6 +161,7 @@ export function createCallSession() {
     const mine = current;
     const isLate = () => mine !== current;
     let ending: Ending | null = null;
+    let review: CallReview | null = null;
     let answered = false;
     try {
       for await (const event of askServer(ask, request.signal)) {
@@ -165,10 +181,11 @@ export function createCallSession() {
             await waiting;
             if (isLate()) return;
             stopRinging();
+            if (view.phase === "rewinding") void openMic();
             show({ phase: "call", caption: { text: event.text, subtitle: event.subtitle, isWaiting: false } });
             break;
           case "state":
-            show({ state: event.state });
+            showState(event.state);
             break;
           case "voice":
             show({ status: "speaking" });
@@ -176,6 +193,9 @@ export function createCallSession() {
               show({ problem: "His voice could not play. Read his line and keep going." });
             });
             if (isLate()) return;
+            break;
+          case "review":
+            review = event;
             break;
           case "ended":
             ending = event;
@@ -200,19 +220,20 @@ export function createCallSession() {
       show({ phase: "ringing" });
       return;
     }
-    if (ending) return finish(ending);
+    if (view.phase === "rewinding") return show({ phase: "ended" });
+    if (ending) return finish(ending, review);
     if (view.caption?.isWaiting) show({ caption: null });
     yourTurn();
   }
 
-  async function finish(ending: Ending) {
+  async function finish(ending: Ending, review: CallReview | null) {
     const mine = current;
     await wait(PAUSE_BEFORE_END_MS);
     if (mine !== current) return;
     if (ending.outcome !== "second_call") {
       cancelAll();
       closeMic();
-      show({ phase: "ended", ending });
+      show({ phase: "ended", ending, review });
       return;
     }
     show({ phase: "quiet" });
@@ -257,6 +278,7 @@ export function createCallSession() {
       const { language, hints, state, free, part } = view;
       releasedAt = 0;
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
+      onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", free: false, state: null });
       return follow({ do: "start", language, hints });
     },
@@ -294,8 +316,17 @@ export function createCallSession() {
       if (phase !== "call") return;
       cancelAll();
       closeMic();
-      show({ phase: "ended", status: "yourTurn", ending: null });
+      show({ phase: "ended", status: "yourTurn", ending: null, review: null });
       if (state) await follow({ do: "hang_up", callId: state.callId, turn: state.turn + 1 });
+    },
+
+    rewind(turn: number) {
+      const { phase, review, free } = view;
+      if (phase !== "ended" || !review) return;
+      cancelAll();
+      releasedAt = 0;
+      show({ phase: "rewinding", problem: null });
+      void follow({ do: "rewind", from: { callId: review.callId, turn }, free });
     },
 
     playAgain() {

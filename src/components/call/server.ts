@@ -6,6 +6,7 @@ export type Ask =
   | ({ readonly do: "say"; readonly turn: number; readonly text: string } & InCall)
   | ({ readonly do: "hint"; readonly turn: number } & InCall)
   | ({ readonly do: "pick_up_again" } & InCall)
+  | { readonly do: "rewind"; readonly from: { readonly callId: string; readonly turn: number }; readonly free: boolean }
   | { readonly do: "hang_up"; readonly callId: string; readonly turn: number }
   | { readonly do: "speak"; readonly callId: string; readonly turn: number; readonly wav: Uint8Array<ArrayBuffer> };
 

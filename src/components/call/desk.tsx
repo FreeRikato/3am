@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mac } from "@/components/mac/mac";
 import { hoursText } from "@/game/rules/hours";
-import type { GameState, Language } from "@/game/shapes";
+import type { GameState } from "@/game/shapes";
 import { clockFrom } from "./clock";
+import { LANGUAGE_CODES } from "./language";
 import { Room } from "./room";
 import type { CallSession, CallView } from "./session";
 
@@ -15,7 +16,6 @@ type DeskProps = {
   readonly stoppedMinutesBefore: number;
 };
 
-const LANGUAGE_CODES: Record<Language, string> = { tamil: "ta", hindi: "hi", english: "en" };
 const LONG_CAPTION = 90;
 const STATUS = { yourTurn: "Your turn", listening: "Listening", thinking: "Selvam is on it", speaking: "Selvam is speaking" } as const;
 

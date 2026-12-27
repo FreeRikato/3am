@@ -24,6 +24,7 @@ export function Call({ startsAt, stoppedMinutesBefore }: CallProps) {
     case "quiet":
       return <Quiet />;
     case "ended":
-      return <Ended view={view} session={session} />;
+    case "rewinding":
+      return <Ended view={view} session={session} startsAt={startsAt} />;
   }
 }
