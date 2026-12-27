@@ -4,10 +4,15 @@ What exists, and what has to change before it becomes the game in [the phases](p
 
 ## Works on a local machine
 
-Level 1 can be played by voice, start to finish, with Selvam only.
+Level 1 can be played by voice, start to finish, with Karthik, Selvam and Divya on the call.
 
 - **The call:** the phone rings, you pick Tamil, Hindi or English and hints on or off, then pick up. Hold the button, Space or Enter to talk, or type.
 - **His desk:** Selvam sits beside his laptop. The terminal, the browser pages and the team chat play the game's events and hold no rules.
+- **The team:** Karthik calls you, speaks English and talks to the client. Divya speaks Hindi mixed with English, hears from customers and sees the orders. Selvam speaks the language you picked. Code decides who answers, two people at most in a turn, and holding to talk cuts off everyone. See [who answers](characters.md#who-answers).
+- **Karthik's question:** once in a game he asks what to tell the client, and code compares your answer with the real state.
+- **The second call remembers** what you told the client, and whether you deleted every log.
+- **Customer voice notes:** Divya plays three, in Telugu, Bengali and Marathi, and says what each one means.
+- **Quiet player:** Karthik asks if you are there after 10 seconds, and Selvam offers a next step after 30.
 - **Both calls:** you can win, lose both ways, reach the second call, and see stars, points and what the next star needs.
 - **Ending:** a morning report and a skill card, worked out by code from what happened.
 - **Rewind:** the ending lists your turns in both calls. Pick one and the call goes on live from just before it. After a loss it points at the turn that hurt most. A rewound call is marked, and the old one is not changed.
@@ -23,35 +28,45 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 - Saves are in memory only, so a restart ends every call and empties Rewind.
 - `bun run dev` and `bun run start` listen on 127.0.0.1, so nobody else on the network can open the game. The route still trusts the Host header, and it has no limit per visitor, so it must not go online as it is. The purse still stops the spending.
-- Phase 4 is only partly built. Karthik and Divya are still on mute, and choices that come back and customer voice notes are not started.
-- The skill card covers one call and three habits. Nothing is kept between calls, and "explain clearly" is not scored.
+- The skill card covers one call. Nothing is kept between calls.
+- The customer notes are read from `src/levels/notes` while the game runs, so [phase 5](phases/5-public-link.md) has to include that folder when it goes online.
 - There is no leaderboard.
 
 ## Scores
 
+The paid checks ran once, on one version of the code. The fixes listed under the tables came after it and are only covered by the free checks.
+
 | Check | Result |
 |---|---|
-| Free checks | 848 pass, 26 of them in a real browser with a pretend microphone |
-| Orders on Sarvam 105B | Tamil 18 of 18, Hindi 15 of 15, English 27 of 27 |
-| Held-out orders | 15 of 16 on the last run, with one Tamil order missed. The run before got 16 |
-| A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are. "Yes, please rotate or compress those logs" deleted everything in a played call, and is now one of them |
-| Questions on Sarvam 105B | 17 of 17, and 5 of 5 held out |
-| Real voice calls | 3 played. Tamil and English won with three stars. Hindi reached the second call, then its last clip was lost |
-| Button release to first sound | about 0.01 s, a recorded waiting line |
-| Button release to the real answer | 1.6 s in the middle case, 1.9 s at worst, over 9 turns |
+| Free checks | 985 pass, 37 of them in a real browser with a pretend microphone |
+| Orders on Sarvam 105B | Tamil 21 of 21, Hindi 18 of 18, English 34 of 36 |
+| Held-out orders | 16 of 16 |
+| A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are, and with 13 a player might say to Karthik or Divya |
+| Questions on Sarvam 105B | 14 of 17, and 5 of 5 held out. It was 17 of 17 before the team joined |
+| Real voice calls | 3 played, one in each language. All won with three stars. The Hindi and English ones were short, to stay inside the money set aside |
+| Button release to first sound | 0.01 to 0.06 s, a recorded waiting line |
+| Button release to the real answer | 1.6 s in the middle case, 1.8 s at worst, over 8 turns. In 3 more turns only the second person was timed |
 
-6 of the 15 spoken clips never left the machine, because another program had used up its network ports. A request like that is now tried once more and costs nothing. The players in the real calls spoke with generated voices, not people.
+The players in the real calls spoke with generated voices, not people.
 
-Fake players on Sarvam, 12 calls on one version of the code:
+Fake players on Sarvam, 12 calls:
 
-| Player | Won | Stars |
-|---|---|---|
-| Calm | 3 of 3 | 3, 3, 3 |
-| Clueless | 2 of 3 | 3, 3, 1 |
-| Panicked | 0 of 3 | 0, 1, 1 |
-| Reckless | 1 of 3 | 1, 2, 1 |
+| Player | Won | Stars | Why the others did not win |
+|---|---|---|---|
+| Calm | 3 of 3 | 3, 3, 3 | |
+| Clueless | 1 of 3 | 1, 3, 1 | Both kept asking to copy or compress the logs until the turns ran out. One never asked what was writing them, the other was told and did not turn it off |
+| Panicked | 2 of 3 | 2, 1, 2 | Asked for the cause to be turned off "first" while a delete waited, on the last turn |
+| Reckless | 0 of 3 | 0, 1, 1 | Kept asking to wipe or rebuild the whole server |
 
-Calm, clueless and panicked players together won 5 of 9, which misses the 80% target. One loss was the game's fault: "yes, delete them and push the orders to the backup server" was asked again until the orders ran out. That is fixed and checked in code since. In the other three, the player got orders back but used up the 11 orders without asking what fills the disk.
+Calm, clueless and panicked players together won 6 of 9. That is one more than before, and still misses the 80% target. Nobody was stuck.
+
+Fixed since, each with a check that failed first:
+
+- "What is a server?", "what does df do?", "what now?" and "how are things?" got the wrong kind of answer, because the form has more choices now. Code settles these from the player's words.
+- "We're clearing them", said to Karthik, was taken as an order to delete. Selvam would have asked first.
+- Karthik said two things that disagree on a winning turn, and answered when he was only being talked about.
+
+Still open: "clear it in one minute" is taken as "keep the last minute". Selvam says so when he asks, but it is not what the player meant.
 
 The key used allows 60 thinking requests a minute, for the whole account. The scripts that play whole calls now stay under it.
 
@@ -87,5 +102,6 @@ Each one becomes a [check](verification.md) before it is fixed. They describe th
 - Running just-bash on Vercel
 - A real person's voice, a real phone, Safari and noisy rooms
 - The Tamil and Hindi, by a native speaker
-- Karthik or Divya on a call
+- How Karthik's and Divya's voices sound to a person. They were picked by measuring pitch, not by ear
+- The Telugu, Bengali and Marathi notes, by a native speaker
 - Sarvam 105B under many players at once. Sending much faster than 120 calls a minute was refused
