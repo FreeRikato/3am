@@ -40,15 +40,15 @@ function hoursIn(heard: string): number {
   return Number(/(\d+(\.\d+)?)\s*h/.exec(heard)?.[1] ?? 4);
 }
 
-function guess(part: string): Action {
-  const match = keywords.find(([words]) => words.test(part));
-  return match ? match[1](part) : { do: "unclear" };
+function guess(part: string, onlyOrders: boolean): Action {
+  const guesses = keywords.filter(([words]) => words.test(part)).map(([, action]) => action(part));
+  return guesses.find((action) => !onlyOrders || action.do !== "yes") ?? { do: "unclear" };
 }
 
 export const keywordBrain: Brain = {
-  understand: async ({ heard }) => {
+  understand: async ({ heard, onlyOrders = false }) => {
     const parts = heard.toLowerCase().split(/,? (?:and )?then /).map((part) => part.trim()).filter(Boolean).slice(0, 3);
-    const steps = (parts.length > 0 ? parts : [""]).map(guess);
+    const steps = (parts.length > 0 ? parts : [""]).map((part) => guess(part, onlyOrders));
     return { steps, say: heard || "unclear" };
   },
   writeLine: async ({ example }) => example,

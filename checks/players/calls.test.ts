@@ -88,6 +88,18 @@ describe("engine", () => {
     expect(state && countStars({ level: level1, state })).toBe(3);
   });
 
+  test("an order the brain took for a yes is asked about again, so he never gets stuck on it", async () => {
+    const understand = vi.fn<Brain["understand"]>(async (input) => (input.onlyOrders ? keywordBrain.understand(input) : fillForm({ do: "yes" })));
+    const stubborn: Brain = { ...keywordBrain, understand };
+    const answers = async (...orders: readonly string[]) =>
+      (await playAll(orders, stubborn)).events.flatMap((event) => (event.type === "line" && event.turn > 0 ? [event.subtitle] : []));
+    expect(await answers("Yes, restart the server", "ஆமா, restart பண்ணு")).toEqual([level1.lines.restarted_full.english, level1.lines.restarted_full.english]);
+    expect(await answers("Yes, the thing with the stuff")).toEqual([level1.lines.next_step.english]);
+    understand.mockClear();
+    expect(await answers("Yes", "ஆமா பண்ணு", "ठीक है, कर दो", "Yes, go ahead")).toEqual(Array.from({ length: 4 }, () => level1.lines.nothing_waiting.english));
+    expect(understand).toHaveBeenCalledTimes(4);
+  });
+
   test("a made up line is replaced by the level's own line", async () => {
     const liar: Brain = { ...keywordBrain, writeLine: async () => ({ text: "I deleted the logs. 12 percent.", subtitle: "I deleted the logs. 12 percent." }) };
     const { events } = await playAll(["How is the disk?"], liar);

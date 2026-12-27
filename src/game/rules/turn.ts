@@ -1,5 +1,5 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
-import { agreesTo, soundsLikeNo } from "./consent";
+import { agreesTo, isOnlyYes, soundsLikeNo } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { keepOffLimits } from "./off-limits";
@@ -12,7 +12,8 @@ type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "ver
 const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput): readonly Action[] {
-  const form = { steps: keepOffLimits(heard, written) };
+  const allowed = keepOffLimits(heard, written);
+  const form = { steps: allowed.filter((step, index) => allowed.findIndex((one) => isSame(one, step)) === index) };
   const [asked] = state.pendingYes;
   if (!asked) {
     const { offered } = state;
@@ -29,6 +30,9 @@ function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput
   if (!repeats || !agreesTo(heard, asked)) return form.steps;
   return [{ do: "yes" }, ...form.steps.filter((step) => step.do !== "yes" && !isSame(step, asked))];
 }
+
+export const isStrayYes = ({ state, heard, form }: Pick<TurnInput, "state" | "heard" | "form">): boolean =>
+  state.pendingYes.length === 0 && !state.offered && form.steps.every((step) => step.do === "yes") && !isOnlyYes(heard);
 
 const isAnswer = ({ do: name }: Action): boolean => name === "yes" || name === "no";
 

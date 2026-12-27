@@ -62,10 +62,16 @@ export const actionNames = [
   ...withoutBlanks.shape.do.options,
 ] as const;
 
+const say = z.string().min(1).max(500);
 export const brainFormSchema = z
-  .strictObject({
-    steps: z.array(actionSchema).min(1).max(3),
-    say: z.string().min(1).max(500),
-  })
+  .strictObject({ steps: z.array(actionSchema).min(1).max(3), say })
+  .meta({ title: "brain-form-v3" });
+
+const orderSchema = z.discriminatedUnion("do", [
+  ...withBlanks,
+  z.strictObject({ do: withoutBlanks.shape.do.exclude(["yes"]) }),
+]);
+export const orderFormSchema = z
+  .strictObject({ steps: z.array(orderSchema).min(1).max(3), say })
   .meta({ title: "brain-form-v3" });
 export type BrainForm = z.infer<typeof brainFormSchema>;

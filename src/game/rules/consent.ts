@@ -38,9 +38,12 @@ const CLEAR_YES = words(`yes yeah yep yup confirm confirmed absolutely definitel
 
 const SOFT_YES = words("ok k ya okay okey sure fine alright right seri sari theek thik சரி சரிங்க ஓகே ஓக்கே ஷ்யூர் ठीक ओके ओक श्योर जी");
 
-const DO_IT = words(`proceed delete clear remove wipe erase kardo karo kijiye pannu pannunga pannidu pannidunga pannalaam pannalam
-  பண்ணு பண்ணுங்க பண்ணிடு பண்ணிடுங்க பண்ணிரு பண்ணலாம் செய் செய்ங்க அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
-  करो करदो कीजिए कीजिये दीजिए उड़ाओ मिटाओ हटाओ मारो डालो डिलीट क्लियर`);
+const DELETE = words(`delete clear remove wipe erase அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
+  उड़ाओ मिटाओ हटाओ डिलीट क्लियर`);
+
+const DO_IT = words(`proceed kardo karo kijiye pannu pannunga pannidu pannidunga pannalaam pannalam
+  பண்ணு பண்ணுங்க பண்ணிடு பண்ணிடுங்க பண்ணிரு பண்ணலாம் செய் செய்ங்க
+  करो करदो कीजिए कीजिये दीजिए मारो डालो`);
 
 const DO_IT_PHRASES = ["do it", "go ahead", "go on", "go for it", "of course", "sounds good", "im sure", "i am sure", "kar do", "kar de", "कर दो", "कर दे", "उडा दो", "मिटा दो", "हटा दो", "मार दो"].map(plain);
 
@@ -85,6 +88,11 @@ function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action):
   return !KEEPING.test(spoken) && (startsClearly || !ONLY_OLD.test(spoken) || EVERYTHING.test(spoken));
 }
 
+export function isOnlyYes(heard: string): boolean {
+  const all = plain(heard).split(/[\s.,!;:।"“”()-]+/).filter(Boolean);
+  return all.every((word) => [SOFT_YES, CLEAR_YES, DO_IT, AROUND_A_YES, FILLERS].some((list) => list.has(word)));
+}
+
 export function agreesTo(heard: string, asked: Action): boolean {
   const leavesNothing = asked.do === "delete_logs" && asked.keep_last_hours === 0;
   const said = leavesNothing ? plain(heard).replace(LEAVE_NOTHING, " ") : plain(heard);
@@ -101,10 +109,10 @@ export function agreesTo(heard: string, asked: Action): boolean {
   if (all.length === 0 || clauses.some((clause) => ASKS_FIRST.test(clause.join(" ")))) return false;
   if (all.some((word) => STATEMENTS.has(word) || QUESTIONS.has(word) || TAMIL_STATEMENT.test(word) || TAMIL_QUESTION.test(word))) return false;
 
-  const known = (word: string) => [SOFT_YES, CLEAR_YES, DO_IT, AROUND_A_YES, FILLERS].some((list) => list.has(word));
+  const known = (word: string) => [SOFT_YES, CLEAR_YES, DO_IT, DELETE, AROUND_A_YES, FILLERS].some((list) => list.has(word));
   const isShort = (clause: readonly string[]) => clause.filter((word) => !known(word)).length <= 1;
   const saysDoIt = (clause: readonly string[]) =>
-    clause.some((word) => DO_IT.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
+    clause.some((word) => DO_IT.has(word) || DELETE.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
   const saysYes = clauses.some((clause) => CLEAR_YES.has(clause[0] ?? "") && (isShort(clause) || saysDoIt(all)));
   if (!fitsTheQuestion(spoken, saysYes, asked)) return false;
   if (saysYes) return true;

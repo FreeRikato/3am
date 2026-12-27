@@ -45,6 +45,14 @@ describe("engine", () => {
     expect(twice.send).toHaveBeenCalledTimes(2);
   });
 
+  test("when only an order will do, a yes is not even possible", async () => {
+    const { brain, send } = brainThatGets(() => answer(JSON.stringify(fillForm({ do: "restart" }))));
+    expect((await brain.understand({ ...input, onlyOrders: true })).steps).toEqual([{ do: "restart" }]);
+    const body = String(send.mock.calls[0]?.[1]?.body);
+    expect(JSON.stringify(JSON.parse(body).response_format)).not.toContain('"yes"');
+    expect(JSON.stringify(JSON.parse(body).response_format)).toContain('"restart"');
+  });
+
   test("when Sarvam is down it is tried once more, then the player is told", async () => {
     const leak = `bad key ${KEY} secret-body`;
     const { brain, problems, send } = brainThatGets(

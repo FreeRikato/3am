@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
-import { brainFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
+import { brainFormSchema, orderFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
 import type { Brain } from "./index";
 import { linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
 
@@ -57,10 +57,10 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
   }
 
   return {
-    async understand({ level, state, heard, signal }): Promise<BrainForm> {
+    async understand({ level, state, heard, onlyOrders, signal }): Promise<BrainForm> {
       const question = {
         name: "order",
-        schema: brainFormSchema,
+        schema: onlyOrders ? orderFormSchema : brainFormSchema,
         system: understandPrompt(level),
         user: understandRequest(state, heard),
         signal,

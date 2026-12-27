@@ -1,8 +1,8 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, hangUp, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
+import { giveHint, hangUp, isStrayYes, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
-import type { GameEvent, GameState, Language, LevelFacts, SpokenLine } from "@/game/shapes";
+import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine } from "@/game/shapes";
 import type { Store } from "@/game/store";
 
 type GameParts = {
@@ -39,6 +39,14 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     return used;
   }
 
+  async function understand(input: Parameters<Brain["understand"]>[0]): Promise<BrainForm> {
+    const form = await brain.understand(input);
+    if (!isStrayYes({ ...input, form })) return form;
+    const again = await brain.understand({ ...input, onlyOrders: true });
+    if (again.steps.some((step) => step.do !== "unclear")) return again;
+    return { ...again, steps: [{ do: "answer_question", about: "next_step" }] };
+  }
+
   const saveAndSend = async (state: GameState, events: Events): Promise<Events> =>
     (await store.save(state)).success ? events : [];
 
@@ -52,7 +60,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const { callId, turn, heard, signal } = order;
       const before = await store.load({ callId });
       if (!before || turn <= before.turn || before.outcome !== null) return [];
-      const form = await brain.understand({ level, state: before, heard, signal });
+      const form = await understand({ level, state: before, heard, signal });
       const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: level.minutesPerTurn });
       if (!result.told) return [];
       const line = await lineFor(result.state, result.told, order);

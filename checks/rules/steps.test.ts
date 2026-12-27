@@ -115,6 +115,16 @@ describe("engine", () => {
     expect(told?.facts.map((fact) => fact.subtitle)).toEqual([level1.lines.restarted_full.english]);
   });
 
+  test("an exact repeat in one turn is done once", async () => {
+    const check = { do: "check_disk" } as const;
+    const { told, events } = await order(start, [check, check, { do: "restart" }]);
+    expect(told?.ran).toEqual(["check_disk", "restart"]);
+    expect(events.filter((event) => event.type === "screen")).toHaveLength(2);
+    expect((await order(start, [keepFourHours, keepFourHours])).state.pendingYes).toEqual([keepFourHours]);
+    expect((await order(start, [{ do: "open_page", page: "shop" }, { do: "open_page", page: "graphs" }])).told?.ran).toHaveLength(2);
+    expect((await order(start, [{ do: "yes" }, { do: "yes" }])).told?.facts).toHaveLength(1);
+  });
+
   test("a yes with a changed delete does not run the old one", async () => {
     const { state } = await answer("Yes, but keep 4 hours", { do: "yes" }, keepFourHours);
     expect(state.disk).toEqual(start.disk);

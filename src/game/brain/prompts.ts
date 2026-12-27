@@ -51,7 +51,7 @@ const lastLines = ({ talk }: GameState, count: number): string =>
   talk.slice(-count).map((line) => `${line.who}: ${line.text}`).join("\n");
 
 function waitingQuestion({ pendingYes: [waiting] }: GameState): string {
-  if (!waiting) return "nothing";
+  if (!waiting) return "nothing. Use yes only if yes is all the player says";
   if (waiting.do !== "delete_logs") return waiting.do;
   return waiting.keep_last_hours === 0 ? "Sure you want to delete all the logs?" : `Sure you want to delete the logs older than ${hoursText({ hours: waiting.keep_last_hours, language: "english", alone: true })}?`;
 }
