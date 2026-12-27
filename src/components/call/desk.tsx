@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mac } from "@/components/mac/mac";
+import { hoursText } from "@/game/rules/hours";
 import type { GameState, Language } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { Room } from "./room";
@@ -79,7 +80,7 @@ function SureQuestion({ state }: { readonly state: GameState }) {
   return (
     <p className="mx-auto mb-2 w-fit rounded-lg bg-alert px-4 py-1.5 text-[18px] leading-snug text-[#2a1420] max-md:text-[16px]">
       <strong>Say yes or no.</strong>{" "}
-      {hours === 0 ? "He will delete every log. Nothing is kept." : `He will keep the last ${hours} hours and delete the older logs for good.`}
+      {hours === 0 ? "He will delete every log. Nothing is kept." : `He will keep the last ${hoursText({ hours, language: "english" })} and delete the older logs for good.`}
     </p>
   );
 }

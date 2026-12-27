@@ -1,3 +1,4 @@
+import { hoursText } from "@/game/rules/hours";
 import type { GameState, Language, LevelFacts } from "@/game/shapes";
 import type { LineInput } from "./index";
 
@@ -49,7 +50,7 @@ const lastLines = ({ talk }: GameState, count: number): string =>
 function waitingQuestion({ pendingYes: [waiting] }: GameState): string {
   if (!waiting) return "nothing";
   if (waiting.do !== "delete_logs") return waiting.do;
-  return waiting.keep_last_hours === 0 ? "Sure you want to delete all the logs?" : `Sure you want to delete the logs older than ${waiting.keep_last_hours} hours?`;
+  return waiting.keep_last_hours === 0 ? "Sure you want to delete all the logs?" : `Sure you want to delete the logs older than ${hoursText({ hours: waiting.keep_last_hours, language: "english", alone: true })}?`;
 }
 
 export const understandRequest = (state: GameState, heard: string): string =>

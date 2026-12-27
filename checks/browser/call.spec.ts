@@ -265,6 +265,15 @@ test.describe("engine", () => {
     await expect(page.getByText("180 GB of them")).toBeVisible();
   });
 
+  test("the yes or no box says half an hour in words", async ({ player }) => {
+    const { page } = player;
+    await player.ring();
+    await player.pickUp();
+    await player.speak("Delete the logs, keep the last 0.5 hours");
+    await player.yourTurn();
+    await expect(page.getByText("He will keep the last half hour and delete the older logs for good.")).toBeVisible();
+  });
+
   test("waiting lines never repeat back to back", async ({ player }) => {
     const { page } = player;
     await player.ring();

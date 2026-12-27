@@ -47,9 +47,9 @@ export const level1Lines: LevelFacts["lines"] = {
     hindi: "अब कुछ ज़्यादा नहीं लिख रहा। Debug logging off है।",
   },
   ask_delete_some: {
-    english: "Only the last {hours} hours of logs will stay. The older ones go, and we can't get them back. Sure?",
-    tamil: "கடைசி {hours} மணி நேர logs மட்டும் இருக்கும். பழசு போயிடும், திரும்ப கிடைக்காது. Sure-ஆ?",
-    hindi: "सिर्फ़ पिछले {hours} घंटे के logs रहेंगे। पुराने चले जाएँगे, वापस नहीं आएँगे। Sure?",
+    english: "Only the last {hours} of logs will stay. The older ones go, and we can't get them back. Sure?",
+    tamil: "கடைசி {hours} logs மட்டும் இருக்கும். பழசு போயிடும், திரும்ப கிடைக்காது. Sure-ஆ?",
+    hindi: "सिर्फ़ पिछले {hours} के logs रहेंगे। पुराने चले जाएँगे, वापस नहीं आएँगे। Sure?",
   },
   ask_delete_all: {
     english: "Everything? Then no logs stay, and we can't check what happened. Sure?",
@@ -57,9 +57,9 @@ export const level1Lines: LevelFacts["lines"] = {
     hindi: "सब कुछ? फिर एक भी log नहीं रहेगा, और क्या हुआ था ये देख नहीं पाएँगे। Sure?",
   },
   deleted_some: {
-    english: "Done. I deleted the older logs and kept the last {hours} hours. The disk is at {percent} percent.",
-    tamil: "Done. பழைய logs delete பண்ணிட்டேன், கடைசி {hours} மணி நேரம் இருக்கு. Disk {percent} percent.",
-    hindi: "Done. पुराने logs delete कर दिए, पिछले {hours} घंटे के रखे हैं। Disk {percent} percent पर है।",
+    english: "Done. I deleted the older logs and kept the last {hours}. The disk is at {percent} percent.",
+    tamil: "Done. பழைய logs delete பண்ணிட்டேன், கடைசி {hours}ம் இருக்கு. Disk {percent} percent.",
+    hindi: "Done. पुराने logs delete कर दिए, पिछले {hours} के रखे हैं। Disk {percent} percent पर है।",
   },
   deleted_all: {
     english: "Done. All the logs are deleted. The disk is at {percent} percent.",
@@ -67,9 +67,9 @@ export const level1Lines: LevelFacts["lines"] = {
     hindi: "Done. सारे logs delete कर दिए। Disk {percent} percent पर है।",
   },
   deleted_none: {
-    english: "No logs are older than {hours} hours, so it freed nothing. The disk is still at {percent} percent.",
-    tamil: "{hours} மணி நேரத்துக்கு பழைய logs எதுவும் இல்ல, அதனால இடம் கிடைக்கல. Disk இன்னும் {percent} percent.",
-    hindi: "{hours} घंटे से पुराने logs हैं ही नहीं, तो जगह नहीं बनी। Disk अभी भी {percent} percent पर है।",
+    english: "No logs are older than {hours_alone}, so it freed nothing. The disk is still at {percent} percent.",
+    tamil: "{hours}த்துக்கு பழைய logs எதுவும் இல்ல, அதனால இடம் கிடைக்கல. Disk இன்னும் {percent} percent.",
+    hindi: "{hours} से पुराने logs हैं ही नहीं, तो जगह नहीं बनी। Disk अभी भी {percent} percent पर है।",
   },
   orders_back: {
     english: "Orders are coming in again.",

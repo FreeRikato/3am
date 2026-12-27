@@ -1,15 +1,20 @@
-import type { Action, LineId, SpokenLine } from "@/game/shapes";
+import type { Action, Language, LineId, SpokenLine } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
+import { hoursText } from "./hours";
 import type { Now } from "./types";
 
 type Blanks = { readonly hours?: number; readonly count?: number };
 
 export function sayLine({ level, state }: Now, id: LineId, { hours = 0, count = 0 }: Blanks = {}): SpokenLine {
   const { free, logs, size } = wholeGb(state);
-  const values: Record<string, number> = { percent: diskPercent(state), free, logs, size, hours, count };
-  const fill = (text: string) => text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+  const values: Record<string, number> = { percent: diskPercent(state), free, logs, size, count };
+  const fill = (text: string, language: Language) =>
+    text
+      .replaceAll("{hours}", hoursText({ hours, language }))
+      .replaceAll("{hours_alone}", hoursText({ hours, language, alone: true }))
+      .replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
   const words = level.lines[id];
-  return { text: fill(words[state.language]), subtitle: fill(words.english) };
+  return { text: fill(words[state.language], state.language), subtitle: fill(words.english, "english") };
 }
 
 type AfterStep = Now & { readonly before: Now["state"]; readonly action: Action; readonly refused: boolean; readonly output: string };
