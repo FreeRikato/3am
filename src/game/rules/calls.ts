@@ -1,4 +1,4 @@
-import type { GameState, Language } from "@/game/shapes";
+import type { GameState, KarthikLineId, Language } from "@/game/shapes";
 import { sayLine } from "./facts";
 import { sayDivya, sayKarthik } from "./team";
 import { minutesUntilSecondCall, passMinutes } from "./disk";
@@ -37,6 +37,13 @@ export function startCall({ level, callId, language, hints }: StartInput): GameS
   return { ...state, talk: [sayKarthik(now, "opening_first"), sayDivya(now, "opening_first")] };
 }
 
+function whatComesBack({ update }: GameState, wiped: boolean): KarthikLineId {
+  const saidFixed = update.told.some(({ tooEarly }) => tooEarly);
+  if (wiped) return saidFixed ? "opening_second_fixed_wants_log" : "opening_second_wants_log";
+  if (saidFixed) return "opening_second_fixed";
+  return update.told.length > 0 ? "opening_second_honest" : "opening_second";
+}
+
 export function startSecondCall({ level, state }: Now): GameState {
   const later = passMinutes({ level, state, minutes: minutesUntilSecondCall({ level, state }) });
   const second: GameState = {
@@ -48,5 +55,6 @@ export function startSecondCall({ level, state }: Now): GameState {
     offered: null,
   };
   const now = { level, state: second };
-  return { ...second, talk: [...state.talk, sayKarthik(now, "opening_second"), sayLine(now, "disk_climbing")] };
+  const wiped = state.scoreEvents.some(({ kind }) => kind === "evidence_lost");
+  return { ...second, talk: [...state.talk, sayKarthik(now, whatComesBack(state, wiped)), sayLine(now, wiped ? "climbing_no_logs" : "disk_climbing")] };
 }

@@ -4,6 +4,10 @@ export const level1Team: LevelFacts["team"] = {
   karthik: {
     opening_first: "Hey, sorry, were you sleeping? Nobody's able to place an order. Selvam and Divya are here too.",
     opening_second: "Hey... you're not going to like this. I just told the client it's fixed.",
+    opening_second_fixed: "Hey... it's back. I told the client it's fixed, like we said.",
+    opening_second_honest: "Hey... it's back. At least I told the client we're still on it.",
+    opening_second_wants_log: "Hey... it's back. And the client wants to see the log from when it broke.",
+    opening_second_fixed_wants_log: "Hey... I told the client it's fixed, like we said. Now they want the log from when it broke.",
     nudge: "Hello? You there?",
     not_telling: "I'm not telling the client anything for ten minutes.",
     here: "Yeah, I'm here.",

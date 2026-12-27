@@ -26,6 +26,11 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "Disk {percent} percent-ல இருக்கு, முன்னாடிய விட வேகமா ஏறுது.",
     hindi: "Disk {percent} percent पर है, और पहले से तेज़ भर रही है।",
   },
+  climbing_no_logs: {
+    english: "None left, we deleted them all. The disk is at {percent} percent and climbing.",
+    tamil: "அது இல்ல, எல்லாத்தையும் delete பண்ணிட்டோம். Disk {percent} percent, வேகமா ஏறுது.",
+    hindi: "वो नहीं है, हमने सब delete कर दिए। Disk {percent} percent पर है, और तेज़ी से भर रही है।",
+  },
   biggest: {
     english: "It's the shop logs. {logs} GB of them, on a {size} GB disk.",
     tamil: "எல்லாம் shop logs தான். {size} GB disk-ல {logs} GB logs.",

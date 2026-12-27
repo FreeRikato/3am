@@ -28,6 +28,26 @@ describe("engine", () => {
     ]);
   });
 
+  const tell = (fixed: "all_fixed" | "not_yet") => ({ do: "tell_client", broke: "disk_full", done: "still_working", fixed }) as const;
+  test.each([
+    { name: "told nothing, kept some logs", told: [], wipe: false, karthikSays: "opening_second" },
+    { name: "said it is fixed", told: [tell("all_fixed")], wipe: false, karthikSays: "opening_second_fixed" },
+    { name: "said it is fixed after an honest one", told: [tell("not_yet"), tell("all_fixed")], wipe: false, karthikSays: "opening_second_fixed" },
+    { name: "said it is not over", told: [tell("not_yet")], wipe: false, karthikSays: "opening_second_honest" },
+    { name: "deleted every log", told: [], wipe: true, karthikSays: "opening_second_wants_log" },
+    { name: "deleted every log and said it is fixed", told: [tell("all_fixed")], wipe: true, karthikSays: "opening_second_fixed_wants_log" },
+    { name: "deleted every log and was honest", told: [tell("not_yet")], wipe: true, karthikSays: "opening_second_wants_log" },
+  ] as const)("the second call remembers a player who $name", async ({ told: updates, wipe, karthikSays }) => {
+    let state = start();
+    for (const update of updates) state = (await order(state, update)).state;
+    const second = startSecondCall({ level, state: (await orderAndSayYes(state, wipe ? deleteEverything : keepFourHours)).state });
+    const [first, last] = said(second);
+    expect(first).toBe(`karthik: ${karthik[karthikSays]}`);
+    if (wipe) expect(last).toMatch(/deleted them all.*\d+ percent/);
+    else expect(last).toBe("selvam: The disk is at 64 percent and climbing, faster than before.");
+    expect(second.talk.slice(-2).reduce((sum, { text }) => sum + text.length, 0)).toBeLessThanOrEqual(170);
+  });
+
   test("an opening is short enough to answer within about 10 seconds", async () => {
     const { state } = await orderAndSayYes(start("tamil"), keepFourHours);
     for (const { talk } of [start(), startSecondCall({ level, state })]) {
