@@ -13,7 +13,7 @@ flowchart LR
 
 1. **Phone ringing.** The time, "Karthik calling" and a button to pick up. No home page or login. The browser asks for the mic on pick up.
 2. **On the call.** Who is speaking, captions with English subtitles, how long orders have been down, a box to type in, and hang up.
-3. **Fixed.** Time taken, what broke, what you did well, what you missed, next time, "Go back to sleep" and "Play again".
+3. **Fixed.** Stars and score, what broke, what you did well, what you missed, [Rewind](game-features.md#rewind) and "Play again".
 
 The second call reuses screens 1 and 2. Finding the real cause in the first call skips it.
 
@@ -23,10 +23,17 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 - **Mic blocked:** type instead
 - **Call dropped:** call back
 
-## Look
+## Look: his desk
 
-Not decided. Three options are being drawn in Figma:
+Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. Captions are large and centred, with the controls at the bottom.
 
-- **Ink:** the first sketch, drawn properly by hand
-- **Three windows:** each teammate is at home at night, and their window lights up when they speak
-- **The words:** no portraits, only what people say, in very large Tamil, Devanagari and Latin letters
+## Selvam's Mac
+
+A Mac-style desktop with a browser, a terminal and the team chat. He opens whichever one your request needs.
+
+- The player only watches. Nothing inside the screen can be clicked.
+- Browser pages: the shop, server graphs and release history.
+- No Apple logo, icons or wallpaper, and no real browser logos.
+- Everything on it also exists as text for screen readers.
+
+Every window is ready-made. The game only says which one to open and what to put in it, as described in [architecture.md](architecture.md).

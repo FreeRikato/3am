@@ -1,0 +1,56 @@
+# Game features
+
+## Hints
+
+One setting for the whole team.
+
+- **On:** after about 30 quiet seconds, a teammate suggests a next step.
+- **Off:** they answer only when asked, and the player earns a bonus.
+
+## Stars and score
+
+Code works out the score, never the AI. The clock pauses while the AI is thinking, so a slow reply does not cost points.
+
+| Stars | Meaning in level 1 |
+|---|---|
+| ⭐ | The app is back |
+| ⭐⭐ | You also found the real cause |
+| ⭐⭐⭐ | It won't come back, and nothing important was lost |
+
+| Points | Value |
+|---|---|
+| Each order saved | 10 |
+| No risky moves | 5,000 |
+| Hints off | 3,000 |
+
+The point values are a starting guess and get tuned with fake players. The ending always says exactly what the next star needs: "Debug logging is still on. One star left."
+
+## Rewind
+
+Not a recording. The game saves itself after every turn, and the ending shows those moments as a timeline. Pick one and the call goes on live from there. After a loss, it points at the turn that hurt most. Rewound calls do not count on the leaderboard.
+
+## Skill card
+
+Tracks four habits across calls: look before touching, ask what changed, fix safely, explain clearly.
+
+## Morning report
+
+Built by code from what happened: what broke, what you did, what you missed, and one thing to do next time.
+
+## Choices come back
+
+Delete every log in the first call, and in the second call Karthik asks for the one you deleted.
+
+## Customer voice notes
+
+Divya plays a message from a customer in Telugu, Bengali or Marathi, and the team tells you what it means. Each one holds a real clue. They are recorded ahead of time with [Bulbul](sarvam.md).
+
+## Hiding the wait
+
+While the AI works, something real happens on the call:
+
+- a short saved line, such as "ஒரு நிமிஷம், பாக்குறேன்"
+- Selvam starts typing, or a message pops up on his Mac
+- at most twice a call, he posts one line in the team chat after a real finding
+
+A waiting line never gives away a result and never repeats back to back.

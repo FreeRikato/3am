@@ -14,21 +14,17 @@ Always name the model. Some defaults still point to older ones.
 
 ## Voices to try
 
-- **Selvam, Tamil:** `gokul_ta_narration`, `vijay_ta_narration`, `vetri_ta_ads`
+- **Selvam, Tamil:** `gokul_ta_narration` (in use), `vijay_ta_narration`. The API rejects `vetri_ta_ads`
 - **Divya, Hindi and English:** `ishita_enhi_companion`, `shalini_enhi_companion`, `simran_enhi_companion`
 - **Karthik, English:** not shortlisted yet
 
-IDs with `enhi` are made for mixed Hindi and English. No Tamil and English version was found in the LiveKit plugin's list, so listen to Selvam's mixed lines carefully.
+IDs with `enhi` are made for mixed Hindi and English.
 
-## LiveKit plugin settings
+- **Customer voice notes:** `bulbul:v3` with `ishita` or `shubh` works in Telugu, Bengali and Marathi. Those two names do not work with v4 Flash.
 
-From Sarvam's own example:
+## How we use 105B
 
-- Use `sarvam.STTRealtime(model="saaras:v4", mode="codemix", stream_type="fast")`. The plugin's default model is older.
-- Set `vad=None` and `turn_detection="stt"`, so Sarvam decides when the player has stopped talking.
-- Most of the wait before a reply is making sure the player has finished. Tune that first.
-- Use `session.say` for the fixed opening lines, so they don't wait for the AI.
-- Saaras v4 accepts `keyterms`, useful for names and words like "debug logging".
+It fills in [a small form](architecture.md#the-brains-form) and never writes a risky command. The language is chosen before the call, because hearing Hindi as Tamil gives Hindi words in Tamil script.
 
 ## Test results
 
@@ -38,6 +34,8 @@ From Sarvam's own example:
 | `saaras:v4` with `ta-IN` | Nearly exact, 0.30 s |
 | `bulbul:v4-flash`, Selvam's line | Worked, 0.5 to 0.8 s |
 | `sarvam-105b-conversations` | Replied in Tamil, 0.29 s |
-| `livekit-plugins-sarvam` 1.9.7 | Accepts these models and two different voices |
+| 105B writes a Tamil delete command | 0 of 6 right. It would delete the newest logs |
+| 105B fills in the form, 6 kinds of orders | 18 of 18 right, about 0.2 s |
+| Voice notes in Telugu, Bengali and Marathi | Spoken, then understood correctly, one try each |
 
-These were single requests with generated speech, not a real person talking.
+These were small tests with typed text or generated speech. A larger set belongs in [the checks](verification.md#3-understanding).

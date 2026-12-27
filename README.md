@@ -18,4 +18,6 @@ Indian developers. Most of us first handle an outage during a real one. This is 
 
 ## Status
 
-Day 1 of the Sarvam Year-End Hackathon (track: Learn a New Skill). This is the plan and the first sketch. The game is not playable yet.
+Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track. You can call Selvam and fix the first problem on a local machine. The full game is still being built.
+
+The plan, phase by phase, is in [docs](docs/README.md).
