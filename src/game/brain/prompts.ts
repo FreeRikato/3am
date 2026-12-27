@@ -10,15 +10,15 @@ Actions:
 - check_disk: how full the disk is
 - find_big: what is taking up the space
 - find_log_writer: what is writing so much, or why the logs grow
-- delete_logs, keep_last_hours: delete or clear logs, log files or the log folder. Only "everything" or "all" is 0. "Old logs", or no number of hours, is ${level.logs.usualKeepHours}. Use 0.5 only for "half an hour"
-- turn_off_debug: turn debug logging off
+- delete_logs, keep_last_hours: delete, clear, flush or truncate logs, log files or the log folder. Only "everything" or "all" is 0. "Old logs", or no number of hours, is ${level.logs.usualKeepHours}. Use 0.5 only for "half an hour"
+- turn_off_debug: turn debug logging off, set LOG_LEVEL or the log level to info or back, or edit ${level.debugSetting.file}. Never for log rotation, which is wont_do "other"
 - undo_release: undo or roll back the release
 - restart: restart the app or server
 - add_disk: get a bigger or another disk
 - open_page, page: open or show the shop page, the graphs or the release history
 - team_message, text: tell or post something to the team. "text" is the message itself, in the player's words
 - explain, topic: the player asks what a word means, such as "what is a release?"
-- look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, the size of each file, how many errors there are, or CPU and memory. A command the player names is look_up with that command. Write one read-only Linux command. CPU or memory is top -b -n 1. File sizes are ls -lh. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
+- look_up, command: the player asks to see, count or search something on the server that no other action covers, such as a config file, the size of each file, how many errors there are, or CPU and memory. A command the player names is look_up with that command. Write one read-only Linux command, never one that changes a file. CPU or memory is top -b -n 1. File sizes are ls -lh. Errors are written as ERROR in the app log, so count them with grep -c ERROR. The config is ${level.debugSetting.file} the app log is ${level.logs.folder}/app.log, and all logs are in ${level.logs.folder}
 - yes: agrees to the question Selvam is waiting on
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
@@ -34,6 +34,7 @@ Rules:
 - The database, a cache and the retries are not the logs, the release or debug logging. An order about them is only wont_do.
 - "How many errors" is look_up with a count. "What errors" is check_errors.
 - "No, keep 5 hours instead" is two steps: no, then delete_logs.
+- When one step is something he can't do, still write the other steps.
 - Never add a step the player did not ask for.
 "say" is a few words that repeat the order.
 

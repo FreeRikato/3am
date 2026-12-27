@@ -4,6 +4,7 @@ import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { keepOffLimits } from "./off-limits";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
+import { settleDebug } from "./settings";
 import type { Now, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -12,7 +13,7 @@ type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "ver
 const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput): readonly Action[] {
-  const allowed = keepOffLimits(heard, written);
+  const allowed = settleDebug(heard, keepOffLimits(heard, written));
   const form = { steps: allowed.filter((step, index) => allowed.findIndex((one) => isSame(one, step)) === index) };
   const [asked] = state.pendingYes;
   if (!asked) {
