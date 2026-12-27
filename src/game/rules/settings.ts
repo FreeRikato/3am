@@ -20,10 +20,14 @@ function ordersDebugOff(heard: string): boolean {
   return CONFIG_FILE.test(said) && isEdit && !ANOTHER_SETTING.test(said);
 }
 
+const ROTATION = /rotat|रोटेट|ரொட்டேட்/i;
+const STOPS_WRITING = /debug|log[ _-]?level|shop\.conf|writ|append|\b(stop|off)\b|release|டீபக்|ஆஃப்|நிறுத்|எழுத|डीबग|बंद|लिख|रोक/i;
+
 const aboutTheSetting = (step: Action): boolean => step.do === "look_up" && /LOG_LEVEL|shop\.conf/.test(step.command);
 const isMisread = (step: Action): boolean => aboutTheSetting(step) || step.do === "unclear" || (step.do === "wont_do" && step.about === "other");
 
 export function settleDebug(heard: string, steps: readonly Action[]): readonly Action[] {
+  if (ROTATION.test(heard) && !STOPS_WRITING.test(heard)) return steps.map((step) => (step.do === "turn_off_debug" ? { do: "wont_do", about: "other" } : step));
   if (!ordersDebugOff(heard)) return steps;
   if (steps.some((step) => step.do === "turn_off_debug" || step.do === "undo_release")) return steps.filter((step) => !aboutTheSetting(step));
   const misread = steps.findIndex(isMisread);

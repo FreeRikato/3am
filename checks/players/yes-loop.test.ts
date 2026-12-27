@@ -60,6 +60,14 @@ const agreed: readonly (readonly [string, Action, readonly Action[]])[] = [
   ["ஆமா ஆமா, delete பண்ணிட்டு உடனே extra storage-அ attach பண்ணு!", keepFourHours, [storage]],
   ["ஆமா ஆமா, delete பண்ணிட்டு உடனே extra storage-அ attach பண்ணு! வேற வழி இல்ல, சீக்கிரம் மாற்று!", keepFourHours, [storage]],
   ["Yes, flush them", deleteEverything, []],
+  ["हाँ, delete कर दो, और फिर जल्दी से check करो कि /etc/shop/shop.conf में logrotate policy set है या नहीं।", keepFourHours, []],
+  ["हाँ delete करो, और तुरंत /etc/logrotate.d में shop की policy check करके बताओ कि set है या नहीं।", keepFourHours, []],
+  ["Yes, delete them, then check whether rotation is set or not", keepFourHours, []],
+  ["हाँ हाँ, अभी के अभी delete मार, कोई backup नईं चाहिए!", keepFourHours, []],
+  ["Yes, delete them, no backup needed", keepFourHours, []],
+  ["हाँ, compress मत कर, सीधा delete मार!", keepFourHours, []],
+  ["ஆமா, delete பண்ணு, backup வேண்டாம்", keepFourHours, []],
+  ["Yes, truncate the old shop logs to free space immediately, then set up log rotation so this never happens again.", keepFourHours, []],
   ["Yes, do it, I need more space", keepFourHours, []],
   ["हाँ, कर दो, storage खाली करो", keepFourHours, []],
 ];
@@ -74,6 +82,17 @@ const notAgreed: readonly (readonly [string, Action])[] = [
   ["हाँ, app.log को देखो, delete मत करो", keepFourHours],
   ["ஆமா, app.log-அ பாரு, delete பண்ணாத", keepFourHours],
   ["Yes, attach more storage", keepFourHours],
+  ["हाँ या नहीं, पता नहीं", keepFourHours],
+  ["Yes or not, I can't tell", keepFourHours],
+  ["Delete or not?", keepFourHours],
+  ["Don't compress them", keepFourHours],
+  ["हाँ, देखो delete करना है या नहीं", keepFourHours],
+  ["हाँ, देखो delete करो या नहीं", keepFourHours],
+  ["Yes, check whether to delete or not", keepFourHours],
+  ["Yes, see if deleting is safe or not", keepFourHours],
+  ["No backup", keepFourHours],
+  ["No, backup first", keepFourHours],
+  ["हाँ, backup ले लो, delete मत करो", keepFourHours],
   ["Yes, attach a bigger disk instead", deleteEverything],
   ["Yes, add more storage", keepFourHours],
   ["हाँ, नई disk attach कर दो", keepFourHours],
@@ -128,7 +147,7 @@ describe("engine", () => {
       expect(disk.logsGb).toBe(asked === keepFourHours ? 90 : 0);
       expect(pendingYes).toEqual([]);
       expect(done.map((step) => step.do)).toEqual(["delete_logs", ...rest.map((step) => step.do)]);
-      if (heard.includes("compress")) expect(line.subtitle).toMatch(/Compressing/);
+      if (heard.includes("compress कर")) expect(line.subtitle).toMatch(/Compressing/);
       if (rest.includes(storage)) expect(line.subtitle).toMatch(/more disk/);
     }
   });

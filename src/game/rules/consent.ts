@@ -26,6 +26,11 @@ const NO_MORE_TALK =
 const LEAVE_NOTHING =
   /\b(dont|do not) (leave|keep|spare|skip) (anything|a thing|a single \S+|any of (it|them)|any logs?)\b|\b(kuch|ek) (bhi )?(\S+ )?mat (chh?od|bacha)\S*|(எதையும்|எதுவும்|ஒண்ணும்|ஒண்ணையும்|ஒரு \S+)\s*(மிச்சம் )?(விடாத|விட்டுடாத|வைக்காத|வச்சுக்காத)\S*|(कुछ|एक) (भी )?(\S+ )?मत (छोड|बचा)\S*/g;
 
+const NO_COPY =
+  /\b(no|without|dont|do not)( need| want| take| make)?( a| any)? (backup|copy|compress\w*|rotat\w*|g?zip)\b( needed)?|(backup|copy|compress|rotate|बैकअप|कॉपी)( करने की)? (नहीं|नही|नईं|नई|मत) (चाहिए|जरूरत|कर\S*|ले\S*)|(backup|copy|compress|rotate|பேக்கப்)( பண்ண)? (வேண்டாம்|வேணாம்|தேவையில்ல\S*|பண்ணாத\S*)/g;
+const WHETHER = /(?<=(check|whether|see)[^.,!;:।\n]* (is|are) (?![^.,!;:।\n]*(delet|safe))[^.,!;:।\n]*) or not(?= |$)|(?<=(^|[.,!;:।\n])(?![^.,!;:।\n]*(delete|हटा|मिटा|डिलीट))[^.,!;:।\n]* है) या (नहीं|नही)|\b(this|it|that) (never|doesnt|does not|wont) happens? again/g;
+const plainOrder = (heard: string): string => plain(heard).replace(NO_COPY, " ").replace(WHETHER, " ");
+
 const NEWEST_LOG = String.raw`(?:(?:the|this|that|current|live|active|अभी (?:के|का|वाला)|இப்போ இருக்கற) )*app\.log`;
 const SPARED = [
   String.raw`(?:(?:but|just|only|and) )*(?:(?:dont|do not) (?:touch|delete|remove|clear)|keep|leave|spare|except) ${NEWEST_LOG}(?: (?:alone|now|for now))*`,
@@ -38,7 +43,7 @@ const SOME_OF_THEM = /(^| )(just|only) the (old|older|big|bigger|ones)( |$)/;
 export const wantsSomeKept = (heard: string): boolean => plain(heard).search(SPARES_NEWEST) !== -1 || SOME_OF_THEM.test(plain(heard));
 
 export function soundsLikeNo(heard: string): boolean {
-  const aboutTheOrder = plain(heard).replace(NO_MORE_TALK, " ").replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
+  const aboutTheOrder = plainOrder(heard).replace(NO_MORE_TALK, " ").replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
   return NO_WORDS.some((words) => words.test(aboutTheOrder));
 }
 
@@ -51,7 +56,7 @@ const CLEAR_YES = words(`yes yeah yep yup confirm confirmed absolutely definitel
 
 const SOFT_YES = words("ok k ya okay okey sure fine alright right seri sari theek thik சரி சரிங்க ஓகே ஓக்கே ஷ்யூர் ठीक ओके ओक श्योर जी");
 
-const DELETE = words(`delete clear remove wipe erase flush purge फ्लश அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
+const DELETE = words(`delete clear remove wipe erase flush purge truncate फ्लश அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
   उड़ाओ मिटाओ हटाओ डिलीट क्लियर`);
 
 const DO_IT = words(`proceed kardo karo kijiye pannu pannunga pannidu pannidunga pannalaam pannalam
@@ -114,7 +119,7 @@ function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action):
 }
 
 export function whyNot(heard: string): "cant_copy" | "cant_compress" | "cant_rotate" | null {
-  const said = plain(heard);
+  const said = plainOrder(heard);
   if (COPIES.test(said)) return "cant_copy";
   if (COMPRESSES.test(said)) return "cant_compress";
   return ROTATES.test(said) ? "cant_rotate" : null;
@@ -128,7 +133,7 @@ export function isOnlyYes(heard: string): boolean {
 export function agreesTo(heard: string, asked: Action): boolean {
   const keepsSome = asked.do === "delete_logs" && asked.keep_last_hours > 0;
   if (!keepsSome && wantsSomeKept(heard)) return false;
-  const said = plain(heard).replace(keepsSome ? SPARES_NEWEST : LEAVE_NOTHING, " ");
+  const said = plainOrder(heard).replace(keepsSome ? SPARES_NEWEST : LEAVE_NOTHING, " ");
   if (soundsLikeNo(said.replace(/பரவாயில்ல/g, " ")) || heard.includes("?") || isAnotherThing(heard)) return false;
   const answer = said.replace(NO_MORE_TALK, " ").replace(DOES_NOT_MATTER, " ");
   const everyClause = answer

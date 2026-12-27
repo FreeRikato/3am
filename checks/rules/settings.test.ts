@@ -40,6 +40,17 @@ describe("engine", () => {
     }
   });
 
+  test("setting up log rotation is not turning debug logging off, so it never wins by accident", async () => {
+    for (const heard of ["இப்போவே அந்த log rotation config-அ மாத்தி cron job போட்டு daily auto-delete பண்ணு!", "Configure log rotation to prevent this", "logrotate config करो", "Set up logrotate"]) {
+      const { state, told } = await say(heard, [OFF]);
+      expect(state.settings.debugLogging, heard).toBe(true);
+      expect(told?.ran, heard).toEqual(["wont_do"]);
+    }
+    for (const heard of ["Stop appending to those logs immediately, then run logrotate", "Turn it off, then rotate the logs", "Set LOG_LEVEL=info and set up logrotate", "Debug बंद करो और logrotate लगाओ"]) {
+      expect((await say(heard, [OFF])).state.settings.debugLogging, heard).toBe(false);
+    }
+  });
+
   test("the order he was given is kept, so a delete before it still asks first", async () => {
     const { state } = await say("Delete the old logs, then set LOG_LEVEL=info", [keepFourHours, look(EDIT)]);
     expect(state.pendingYes).toEqual([keepFourHours, OFF]);
