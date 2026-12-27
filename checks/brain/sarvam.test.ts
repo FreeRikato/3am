@@ -49,6 +49,8 @@ describe("engine", () => {
     ["Clear the logs", 0, null, 4], ["हाँ हाँ, delete कर दो सब! बस अभी space खाली करो", 0.5, 4, 0], ["हाँ हाँ delete करो और restart करो", 0.5, 0, 0],
     ["पहले log folder से पुरानी files हटाओ", 0, null, 4], ["Delete the old logs only", 0.5, 0, 4], ["Delete all the old logs", 0, null, 4], ["Wipe everything", 4, null, 0],
     ["எல்லா logs-ஐயும் delete பண்ணு", 4, null, 0], ["Clear them, don't leave a single one", 0, null, 0],
+    ["No, keep the last 6 hours instead.", 0.5, 0, 6], ["हाँ, चार घंटे के रखो", 0.5, null, 4], ["கடைசி ரெண்டு மணி நேரம் வச்சுக்கோ", 0.5, null, 2], ["Keep the last hour", 0.5, null, 1],
+    ["Keep half an hour", 1, null, 0.5], ["आधे घंटे के रखो", 4, null, 0.5], ["Keep the last 30 minutes", 4, null, 0.5], ["Not 4 hours, keep 6 hours", 6, 4, 6], ["Keep one and a half hours", 1.5, null, 1.5],
     ["Keep the last half hour", 0.5, null, 0.5], ["கடைசி ஒரு மணி நேரம் வச்சுக்கோ", 1, 4, 1], ["पिछले दो घंटे के रखो", 2, null, 2], ["Keep 6", 6, 4, 6], ["Delete everything before yesterday evening", 8, null, 8],
   ] as const)("%j with %d hours made up is settled by the words", async (heard, written, waiting, settled) => {
     const { brain } = brainThatGets(() => answer(JSON.stringify(fillForm({ do: "delete_logs", keep_last_hours: written }))));

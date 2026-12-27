@@ -61,7 +61,7 @@ The AI fills in blanks. Code writes the real command.
 - "I don't care, just do it" is still a yes. "I don't care" alone is not, and neither is a yes about the database.
 - The same step twice in one order is done once. A yes when he asked nothing is dropped. If the whole order came back as a yes but the player said more, the brain is asked once more, with yes left out of the form.
 - `wont_do` is for the database, a cache, the retries and anything else he can't do. It changes nothing. If the AI turns such an order into a delete, a release undo, debug off or a restart, code refuses that step.
-- When the player gives no time, code settles the hours: everything is 0, and old logs or no number is the usual 4.
+- Code settles how many hours to keep from the player's own words: the time they said, 0 for everything, and the usual 4 for old logs or no number. The number the AI wrote is used only when the words are not clear.
 - `say` only repeats the order. It is never spoken, because it is written before anything has happened.
 - `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. `ps`, `top`, `free`, `uptime`, `date` and `stat` are ours, built from the game state in the Linux layout, and `top` prints once. Everything else is refused in character, with what he can look at instead.
 
