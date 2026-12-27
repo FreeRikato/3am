@@ -110,7 +110,8 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
         asked = true;
         break;
       }
-      queue.unshift(...waiting.map((next, index) => ({ action: next, confirmed: index === 0 })));
+      const rest = queue.splice(0).filter((next) => !waiting.some((one) => isSame(one, next.action)));
+      queue.push(...waiting.map((next, index) => ({ action: next, confirmed: index === 0 })), ...rest);
       waiting = [];
       continue;
     }
@@ -137,7 +138,8 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       shown.push(`$ ${command}\n${output}`);
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
-    facts.push(lineForStep({ level, state, before, action, refused, command: result.command, output: result.output }));
+    const line = lineForStep({ level, state, before, action, refused, command: result.command, output: result.output });
+    if (!facts.some((fact) => fact.text === line.text)) facts.push(line);
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
   }
 

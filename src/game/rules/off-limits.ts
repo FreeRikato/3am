@@ -6,6 +6,9 @@ const NOUNS = {
   retries: /\bretr(y|ies|ying)\b|ர[ிீ]ட்ரை|र[िी]ट्रा[ईइ]/i,
 } as const;
 
+const CHANGES = /drop|delet|clear|clean|remov|wipe|eras|kill|stop|restart|reboot|reset|roll|undo|scal|add|டெலிட்|அழி|हटा|मिटा|उड़ा|उड़ा|डिलीट|बंद|रोक/i;
+const LOOKS = /\b(check|look|see|show|is|are|how|status)\b|பாரு|பாக்|காட்டு|देख|दिखा|चेक/i;
+
 type OffLimits = keyof typeof NOUNS;
 
 const NAMES = ["database", "cache", "retries"] as const satisfies readonly OffLimits[];
@@ -55,7 +58,9 @@ export function keepOffLimits(heard: string, steps: readonly Action[]): readonly
   const about = offLimitsIn(heard);
   if (about === null) return steps;
   const isRefused = steps.some((step) => step.do === "wont_do");
+  const onlyLooks = LOOKS.test(heard) && !CHANGES.test(heard);
   return steps.flatMap((step): readonly Action[] => {
+    if (step.do === "wont_do" && step.about === "database" && onlyLooks) return [{ do: "look_up", command: "systemctl status postgresql" }];
     if (wasOrdered(heard, step)) return [step];
     return isRefused ? [] : [{ do: "wont_do", about }];
   });

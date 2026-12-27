@@ -72,6 +72,16 @@ describe("engine", () => {
     }
   });
 
+  test("only looking at the database is not refused", async () => {
+    for (const heard of ["Check the database connection first", "Is the database running?", "Database connection pool देखो", "Database எப்படி இருக்குன்னு பாரு"]) {
+      const { told } = await say(heard, [{ do: "wont_do", about: "database" }]);
+      expect(told?.facts[0]?.subtitle, heard).toBe("postgresql is running.");
+    }
+    for (const heard of ["Check and drop the database", "See if you can delete the database", "Restart the database and check"]) {
+      expect((await say(heard, [{ do: "wont_do", about: "database" }])).told?.ran[0], heard).toBe("wont_do");
+    }
+  });
+
   test("what deleting the database would do is not answered with the logs", async () => {
     const { told } = await say("What if we delete the database?", [{ do: "answer_question", about: "deleting" }]);
     expect(told?.facts[0]?.subtitle).toBe(level1.lines.wont_do_database.english);

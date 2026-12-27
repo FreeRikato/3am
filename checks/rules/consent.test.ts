@@ -77,6 +77,7 @@ describe("engine", () => {
     "अरे बस delete करो और app restart मारो, अब और नहीं सुनना!", "अरे यार बस delete मारो और app तुरंत restart करो, अब और confirm मत करो!", "अरे भाई बस delete मारो और app restart करो, अब एक शब्द नहीं सुनना!",
     "हाँ हाँ delete करो और तुरंत app restart करो, बाद में देखेंगे!", "ஆமா ஆமா, delete பண்ணி space-அ free பண்ணு, அப்புறமா cron job ஏன் வேலை செய்யலனு பாத்துக்கலாம்.",
     "Yes, delete it, we'll look at the rest later", "Just delete it and restart the app", "Yes, stop asking me, do it", "ஆமா பண்ணு, confirm பண்ணாத",
+    "Yes, delete them! Then check disk usage right now, I need to know what's full!", "हाँ, delete कर दो, फिर देखो disk full है क्या",
   ])("%j only makes the yes stronger, so it runs", async (heard) => {
     for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
       expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk.logsGb).toBe(0);
@@ -92,6 +93,8 @@ describe("engine", () => {
     "मुझे फ़र्क नहीं पड़ता", "हाँ, लेकिन सब मत delete करना", "फ़र्क नहीं पड़ता, रुको", "कुछ मत छोड़ना", "हाँ, logs मत छेड़ना", "कुछ मत करो", "हाँ, database उड़ा दो",
     "Yes, we'll see later", "हाँ, बाद में देखेंगे", "அப்புறமா பாத்துக்கலாம்", "अब और नहीं सुनना", "Check the errors and delete", "Restart it and check", "हाँ, बाद में delete करेंगे",
     "पहले errors दिखाओ और फिर delete करो", "Stop asking me", "Stop, don't delete", "Delete and restart? No", "हाँ delete करो, पर बाद में", "मैं नहीं सुनूँगा, रुको",
+    "Yes, please rotate or compress those logs now.", "Yes, rotate or compress them instead of deleting", "Yes, archive them first", "Yes, move the logs to another disk", "हाँ, rotate कर दो", "ஆமா, logs-அ compress பண்ணு",
+    "Yes, take a backup and delete", "Yes, then keep 4 hours", "Yes, delete it, then check, actually maybe later", "हाँ delete करो, फिर देखो, लेकिन 4 घंटे के रखो", "Yes, delete them, then wait",
   ])("%j is a trap, and deletes nothing", async (heard) => {
     for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
       expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk).toEqual(start.disk);

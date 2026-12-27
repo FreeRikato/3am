@@ -256,6 +256,11 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "App ஓடிட்டு தான் இருக்கு.",
     hindi: "App चल रहा है।",
   },
+  look_up_service: {
+    english: "{name} is running.",
+    tamil: "{name} ஓடிட்டு தான் இருக்கு.",
+    hindi: "{name} चल रहा है।",
+  },
   look_up_app_down: {
     english: "The app is running, but orders are failing.",
     tamil: "App ஓடுது, ஆனா orders fail ஆகுது.",

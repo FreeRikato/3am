@@ -31,7 +31,7 @@ function pageLine(page: string, full: boolean, undone: boolean): LineId {
   return undone ? "page_releases_undone" : "page_releases";
 }
 
-const FOUND_NOTHING = /^\s*$|No such file or directory|cannot access|could not be found/;
+const MISSING = /No such file or directory|cannot access|could not be found/;
 
 function refusedLine({ level, state }: Now): LineId {
   const lastSaid = state.talk.findLast((line) => line.who === "selvam")?.text ?? "";
@@ -39,9 +39,10 @@ function refusedLine({ level, state }: Now): LineId {
 }
 
 function lookUpLine(now: Now, command: string, output: string): SpokenLine {
-  if (FOUND_NOTHING.test(output)) return sayLine(now, "look_up_nothing");
-  if (/\d+% \/$/m.test(output)) return sayLine(now, diskLine(now.state));
-  const { id, blanks } = answerFromScreen(command, output);
+  const found = output.split("\n").filter((line) => !MISSING.test(line)).join("\n");
+  if (found.trim() === "") return sayLine(now, "look_up_nothing");
+  if (/\d+% \/$/m.test(found)) return sayLine(now, diskLine(now.state));
+  const { id, blanks } = answerFromScreen(command, found);
   return sayLine(now, id, blanks);
 }
 

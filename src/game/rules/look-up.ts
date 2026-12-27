@@ -60,6 +60,7 @@ export function answerFromScreen(command: string, output: string): Answer {
   const [, count] = /^\s*(\d+)(?: \S+)?$/.exec(output) ?? [];
   const [, level] = /LOG_LEVEL=(\w+)/.exec(output) ?? [];
   const [, days] = /\bup (\d+) days/.exec(output) ?? [];
+  const [, service] = /^(\w+)\.service\n +Active: active/.exec(output) ?? [];
   const sizes = sizesIn(command, output);
   if (sizes.length > 0) return aboutSizes(command, sizes);
   if (count !== undefined && (/\bwc\b/.test(command) || count === output)) return { id: "look_up_count", blanks: { count: Number(count) } };
@@ -68,6 +69,7 @@ export function answerFromScreen(command: string, output: string): Answer {
   if (days !== undefined) return { id: "look_up_load", blanks: { count: Number(days) } };
   if (/^ps\b/.test(command) && output.includes("node")) return { id: "look_up_app" };
   if (/Orders: \w+/.test(output)) return { id: output.includes("Orders: working") ? "look_up_app_up" : "look_up_app_down" };
+  if (service !== undefined) return { id: "look_up_service", blanks: { name: service } };
   if (level !== undefined) return { id: "look_up_config", blanks: { name: level } };
   if (lines.every((line) => line.includes("No space left on device"))) return { id: "errors_full" };
   if (/ DEBUG /.test(output)) return { id: "look_up_debug" };

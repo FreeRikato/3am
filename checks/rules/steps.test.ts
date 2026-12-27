@@ -115,6 +115,20 @@ describe("engine", () => {
     expect(told?.facts.map((fact) => fact.subtitle)).toEqual([level1.lines.restarted_full.english]);
   });
 
+  test("a step that was already waiting is not done twice when the yes repeats it", async () => {
+    const asked = await order(start, [deleteEverything, turnOff, { do: "restart" }]);
+    const form = fillForm({ do: "yes" }, turnOff, { do: "restart" });
+    const { told } = await takeTurn({ level: level1, state: asked.state, turn: 2, heard: "Yes, turn it off and restart", form, server: pretendServer, minutes: 2 });
+    expect(told?.ran).toEqual(["delete_logs", "turn_off_debug", "restart"]);
+  });
+
+  test("the same answer is said once in one turn", async () => {
+    const { told } = await order(start, [{ do: "check_disk" }, { do: "look_up", command: "df -h" }]);
+    expect(told?.facts).toHaveLength(1);
+    const refused = await order(start, [{ do: "look_up", command: "rm x" }, { do: "look_up", command: "kill 1" }]);
+    expect(refused.told?.facts).toHaveLength(1);
+  });
+
   test("an exact repeat in one turn is done once", async () => {
     const check = { do: "check_disk" } as const;
     const { told, events } = await order(start, [check, check, { do: "restart" }]);

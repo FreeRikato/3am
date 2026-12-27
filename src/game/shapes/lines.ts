@@ -53,6 +53,7 @@ export const lineIdSchema = z.enum([
   "look_up_memory",
   "look_up_load",
   "look_up_app",
+  "look_up_service",
   "look_up_app_down",
   "look_up_app_up",
   "look_up_sizes_same",

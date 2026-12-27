@@ -4,6 +4,7 @@ const SAYS_A_TIME = /\d|hour|minute|\bday|night|week|morning|evening|மணி|�
 const SOME_OF_THEM = /\bold|recent|latest|பழைய|பழசு|पुरान|नए/i;
 const ALL_OF_THEM = /\b(all|everything|every|entire|whole|anything|nothing|single)\b|எல்லா|முழு|எதையும்|எதுவும்|ஒண்ணும்|सब|सार[ेाी]|सभी|पूर[ेाी]|एक भी|कुछ/i;
 
+const SIZES = /\d+(\.\d+)?\s*(gb|mb|%|percent)/gi;
 const HALF = /half an? (hour)|half (hour)|அரை (மணி)|आध[ेा] (घंट)/gi;
 const AMOUNT = /([\d.]+|[\p{L}\p{M}]+)\s*(hour|hr|மணி(?!க்கு)|घंट|minute|நிமிஷ|मिनट)/giu;
 const MINUTES = /minute|நிமிஷ|मिनट/i;
@@ -34,7 +35,7 @@ export function settleHours({ level, state, heard }: Heard, steps: readonly Acti
   const settled = (written: number): number => {
     const said = hoursSaid(heard);
     if (said !== null) return said;
-    if (SAYS_A_TIME.test(heard)) return written;
+    if (SAYS_A_TIME.test(heard.replace(SIZES, " "))) return written;
     if (SOME_OF_THEM.test(heard)) return usual;
     if (ALL_OF_THEM.test(heard)) return 0;
     return asked?.do === "delete_logs" ? asked.keep_last_hours : usual;
