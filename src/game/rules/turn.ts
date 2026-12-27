@@ -5,6 +5,7 @@ import { lineForStep, sayLine } from "./facts";
 import { hearCustomers } from "./notes";
 import { keepOffLimits } from "./off-limits";
 import { namedIn } from "./names";
+import { settleQuestion } from "./questions";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
 import { askRightPerson, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
@@ -17,7 +18,7 @@ type EventBody = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, "ver
 const isSame = (one: Action, other: Action): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput): readonly Action[] {
-  const allowed = settleDebug(heard, keepOffLimits(heard, keepToTheUpdate(heard, written)));
+  const allowed = settleDebug(heard, keepOffLimits(heard, keepToTheUpdate({ level, state }, heard, written)));
   const form = { steps: allowed.filter((step, index) => allowed.findIndex((one) => isSame(one, step)) === index) };
   const [asked] = state.pendingYes;
   if (!asked) {
@@ -141,7 +142,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
   const named = namedIn(heard);
-  const steps = readAnswer(input).map((step) => askRightPerson(heard, step, named));
+  const steps = readAnswer(input).map((step) => askRightPerson(heard, settleQuestion(heard, step, named), named));
   const isAsking = waiting.length > 0 || steps.some((step) => level.riskyActions.includes(step.do));
   const inOrder = isAsking ? [...steps.filter(isForTeam), ...steps.filter((step) => !isForTeam(step))] : steps;
   const queue: Step[] = inOrder.map((action) => ({ action, confirmed: false }));
@@ -213,10 +214,10 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (outcome) {
     state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };
     if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
-    if (outcome === "won" && state.part === 2) facts.push(sayKarthik({ level, state }, "not_telling"));
+    if (outcome === "won" && state.part === 2 && !facts.some(({ who }) => who === "karthik")) facts.push(sayKarthik({ level, state }, "not_telling"));
     events.push(endedEvent({ level, state }, outcome));
   }
-  const said = inTurns({ level, state }, { named, facts });
+  const said = inTurns({ level, state }, { heard, named, facts });
   const onlySelvam = said.length > 0 && said.every(({ who }) => who === "selvam");
   const askNow = onlySelvam && wantsUpdate({ level, state }, ran);
   if (askNow) state = { ...state, update: { ...state.update, asked: true } };

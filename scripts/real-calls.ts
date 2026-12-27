@@ -92,7 +92,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
     const said = (await takeLines()).join("\n");
     const problem = await page.locator("footer [role=alert]").innerText({ timeout: 500 }).catch(() => "");
     const times = await page.evaluate(() => {
-      const last = (name: string) => performance.getEntriesByName(name).at(-1)?.duration ?? null;
+      const last = (name: string) => performance.getEntriesByName(name).at(0)?.duration ?? null;
       const found = { firstSound: last("first sound"), realAnswer: last("real answer") };
       performance.clearMeasures();
       return found;

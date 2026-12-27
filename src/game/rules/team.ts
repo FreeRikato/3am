@@ -1,7 +1,7 @@
 import type { Action, DivyaLineId, KarthikLineId, Teammate } from "@/game/shapes";
 import { fillBlanks, sayLine, type Blanks } from "./facts";
 import { isFull } from "./disk";
-import { NAME_OF } from "./names";
+import { isNamed, NAME_OF } from "./names";
 import { judgeUpdate } from "./update";
 import type { Now, Said } from "./types";
 
@@ -50,15 +50,15 @@ function handOver(now: Now, from: Teammate, to: Teammate): Said {
   return from === "divya" ? sayDivya(now, "hand_over", blanks) : sayLine(now, "hand_over", blanks);
 }
 
-type Turns = { readonly named: Teammate | null; readonly facts: readonly Said[] };
+type Turns = { readonly heard: string; readonly named: Teammate | null; readonly facts: readonly Said[] };
 
-export function inTurns(now: Now, { named, facts }: Turns): readonly Said[] {
+export function inTurns(now: Now, { heard, named, facts }: Turns): readonly Said[] {
   const isWaiting = now.state.pendingYes.length > 0;
   const speakers = [...new Set(facts.map(turnOf))].toSorted((one, other) =>
     isWaiting ? Number(one === "selvam") - Number(other === "selvam") : 0,
   );
   const [only] = speakers;
-  if (named && only && speakers.length === 1 && named !== only) return [handOver(now, named, only), ...facts];
+  if (named && only && speakers.length === 1 && !isNamed(heard, only)) return [handOver(now, named, only), ...facts];
   const kept = isWaiting && speakers.length > MOST_SPEAKERS ? [speakers[0], "selvam"] : speakers.slice(0, MOST_SPEAKERS);
   return kept.flatMap((speaker) => facts.filter((fact) => turnOf(fact) === speaker));
 }

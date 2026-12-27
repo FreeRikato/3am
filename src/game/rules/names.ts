@@ -8,10 +8,11 @@ const NAMES: readonly (readonly [Teammate, RegExp])[] = [
   ["selvam", /\bselva(m|n)?\b|செல்வ|सेल्व/i],
 ];
 
+export const isNamed = (heard: string, teammate: Teammate): boolean => NAMES.some(([who, name]) => who === teammate && name.test(heard));
+
 export function namedIn(heard: string): Teammate | null {
   const found = NAMES.map(([who, name]) => ({ who, at: heard.search(name) })).filter(({ at }) => at !== -1);
   return found.toSorted((one, other) => one.at - other.at)[0]?.who ?? null;
 }
 
-export const namesSelvam = (heard: string): boolean => NAMES.some(([who, name]) => who === "selvam" && name.test(heard));
-export const namesSomeoneElse = (heard: string): boolean => NAMES.some(([who, name]) => who !== "selvam" && name.test(heard));
+export const namesSomeoneElse = (heard: string): boolean => isNamed(heard, "karthik") || isNamed(heard, "divya");

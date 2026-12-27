@@ -142,6 +142,22 @@ describe("engine", () => {
     expect(told?.facts.map(({ text }) => text)).toEqual([line]);
   });
 
+  test("right after his question, 'we are clearing them' is the answer to it, even when the AI only hears a delete", async () => {
+    const asked = stateWith({ update: { asked: true, told: [] }, talk: [{ who: "karthik", text: karthik.want_update }] });
+    const answer = async (heard: string, state = asked) =>
+      takeTurn({ level: level1, state, turn: 1, heard, form: fillForm(keepFourHours), server: pretendServer, minutes: 2 });
+    const { state, told } = await answer("The disk got full of logs. We're clearing them, but it's not fixed yet.");
+    expect(state.pendingYes).toEqual([]);
+    expect(told?.facts.map(({ text }) => text)).toEqual([karthik.update_clear]);
+    expect((await answer("Delete the old logs")).state.pendingYes).toEqual([keepFourHours]);
+    expect((await answer("We're clearing them", stateWith())).state.pendingYes).toEqual([keepFourHours]);
+  });
+
+  test("on the winning turn Karthik says one thing, not two that disagree", async () => {
+    const { told } = await order(secondCallAt(70), [update("not_said", "still_working", "not_yet"), { do: "turn_off_debug" }]);
+    expect(told?.facts.filter(({ who }) => who === "karthik").map(({ text }) => text)).toEqual([karthik.update_vague]);
+  });
+
   test("telling him something never touches a waiting delete", async () => {
     const waiting = (await order(stateWith(), deleteEverything)).state;
     const { state, told } = await order(waiting, update("disk_full", "cleared_logs", "all_fixed"));

@@ -70,6 +70,27 @@ describe("engine", () => {
     expect(facts[0]?.subtitle.split(" ").length).toBeLessThanOrEqual(6);
   });
 
+  test("nobody hands over when the player also named the person who answers", async () => {
+    for (const heard of ["Karthik को बोलना बंद करो, Selvam! तुरंत disk check करो", "Tell Karthik to wait, Selvam, and check the disk"]) {
+      expect((await say(heard, { do: "check_disk" })).speakers).toEqual(["selvam"]);
+    }
+  });
+
+  const topic = (name: "other" | "server"): Action => ({ do: "explain", topic: name });
+  test.each<[string, Action, GameState, RegExp]>([
+    ["Server-னா என்ன?", topic("other"), down, /computer/],
+    ["What does df do?", topic("other"), down, /how full each disk is/],
+    ["What do you mean by disk, is that the hard drive space?", topic("other"), down, /keeps its files/],
+    ["What is Kubernetes?", topic("other"), down, /not sure/],
+    ["अब क्या करें?", problem, down, /^Your call/],
+    ["What should we do now?", problem, down, /^Your call/],
+    ["How are things now?", ask("orders"), up, /73 percent and climbing/],
+    ["Divya, how are things now?", ask("orders"), up, /^Yeah, orders are coming in/],
+    ["Are orders coming in now?", ask("orders"), up, /^Yeah, orders are coming in/],
+  ])("%j gets its own answer, even when the AI picks the nearest one", async (heard, action, state, words) => {
+    expect((await say(heard, action, state)).facts[0]?.subtitle).toMatch(words);
+  });
+
   test("names are heard in every script, and other words are not names", () => {
     for (const [heard, who] of [
       ["Kartik, tell me", "karthik"], ["Karthick?", "karthik"], ["கார்த்திக் சொல்லு", "karthik"], ["कार्तिक बोलो", "karthik"],
