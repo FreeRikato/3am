@@ -103,4 +103,4 @@ It changes with how the player did, with [stars and a score](game-features.md#st
 - **What you missed:** you cleared the space without asking why it filled up.
 - **Next time:** set an alert at 80%, and delete old logs automatically.
 
-Until Karthik is added in [phase 4](phases/4-team-and-ending.md), Selvam makes the first call.
+Until Karthik is added in [phase 4](phases/4-team-and-ending.md), Selvam makes both calls, and Karthik and Divya are on mute. After 30 quiet seconds he offers the next look, if hints are on, and a yes runs it.

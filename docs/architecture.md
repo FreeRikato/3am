@@ -42,7 +42,7 @@ sequenceDiagram
 | **Voice** | Hears and speaks, given a key, language and voice | Save a key |
 | **Store** | Loads and saves the state, counts usage | Accept an old or repeated turn |
 
-The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `ended`, `error`. It holds no rules.
+The Mac only plays events the game sends: `heard`, `screen`, `line`, `state`, `ended`, `error`, plus `voice` and `waiting_lines` for sound. It holds no rules.
 
 ## The brain's form
 
@@ -62,7 +62,7 @@ The AI fills in blanks. Code writes the real command.
 
 ## The spoken line
 
-The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, the level's own backup line is used.
+When he looks something up, he answers from what is on his screen. The line is written after the action ran, from facts our code supplies. Code then checks its numbers, its language and claims such as "I deleted it" against the game state. If anything is wrong, the level's own backup line is used.
 
 In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wrote the command itself, and right every time when it filled in this form. See [sarvam.md](sarvam.md).
 
@@ -75,4 +75,4 @@ In tests, Sarvam 105B got a Tamil delete order wrong 6 times out of 6 when it wr
 - Scores are worked out on our server. The browser never sends one.
 - A visitor's own key is passed through for that call, and never saved or logged.
 
-The engine was built in [phase 2](phases/2-engine.md). Voice, the Mac, the usage cap and visitors' own keys come later. It is tested by [the checks](verification.md).
+The engine was built in [phase 2](phases/2-engine.md). Voice and the Mac came in [phase 3](phases/3-selvams-call.md). Limits for each visitor and visitors' own keys come later. It is tested by [the checks](verification.md).

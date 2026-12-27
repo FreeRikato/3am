@@ -23,6 +23,12 @@ flowchart LR
 6. Add the language choice, the hints setting and "Sure?" before a delete.
 7. Fix the frozen pick up, hang up, Enter key and screen reader problems.
 
+## Where it stands
+
+All seven steps are built. The browser check plays a full win and a full loss, and hangs up halfway through a reply. Times are inside the targets in the few real calls played, with generated voices. A person still has to play it, and judge the voice and the languages.
+
+The Mac windows are trimmed copies of macos-ui and the terminal follows Magic UI, with both licences beside them in `src/components/mac/`.
+
 ## Done when
 
 - The browser check plays a full win and a full loss with a pretend microphone.

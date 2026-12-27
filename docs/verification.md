@@ -1,6 +1,6 @@
 # Verification
 
-The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` and `bun run verify:players` are kept apart, because they spend credits. They need `SARVAM_API_KEY`.
+The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `verify:paid` for orders, `verify:questions`, `verify:calls` for whole voice calls and `verify:players` are kept apart, because they spend credits. They need `SARVAM_API_KEY`.
 
 Every Sarvam request made on this machine, from a script, the app or the demo, goes through one purse in `~/.3am`. The cost is worked out before the request, with tax, and nothing is sent once ₹100 is used up. Voice lines and heard clips are saved there and never paid for twice.
 
@@ -72,7 +72,7 @@ Proves a level is fair before anyone plays it:
 6. The opening does not give away the cause.
 
 ### 6. In the browser
-A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes and fails on any page error. **Tool:** Playwright.
+A real browser with a pretend microphone rings, picks up, plays, wins, loses, rewinds, and hangs up halfway through a reply. It takes screenshots of every screen on laptop and phone sizes, saves them in `.verify/screens`, and fails on any page error. The pretend voice and brain cost nothing. Rewind is checked in code until it has buttons. **Tool:** Playwright.
 
 ### 7. Public link
 Works in a private window with no key, stops at the cap, survives a restart in the middle of a call, and keeps keys out of logs.

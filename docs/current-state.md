@@ -4,51 +4,52 @@ What exists, and what has to change before it becomes the game in [the phases](p
 
 ## Works on a local machine
 
-The demo, in `demo/`. Start it with `bun run demo`.
+Level 1 can be played by voice, start to finish, with Selvam only.
 
-- The phone rings, you pick up, hold to talk or type, and hang up.
-- Selvam hears you, does one of five jobs, and answers in Tamil and English in about 1.5 to 2 seconds.
+- **The call:** the phone rings, you pick Tamil, Hindi or English and hints on or off, then pick up. Hold the button, Space or Enter to talk, or type.
+- **His desk:** Selvam sits beside his laptop. The terminal, the browser pages and the team chat play the game's events and hold no rules.
+- **Both calls:** you can win, lose both ways, reach the second call, and see stars, points and what the next star needs.
+- **Answers:** each kind of question has its own facts, and a look up is explained from what is on his screen. Code checks every line before he says it.
+- **When something fails:** a refused or ignored mic, silence, no key, Sarvam down and a used up limit each get a plain message and a way on. Without Sarvam you can still type simple English orders.
+- **Money:** every Sarvam request made on this machine goes through one purse, which stops at ₹100.
 
-## The engine, by text only
+The first demo is still in `demo/`. Start it with `bun run demo`.
 
-Level 1 can be played by typing, with `bun run play`. You can win, lose, and reach the second call.
+## Not built, or only partly
 
-- **Rules:** the growing disk, both ways to win, both ways to lose, stars, points, and "Sure?" before every delete.
-- **Pretend server:** the terminal, graph, shop page and release history are all built from the game state, so they agree.
-- **Brain:** Sarvam 105B turns words into steps and writes Selvam's line. Code checks the line before it is used. The free brain knows simple English orders and costs nothing.
-- **Route:** `POST /api/turn` takes typed text and returns the events. It answers only on this machine, and it has no rate limit yet, so it must not go online as it is.
-- **Saves:** in memory only, so a restart ends every call. Rewind loads an earlier save and plays on as a new call.
-- **Page:** the app itself is still one dark page that says "2:46 AM".
+- Saves are in memory only, so a restart ends every call.
+- `POST /api/turn` answers only on this machine, but it trusts the Host header, so someone on the same network could fake it. The purse still stops the spending. It has no limit per visitor, so it must not go online as it is.
+- Karthik and Divya are shown on mute. The full ending, Rewind buttons and the leaderboard come later.
 
-### Scores
+## Scores
 
 | Check | Result |
 |---|---|
-| Free checks | 199 pass |
-| Orders on Sarvam 105B | 55 of 55, up from 48 of 52. Median 0.14 s |
-| Held-out orders | 16 of 16 at the start and at the end |
-| Fake players who won | Calm 4 of 5, clueless 4 of 5, panicked 2 of 4, reckless 0 of 4 |
+| Free checks | 256 pass, 16 of them in a real browser with a pretend microphone |
+| Orders on Sarvam 105B | 55 of 55 |
+| Questions on Sarvam 105B | 12 of 13. The miss was a strict wording check, since fixed. 5 of 5 held out |
+| Real voice calls | 3 played. Tamil and English won with three stars. Hindi reached the second call, then its last clip was lost |
+| Button release to first sound | about 0.01 s, a recorded waiting line |
+| Button release to the real answer | 1.6 s in the middle case, 1.9 s at worst, over 9 turns |
 
-The fake players used up an older limit of 1,500 calls, so 2 of the 20 games were not finished. They were stopped after 11 orders, or when the calls ran out. 13 were played before the last engine fixes, and those fixes have only been checked for free. The order lists are small, and the Tamil and Hindi in them, and in Selvam's lines, still need a native speaker's check.
+6 of the 15 spoken clips never left the machine, because another program had used up its network ports. A request like that is now tried once more and costs nothing. The players in the real calls spoke with generated voices, not people.
 
-## Preview only
-
-- Selvam's Mac, with its browser and terminal. It plays a fixed sequence and is not connected to the game or in this repo yet.
+An older run of 18 fake players on Sarvam, before the last fixes: calm won 4 of 5, clueless 4 of 5, panicked 2 of 4 and reckless 0 of 4.
 
 ## Keep, change, replace
 
 | Piece | Plan |
 |---|---|
-| Prompts, opening and backup lines | Keep the words, move them into the level facts |
-| Hearing and speaking | Keep, but take the key, language and voice as inputs |
-| Ringing, dark room, hold to talk | Keep how it feels, move into React |
-| Mac windows, dock and shop page | Move in, and let the game drive them |
+| Prompts, opening and backup lines | Moved into the level facts |
+| Hearing and speaking | Moved in |
+| Ringing, dark room, hold to talk | Moved into React |
+| Mac windows, dock and shop page | Moved in, and driven by the game |
 | Fixed command outputs | Replaced by the pretend server |
 | Calls kept in memory | Replace with saves |
 
 ## Known problems
 
-Each one becomes a [check](verification.md) before it is fixed. They describe the demo. The engine already fixes 1, 2, 3 and 7. It fixes part of 10: numbers and the most likely false claims are caught, but not every invention.
+Each one becomes a [check](verification.md) before it is fixed. They describe the demo. The new app fixes all of them except 4, a restart, and 5, a limit for each visitor. It fixes part of 10: numbers and the most likely false claims are caught, but not every invention.
 
 1. Debug logging, the real cause, can't be turned off.
 2. "Delete everything" deletes at once, with no question first.
@@ -65,6 +66,7 @@ Each one becomes a [check](verification.md) before it is fixed. They describe th
 ## Not tested yet
 
 - Running just-bash on Vercel
-- Phones, Safari and noisy rooms
+- A real person's voice, a real phone, Safari and noisy rooms
+- The Tamil and Hindi, by a native speaker
 - Karthik or Divya on a call
 - Sarvam 105B under many players at once. Sending much faster than 120 calls a minute was refused
