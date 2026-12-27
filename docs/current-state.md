@@ -18,7 +18,7 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 ## Not built, or only partly
 
 - Saves are in memory only, so a restart ends every call.
-- `POST /api/turn` answers only on this machine, but it trusts the Host header, so someone on the same network could fake it. The purse still stops the spending. It has no limit per visitor, so it must not go online as it is.
+- `bun run dev` and `bun run start` listen on 127.0.0.1, so nobody else on the network can open the game. The route still trusts the Host header, and it has no limit per visitor, so it must not go online as it is. The purse still stops the spending.
 - Karthik and Divya are shown on mute. The full ending, Rewind buttons and the leaderboard come later.
 
 ## Scores
