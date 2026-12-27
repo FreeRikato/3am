@@ -82,6 +82,7 @@ While the AI works, something real happens on the call:
 
 - a short saved line, such as "ஒரு நிமிஷம், பாக்குறேன்". Whoever just asked you something says it, otherwise Selvam
 - Selvam starts typing, or a message pops up on his Mac
+- in a long wait, one line from Karthik or Divya, or Selvam saying he is restarting it. See [pace.md](pace.md)
 - at most twice a call, he posts one line in the team chat after a real finding
 
 A waiting line never gives away a result and never repeats back to back.

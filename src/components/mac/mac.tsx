@@ -102,7 +102,9 @@ export function Mac({ screens, page, messages, front, hands, time }: MacProps) {
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element) return;
-    const observer = new ResizeObserver(() => setFrame({ frameWidth: element.clientWidth, name: pickLayout(element.clientWidth) }));
+    const measure = () => setFrame({ frameWidth: element.clientWidth, name: pickLayout(element.clientWidth) });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

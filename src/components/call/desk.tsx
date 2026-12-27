@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Mac } from "@/components/mac/mac";
 import { hoursText } from "@/game/rules/hours";
 import type { GameState, Speaker } from "@/game/shapes";
@@ -16,7 +16,7 @@ type DeskProps = {
   readonly stoppedMinutesBefore: number;
 };
 
-const LONG_CAPTION = 90;
+const CAPTION_SIZES = ["36", "30", "25", "21", "18", "16"] as const;
 const NAMES: Record<Speaker, string> = { karthik: "Karthik", selvam: "Selvam", divya: "Divya", customer: "A customer" };
 const NOTE_LANGUAGES: Partial<Record<Caption["spokenIn"], string>> = { telugu: "Telugu", bengali: "Bengali", marathi: "Marathi" };
 const ON_THE_PHONE = ["karthik", "divya"] as const;
@@ -52,7 +52,7 @@ function phoneText(who: Speaker, speaker: Speaker | null): string {
 
 function TeamPhone({ time, speaker }: { readonly time: string; readonly speaker: Speaker | null }) {
   return (
-    <aside aria-label="Also on the call" className="hidden w-[148px] shrink-0 -rotate-2 self-end rounded-[22px] border-[7px] border-[#080b1c] bg-[#fff6df] px-2 pb-3 pt-3 text-center text-sky shadow-[0_0_60px_rgb(239_182_95/.35)] xl:block">
+    <aside aria-label="Also on the call" className="mb-2 hidden w-[148px] shrink-0 -rotate-2 self-end rounded-[22px] border-[7px] border-[#080b1c] bg-[#fff6df] px-2 pb-3 pt-3 text-center text-sky shadow-[0_0_60px_rgb(239_182_95/.35)] xl:block">
       <p className="text-[15px] tabular-nums">{time}</p>
       {ON_THE_PHONE.map((who) => (
         <p key={who} className={`mt-2 rounded-[10px] px-1 py-1.5 text-[21px] font-bold leading-tight ${phoneText(who, speaker) === "on mute" ? "" : "bg-lit"}`}>
@@ -109,16 +109,16 @@ function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session
     talk.current?.focus();
   };
   return (
-    <div role="group" aria-label="Selvam needs a yes or a no" className="mx-auto mb-2 flex w-fit items-center gap-x-5 gap-y-2 rounded-lg bg-alert px-4 py-2 text-left text-[18px] leading-snug text-[#2a1420] max-md:flex-wrap max-md:text-[16px]">
-      <div>
-        <strong>Say yes or no.</strong>
+    <div role="group" aria-label="Selvam needs a yes or a no" className="sure rounded-lg bg-alert text-left text-[16px] leading-[1.15] text-[#2a1420]">
+      <strong className="self-center">Say yes or no.</strong>
+      <div className="sure-means">
         <p id="if-yes">
           If you say yes, {hours === 0 ? "he will delete every log. Nothing is kept." : `he will keep the last ${hoursText({ hours, language: "english" })} and delete the older logs for good.`}
           {rest.length > 0 ? " Then he does the rest of your order." : null}
         </p>
         <p id="if-no">If you say no, he deletes nothing.</p>
       </div>
-      <div className="flex shrink-0 gap-3">
+      <div className="sure-buttons flex shrink-0 gap-2">
         {(["Yes", "No"] as const).map((words) => (
           <button
             key={words}
@@ -127,7 +127,7 @@ function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session
             aria-disabled={isBusy}
             aria-describedby={words === "Yes" ? "if-yes" : "if-no"}
             onClick={() => answer(words)}
-            className="min-h-[44px] min-w-[72px] rounded-lg bg-[#2a1420] px-5 text-[18px] font-bold text-cream aria-disabled:opacity-50"
+            className="min-h-[44px] min-w-[52px] rounded-lg bg-[#2a1420] px-3 text-[17px] font-bold text-cream aria-disabled:opacity-50"
           >
             {words}
           </button>
@@ -137,33 +137,55 @@ function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session
   );
 }
 
-function SaidBefore({ who, subtitle }: Caption) {
-  return (
-    <p className="mx-auto mb-1 line-clamp-2 max-w-[900px] text-pretty text-[17px] leading-snug text-soft max-md:text-[15px]">
-      <span className="font-semibold">{NAMES[who]}:</span> {subtitle}
-    </p>
-  );
+function useFittingText(text: string, isAsking: boolean): React.RefObject<HTMLDivElement | null> {
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = slot.current;
+    if (!element) return;
+    const fit = () => {
+      for (const size of CAPTION_SIZES) {
+        element.dataset.size = size;
+        if (element.scrollHeight <= element.clientHeight) return;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    document.fonts.addEventListener("loadingdone", fit);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fit);
+    };
+  }, [text, isAsking]);
+  return slot;
 }
 
 function Captions({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
   const { caption, before, heard } = view;
+  const isAsking = (view.state?.pendingYes.length ?? 0) > 0 && view.status !== "thinking";
+  const slot = useFittingText(caption ? `${caption.text}\n${caption.subtitle}` : "", isAsking);
   const isTranslated = caption && caption.text !== caption.subtitle;
   const words = caption ? (
-    <>
-      <p className="mt-0.5 text-[17px] font-semibold leading-tight text-lit">{caption.who === "customer" ? `${NAMES.customer}, in ${NOTE_LANGUAGES[caption.spokenIn]}` : NAMES[caption.who]}</p>
-      <p lang={LANGUAGE_CODES[caption.spokenIn]} className={`text-balance font-bold leading-[1.28] ${caption.text.length > LONG_CAPTION ? "text-[clamp(18px,1.9vw,28px)]" : "text-[clamp(22px,2.5vw,36px)]"} ${caption.isWaiting ? "text-soft" : ""}`}>
+    <div key={caption.text} className="caption-words">
+      <p data-slot="speaker" className="text-[17px] font-semibold leading-[24px] text-lit">{caption.who === "customer" ? `${NAMES.customer}, in ${NOTE_LANGUAGES[caption.spokenIn]}` : NAMES[caption.who]}</p>
+      <p lang={LANGUAGE_CODES[caption.spokenIn]} className={`caption-text text-balance font-bold ${caption.isWaiting ? "text-soft" : ""}`}>
         {caption.text}
       </p>
-      {isTranslated ? <p className="mt-1 text-pretty text-[clamp(16px,1.35vw,20px)] text-soft">{caption.subtitle}</p> : null}
-    </>
+      {isTranslated ? <p className="caption-subtitle text-pretty text-soft">{caption.subtitle}</p> : null}
+    </div>
   ) : null;
   return (
-    <div className="mx-auto flex min-h-[150px] w-full max-w-[1100px] flex-col justify-center px-5 py-2.5 text-center max-md:min-h-[128px]">
+    <div data-slot="captions" data-asking={isAsking || undefined} className="captions">
+      <p className="caption-before text-[16px] leading-[1.3] text-soft">
+        {before ? (
+          <><span className="font-semibold">{NAMES[before.who]}:</span> {before.subtitle}</>
+        ) : heard ? `You: ${heard}` : null}
+      </p>
+      <div ref={slot} data-slot="words" className="caption-slot text-center">
+        {caption?.isWaiting ? words : null}
+        <div aria-live="polite" aria-atomic="true">{caption?.isWaiting ? null : words}</div>
+      </div>
       <SureQuestion view={view} session={session} talk={talk} />
-      {heard ? <p className="mb-1 truncate text-[17px] text-soft">You: {heard}</p> : null}
-      {before ? <SaidBefore {...before} /> : null}
-      {caption?.isWaiting ? words : null}
-      <div aria-live="polite" aria-atomic="true">{caption?.isWaiting ? null : words}</div>
     </div>
   );
 }
@@ -220,17 +242,17 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
   const problem = view.problem ?? micAdvice(view);
   useEffect(() => talk.current?.focus(), [talk]);
   return (
-    <footer className={`border-t-4 px-[clamp(16px,5vw,72px)] pb-5 pt-3 transition-colors ${isBusy ? "border-[#2c3566] bg-night/90" : "border-lit bg-[#19214a]/95"}`}>
-      <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 text-[19px]">
-        <p role="status" className="font-semibold text-lit">{statusText(view)}</p>
-        <p role="alert" className="text-alert">{problem}</p>
+    <footer className={`border-t-4 controls px-[clamp(16px,5vw,72px)] transition-colors ${isBusy ? "border-[#2c3566] bg-night/90" : "border-lit bg-[#19214a]/95"}`}>
+      <div data-slot="notice" className="notice text-[16px] leading-[20px]">
+        <p role="status" className="mr-4 inline font-semibold text-lit">{statusText(view)}</p>
+        <p role="alert" className="mr-4 inline text-alert">{problem}</p>
         {view.canGoFree ? (
           <button type="button" data-own-keys onClick={session.goFree} className="font-semibold text-cream underline underline-offset-4">
             Carry on without Sarvam
           </button>
         ) : null}
       </div>
-      <div className="mt-2 flex flex-wrap gap-3">
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-2">
         <button
           ref={talk}
           type="button"
@@ -245,7 +267,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
             if (isListening) session.stopTalking();
             else session.startTalking();
           }}
-          className={`min-w-[210px] touch-none select-none rounded-xl px-7 py-3 text-[21px] font-bold text-sky aria-disabled:opacity-50 max-md:flex-1 ${isListening ? "bg-cream" : "bg-lit"}`}
+          className={`min-w-[210px] touch-none select-none rounded-xl h-[52px] px-5 text-[21px] font-bold text-sky aria-disabled:opacity-50 max-md:flex-1 ${isListening ? "bg-cream" : "bg-lit"}`}
         >
           {talkLabel(view)}
         </button>
@@ -267,10 +289,10 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
             placeholder="Or type it"
             autoComplete="off"
             maxLength={500}
-            className="h-full min-h-[52px] w-full rounded-xl border border-[#7e8dc9] bg-sky px-5 text-[20px] placeholder:text-soft"
+            className="h-[52px] w-full rounded-xl border border-[#7e8dc9] bg-sky px-5 text-[20px] placeholder:text-soft"
           />
         </form>
-        <button type="button" data-own-keys onClick={() => void session.hangUp()} className="rounded-xl bg-alert px-6 py-3 text-[20px] font-bold text-[#2a1420]">
+        <button type="button" data-own-keys onClick={() => void session.hangUp()} className="h-[52px] rounded-xl bg-alert px-6 text-[20px] font-bold text-[#2a1420]">
           Hang up
         </button>
       </div>
@@ -286,12 +308,12 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
   const time = clockFrom(startsAt, state?.clock.elapsedSeconds ?? 0);
   useTalkKeys(session);
   return (
-    <main className="grid h-dvh min-h-[560px] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+    <main className="call">
       <h1 className="sr-only">On a call with Karthik, Selvam and Divya</h1>
       <Room light={laptop} withSelvam />
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 whitespace-nowrap px-[clamp(16px,3vw,44px)] py-3 text-[20px] max-md:py-2 max-md:text-[18px]">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 whitespace-nowrap content-center px-[clamp(16px,3vw,44px)] text-[20px] max-md:text-[18px] max-md:leading-[1.25]">
         <p className="tabular-nums">{time}</p>
-        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">{whoIsHere(onThePhone)}</p>
+        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] max-md:leading-[18px] xl:hidden">{whoIsHere(onThePhone)}</p>
         {state ? <Orders state={state} stoppedMinutesBefore={stoppedMinutesBefore} /> : null}
       </header>
       <div className="desk flex items-end justify-center gap-10 max-md:items-start">

@@ -39,7 +39,7 @@ The paid checks ran once, on one version of the code. The fixes listed under the
 
 | Check | Result |
 |---|---|
-| Free checks | 999 pass, 37 of them in a real browser with a pretend microphone |
+| Free checks | 1050 pass, 76 of them in a real browser with a pretend microphone |
 | Orders on Sarvam 105B | Tamil 21 of 21, Hindi 18 of 18, English 34 of 36 |
 | Held-out orders | 16 of 16 |
 | A delete without a clear yes | Checked in code with more than 130 sentences that are not a yes and more than 100 that are, and with 13 a player might say to Karthik or Divya |

@@ -26,7 +26,15 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 
 ## Look: his desk
 
-Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. The phone shows who is on mute and who is speaking. On small screens a line at the top says the same. Captions are large and centred, with the speaker's name above and the line before it in small, and the controls at the bottom.
+Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. The phone shows who is on mute and who is speaking. On small screens a line at the top says the same. Captions are large and centred, with the speaker's name above and the controls at the bottom.
+
+Nothing moves but the words. The laptop, Selvam, the phone, the header and the controls are sized from the window, never from the text:
+
+- The caption area has a fixed height. The name and the first line always start at the same place.
+- What was said before sits on the left of a wide window, and above the name on a smaller one.
+- A long line gets a smaller size from a short list, never under 16 px.
+- "Sure?" has its own place: on the right of a wide window, and in a strip under the caption on a smaller one. On a phone the strip shows only the question and the buttons, because the caption above says what will be lost.
+- Problems have their own line above the controls.
 
 ## Selvam's Mac
 
