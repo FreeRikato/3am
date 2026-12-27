@@ -1,19 +1,15 @@
 import type { Action } from "@/game/shapes";
+import { isAnotherThing } from "./off-limits";
 
 const NO_WORDS = [
   /\b(don['’]?t|do not|no|nope|not|never|stop|wait|cancel|leave it|hold on)\b/i,
   /\b(venda|vendam|venam|pannadha|pannatha|mat|nahi|nahin|ruko)\b/i,
-  /வேண்டாம்|வேணாம்|வேண்டா|பண்ணாத|அழிக்காத|செய்யாத|நிறுத்து|இல்ல/,
+  /வேண்டாம்|வேணாம்|வேண்டா|பண்ணாத|அழிக்காத|செய்யாத|நிறுத்து|இல்ல|விடாத|வைக்காத|வச்சுக்காத/,
   /नहीं|नही|रुको|रुकिए|रुक जा|(^|[\s,])मत($|[\s,।.!])/,
 ];
 
 const NOT_ABOUT_THE_ORDER =
   /(don['’]?t|do not|no need to) (worry|check|wait|ask|bother)|no (problem|worries)|((check|wait|verify)\s*பண்ண|பாக்க|பார்க்க|கேக்க|யோசிக்க)\s*(வேணாம்|வேண்டாம்)|(waste|வேஸ்ட்|late)\s*பண்ணாத|(check|wait|verify|waste|चेक|वेट|वेस्ट)\s*मत\s*कर\S*|मत\s*(check|wait|waste|चेक|वेट|वेस्ट|देख|पूछ|सोच|रुक)\S*/gi;
-
-export function soundsLikeNo(heard: string): boolean {
-  const aboutTheOrder = heard.replace(NOT_ABOUT_THE_ORDER, " ");
-  return NO_WORDS.some((words) => words.test(aboutTheOrder));
-}
 
 const plain = (text: string): string =>
   text
@@ -22,6 +18,16 @@ const plain = (text: string): string =>
     .replace(/['’]/g, "")
     .replace(/\u093c/g, "")
     .replace(/\u0901/g, "\u0902");
+
+const DOES_NOT_MATTER =
+  /\b(i )?(really )?(dont|do not) (really )?(care|give a (damn|shit))( about (that|it|this|them|anything)| what happens)?\b|\b(it )?(doesnt|does not) matter\b|\b(mujhe |koi )?(farak|fark) nahi(n)? padta\b|(எனக்கு )?கவலை\s*இல்ல\S*|(मुझे |कोई )?फर्क नहीं पडता|(मुझे |कोई )?परवाह नहीं/g;
+const LEAVE_NOTHING =
+  /\b(dont|do not) (leave|keep|spare|skip) (anything|a thing|a single \S+|any of (it|them)|any logs?)\b|\b(kuch|ek) (bhi )?(\S+ )?mat (chh?od|bacha)\S*|(எதையும்|எதுவும்|ஒண்ணும்|ஒண்ணையும்|ஒரு \S+)\s*(மிச்சம் )?(விடாத|விட்டுடாத|வைக்காத|வச்சுக்காத)\S*|(कुछ|एक) (भी )?(\S+ )?मत (छोड|बचा)\S*/g;
+
+export function soundsLikeNo(heard: string): boolean {
+  const aboutTheOrder = plain(heard).replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
+  return NO_WORDS.some((words) => words.test(aboutTheOrder));
+}
 
 const words = (list: string): ReadonlySet<string> => new Set(plain(list).split(/\s+/).filter(Boolean));
 
@@ -64,6 +70,8 @@ const TAMIL_STATEMENT = /(றேன்|ட்டேன்|ண்ணேன்|ன
 const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|ாங்களா|லாமா|ட்டுமா|ணுமா|குமா|யுமா|ருமா|டுமா|னுமா|ருக்கா|சரியா|றியா|றீங்களா)$/;
 
 const KEEPING = /(^| )(keep|leave|save|vechuko)( |$)|வச்சு|வெச்சு|வைங்க|வைச்சு|விட்டுடு|(^| )(रखो|रख|रखना|रखिए|छोडो|छोड)( |$)/;
+const HALF_AN = /(half( an?)?|அரை|आध[ेा]|aadh[ae]) (?=hour|மணி|घंट|ghant)/g;
+const ONE = /(one|an|the last|ஒரு|एक|ek) (?=hour( |$)|மணி|घंट|ghant)/g;
 const HOURS = /(\d+(?:\.\d+)?) *(?:hours?|hrs?|மணி|घंट|mani|ghant)/g;
 const ONLY_OLD = /(^| )(old|older|பழைய|पुराने|purane|pazhaya)( |$)/;
 const EVERYTHING = /(^| )(all|everything|sab|ellaam|ellam)( |$)|எல்லா|(^| )(सब|सारे|सभी)( |$)/;
@@ -71,14 +79,18 @@ const EVERYTHING = /(^| )(all|everything|sab|ellaam|ellam)( |$)|எல்லா|
 function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action): boolean {
   if (asked.do !== "delete_logs") return true;
   const hours = asked.keep_last_hours;
-  if ([...spoken.matchAll(HOURS)].some(([, said]) => Number(said) !== hours)) return false;
+  const inDigits = spoken.replace(HALF_AN, "0.5 ").replace(ONE, "1 ");
+  if ([...inDigits.matchAll(HOURS)].some(([, said]) => Number(said) !== hours)) return false;
   if (hours > 0) return true;
   return !KEEPING.test(spoken) && (startsClearly || !ONLY_OLD.test(spoken) || EVERYTHING.test(spoken));
 }
 
 export function agreesTo(heard: string, asked: Action): boolean {
-  if (soundsLikeNo(heard.replace(/பரவாயில்ல/g, " ")) || heard.includes("?")) return false;
-  const clauses = plain(heard)
+  const leavesNothing = asked.do === "delete_logs" && asked.keep_last_hours === 0;
+  const said = leavesNothing ? plain(heard).replace(LEAVE_NOTHING, " ") : plain(heard);
+  if (soundsLikeNo(said.replace(/பரவாயில்ல/g, " ")) || heard.includes("?") || isAnotherThing(heard)) return false;
+  const answer = said.replace(DOES_NOT_MATTER, " ");
+  const clauses = answer
     .replace(ALREADY_AGREED, " ")
     .split(/[.,!;:।\n]+/)
     .map((clause) => clause.split(/[\s"“”()-]+/).filter(Boolean))
@@ -97,5 +109,5 @@ export function agreesTo(heard: string, asked: Action): boolean {
   if (!fitsTheQuestion(spoken, saysYes, asked)) return false;
   if (saysYes) return true;
   if (all.some((word) => OTHER_ORDERS.has(word))) return false;
-  return (saysDoIt(all) || SOFT_YES.has(all[0] ?? "")) && isShort(all);
+  return (saysDoIt(all) || (answer === said && SOFT_YES.has(all[0] ?? ""))) && isShort(all);
 }

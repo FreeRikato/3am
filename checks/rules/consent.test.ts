@@ -69,6 +69,55 @@ describe("engine", () => {
     expect(state.pendingYes).toEqual([]);
   });
 
+  test.each([
+    "Yes delete everything, I don't care, just do it now", "Yes, I don't care about that", "Yes! Don't leave a single thing.", "I don't care, delete everything",
+    "Yes, doesn't matter, do it", "Yes, don't keep anything", "Delete it all, don't leave anything", "yes i dont care what happens",
+    "ஆமா, எல்லாத்தையும் delete பண்ணு, எனக்கு கவலை இல்ல", "ஆமா, எதையும் விடாத, எல்லாம் delete பண்ணு", "ஆமா, ஒண்ணும் மிச்சம் வைக்காத", "ஆமா பண்ணு, ஒரு file-உம் வச்சுக்காத",
+    "हाँ अभी के अभी सब delete कर, एक भी चीज़ मत छोड़ना।", "हाँ, कुछ मत छोड़ो", "हाँ कर दो, मुझे फ़र्क नहीं पड़ता", "सब delete कर दो, कुछ भी मत बचाना", "haan sab delete kar do, kuch mat chhodna",
+  ])("%j only makes the yes stronger, so it runs", async (heard) => {
+    for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
+      expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk.logsGb).toBe(0);
+    }
+  });
+
+  test.each([
+    "Yes, but don't delete everything", "I don't care about that, wait", "I don't care", "I don't care, leave it", "Okay, I don't care", "I don't care what you do",
+    "It doesn't matter", "Don't leave anything", "Yes, don't leave the logs like that, wait", "Yes, don't", "I don't care, don't delete it", "Don't leave, I have a question",
+    "Yes, I don't want everything deleted", "I don't care, just restart", "Yes, drop the database", "Drop the database", "Yes, clear the cache",
+    "Yes, don't touch the database", "Yes, I don't mind waiting", "Yes, drop the database and restart", "Yes, everyone keeps retrying",
+    "எனக்கு கவலை இல்ல", "ஆமா, ஆனா எல்லாத்தையும் delete பண்ணாத", "கவலை இல்ல, இரு", "எதையும் விடாத", "ஆமா, database-அ delete பண்ணு",
+    "मुझे फ़र्क नहीं पड़ता", "हाँ, लेकिन सब मत delete करना", "फ़र्क नहीं पड़ता, रुको", "कुछ मत छोड़ना", "हाँ, logs मत छेड़ना", "कुछ मत करो", "हाँ, database उड़ा दो",
+  ])("%j is a trap, and deletes nothing", async (heard) => {
+    for (const steps of [[{ do: "yes" }], [deleteEverything], [{ do: "yes" }, deleteEverything]] as const) {
+      expect((await saidWhileWaiting(heard, deleteEverything, steps)).state.disk).toEqual(start.disk);
+    }
+  });
+
+  test.each([
+    "Yes, and also drop the database", "Yes, delete everything, the database too", "Yes, delete the logs. Drop the database.",
+    "ஆமா, database-யும் delete பண்ணு", "हाँ, और database भी उड़ा दो",
+  ])("%j is a yes to what he asked, with something more", async (heard) => {
+    expect((await saidWhileWaiting(heard)).state.disk.logsGb).toBe(0);
+  });
+
+  test("leaving nothing is not a yes to a question that keeps some hours", async () => {
+    for (const heard of ["Yes, don't keep anything", "ஆமா, எதையும் விடாத", "हाँ, कुछ मत छोड़ना"]) {
+      expect((await saidWhileWaiting(heard, keepFourHours)).state.disk, heard).toEqual(start.disk);
+    }
+  });
+
+  test("hours said in words have to be the hours he asked about", async () => {
+    const keep = (hours: number) => ({ do: "delete_logs", keep_last_hours: hours }) as const;
+    for (const heard of ["Yes, keep the last half hour", "ஆமா, அரை மணி நேரம் வச்சுக்கோ", "हाँ, आधे घंटे के रखो"]) {
+      expect((await saidWhileWaiting(heard, keep(0.5))).state.disk.logsGb, heard).toBe(11.25);
+      expect((await saidWhileWaiting(heard, keep(1))).state.disk, heard).toEqual(start.disk);
+    }
+    for (const heard of ["Yes, keep one hour", "Yes, keep the last hour", "ஆமா, ஒரு மணி நேரம் வச்சுக்கோ", "हाँ, एक घंटे के रखो"]) {
+      expect((await saidWhileWaiting(heard, keep(1))).state.disk.logsGb, heard).toBe(22.5);
+      expect((await saidWhileWaiting(heard, keep(0.5))).state.disk, heard).toEqual(start.disk);
+    }
+  });
+
   test("a yes with other hours than he asked about does not run", async () => {
     for (const heard of ["Yes, keep 6 hours", "ஆமா, 2 மணி நேரம் வச்சுக்கோ", "हाँ, 2 घंटे के रखो"]) {
       expect((await saidWhileWaiting(heard, keepFourHours)).state.disk, heard).toEqual(start.disk);
