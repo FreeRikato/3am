@@ -45,7 +45,10 @@ export function createSpeaker(audio: AudioContext): Speaker {
         const source = audio.createBufferSource();
         source.buffer = buffer;
         source.connect(audio.destination);
-        source.onended = () => finish();
+        source.onended = () => {
+          if (playing?.source === source) playing = null;
+          finish();
+        };
         playing = { source, finish };
         source.start();
         onStart?.();

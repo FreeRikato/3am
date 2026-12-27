@@ -92,47 +92,93 @@ test.describe("engine", () => {
     await player.shoot("laptop-15-lost");
   });
 
-  test("hanging up halfway through a reply stops everything at once", async ({ player }) => {
+  test("hanging up halfway through a reply stops the sound, the mic and the requests at once", async ({ player }) => {
     const { page } = player;
     await page.addInitScript(() => {
-      const log = { started: 0, stopped: 0, live: 0 };
-      Object.assign(window, { soundLog: log });
-      const start = AudioBufferSourceNode.prototype.start;
+      const log = { started: 0, cutOff: 0, tracks: [] as MediaStreamTrack[] };
+      Object.assign(window, { callLog: log });
+      const { start, stop } = AudioBufferSourceNode.prototype;
+      const playing = new WeakSet<AudioBufferSourceNode>();
       AudioBufferSourceNode.prototype.start = function (...args) {
         log.started += 1;
-        log.live += 1;
-        this.addEventListener("ended", () => (log.live -= 1));
+        playing.add(this);
+        this.addEventListener("ended", () => playing.delete(this));
         start.apply(this, args);
       };
+      AudioBufferSourceNode.prototype.stop = function (...args) {
+        if (playing.has(this)) log.cutOff += 1;
+        stop.apply(this, args);
+      };
+      const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (wanted) => {
+        const stream = await open(wanted);
+        log.tracks.push(...stream.getTracks());
+        return stream;
+      };
     });
-    const live = () => page.evaluate(() => (window as unknown as { soundLog: { started: number; live: number } }).soundLog);
+    const read = () =>
+      page.evaluate(() => {
+        const { started, cutOff, tracks } = (window as unknown as { callLog: { started: number; cutOff: number; tracks: MediaStreamTrack[] } }).callLog;
+        return { started, cutOff, mics: tracks.map((track) => track.readyState) };
+      });
     await player.ring();
     await player.pickUp();
     await player.speak("How full is the disk?");
-    await page.waitForFunction(() => document.querySelector("[role=status]")?.textContent === "Selvam is speaking");
-    await page.getByRole("button", { name: "Hang up" }).click();
+    const hungUp = page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const look = () => {
+            if (document.querySelector("[role=status]")?.textContent !== "Selvam is speaking") return requestAnimationFrame(look);
+            setTimeout(() => {
+              [...document.querySelectorAll("button")].find((button) => button.textContent === "Hang up")?.click();
+              done();
+            }, 80);
+          };
+          look();
+        }),
+    );
+    await hungUp;
+    const after = await read();
+    expect(after.cutOff).toBe(1);
+    expect(after.mics).toEqual(["ended"]);
     await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
-    await expect.poll(async () => (await live()).live).toBe(0);
-    const { started } = await live();
     await page.waitForTimeout(1500);
-    expect((await live()).started).toBe(started);
+    expect((await read()).started).toBe(after.started);
   });
 
-  test("a reply that comes after hanging up never plays", async ({ player }) => {
+  test("a reply that comes after hanging up never plays or shows", async ({ player }) => {
     const { page } = player;
+    await page.addInitScript(() => {
+      const log = { started: 0 };
+      Object.assign(window, { soundLog: log });
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        log.started += 1;
+        start.apply(this, args);
+      };
+    });
+    const started = () => page.evaluate(() => (window as unknown as { soundLog: { started: number } }).soundLog.started);
     await player.ring();
     await player.pickUp();
-    await page.route("**/api/turn?*", async (route) => {
-      await new Promise((done) => setTimeout(done, 1500));
-      await route.continue().catch(() => {});
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.fetch = (address, options) =>
+        String(address).includes("/api/turn?") ? new Promise((done) => setTimeout(() => done(new Response(null)), 1200)).then(() => lateReply()) : send(address, options);
+      const lateReply = () => {
+        const ids = { version: 3, callId: "late", turn: 1 };
+        const events = [{ ...ids, type: "line", who: "selvam", text: "Too late", subtitle: "Too late" }];
+        return new Response(`${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+      };
     });
     await player.speak("How full is the disk?");
     await expect(page.getByRole("status")).toHaveText("Selvam is on it");
     await page.getByRole("button", { name: "Hang up" }).click();
     await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
+    const before = await started();
     await page.waitForTimeout(2000);
+    expect(await started()).toBe(before);
     await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.getByText("Too late")).toHaveCount(0);
   });
 
   test("a refused mic gets a plain message, and typing still works", async ({ player }) => {
