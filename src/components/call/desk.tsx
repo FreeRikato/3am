@@ -73,20 +73,49 @@ function ScreenInWords({ view }: { readonly view: CallView }) {
   );
 }
 
-function SureQuestion({ state }: { readonly state: GameState }) {
-  const [waiting] = state.pendingYes;
+type TalkButton = { readonly talk: React.RefObject<HTMLButtonElement | null> };
+
+function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
+  const [waiting, ...rest] = view.state?.pendingYes ?? [];
   if (waiting?.do !== "delete_logs") return null;
   const hours = waiting.keep_last_hours;
+  const isBusy = view.status === "thinking" || view.status === "listening";
+  const answer = (words: "Yes" | "No") => {
+    if (isBusy) return;
+    session.type(words);
+    talk.current?.focus();
+  };
   return (
-    <p className="mx-auto mb-2 w-fit rounded-lg bg-alert px-4 py-1.5 text-[18px] leading-snug text-[#2a1420] max-md:text-[16px]">
-      <strong>Say yes or no.</strong>{" "}
-      {hours === 0 ? "He will delete every log. Nothing is kept." : `He will keep the last ${hoursText({ hours, language: "english" })} and delete the older logs for good.`}
-    </p>
+    <div role="group" aria-label="Selvam needs a yes or a no" className="mx-auto mb-2 flex w-fit items-center gap-x-5 gap-y-2 rounded-lg bg-alert px-4 py-2 text-left text-[18px] leading-snug text-[#2a1420] max-md:flex-wrap max-md:text-[16px]">
+      <div>
+        <strong>Say yes or no.</strong>
+        <p id="if-yes">
+          If you say yes, {hours === 0 ? "he will delete every log. Nothing is kept." : `he will keep the last ${hoursText({ hours, language: "english" })} and delete the older logs for good.`}
+          {rest.length > 0 ? " Then he does the rest of your order." : null}
+        </p>
+        <p id="if-no">If you say no, he deletes nothing.</p>
+      </div>
+      <div className="flex shrink-0 gap-3">
+        {(["Yes", "No"] as const).map((words) => (
+          <button
+            key={words}
+            type="button"
+            data-own-keys
+            aria-disabled={isBusy}
+            aria-describedby={words === "Yes" ? "if-yes" : "if-no"}
+            onClick={() => answer(words)}
+            className="min-h-[44px] min-w-[72px] rounded-lg bg-[#2a1420] px-5 text-[18px] font-bold text-cream aria-disabled:opacity-50"
+          >
+            {words}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function Captions({ view }: { readonly view: CallView }) {
-  const { caption, language, heard, state } = view;
+function Captions({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
+  const { caption, language, heard } = view;
   const code = LANGUAGE_CODES[language];
   const isTranslated = caption && caption.text !== caption.subtitle;
   const words = caption ? (
@@ -99,7 +128,7 @@ function Captions({ view }: { readonly view: CallView }) {
   ) : null;
   return (
     <div className="mx-auto flex min-h-[150px] w-full max-w-[1100px] flex-col justify-center px-5 py-2.5 text-center max-md:min-h-[128px]">
-      {state ? <SureQuestion state={state} /> : null}
+      <SureQuestion view={view} session={session} talk={talk} />
       {heard ? <p className="mb-1 truncate text-[17px] text-lit">You: {heard}</p> : null}
       {caption?.isWaiting ? words : null}
       <div aria-live="polite">{caption?.isWaiting ? null : words}</div>
@@ -152,13 +181,12 @@ function micAdvice({ mic, free }: CallView): string | null {
   return null;
 }
 
-function Controls({ view, session }: Pick<DeskProps, "view" | "session">) {
+function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
   const [typed, setTyped] = useState("");
-  const talk = useRef<HTMLButtonElement>(null);
   const isBusy = view.status === "thinking";
   const isListening = view.status === "listening";
   const problem = view.problem ?? micAdvice(view);
-  useEffect(() => talk.current?.focus(), []);
+  useEffect(() => talk.current?.focus(), [talk]);
   return (
     <footer className={`border-t-4 px-[clamp(16px,5vw,72px)] pb-5 pt-3 transition-colors ${isBusy ? "border-[#2c3566] bg-night/90" : "border-lit bg-[#19214a]/95"}`}>
       <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 text-[19px]">
@@ -219,6 +247,7 @@ function Controls({ view, session }: Pick<DeskProps, "view" | "session">) {
 
 export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProps) {
   const laptop = useRef<HTMLDivElement>(null);
+  const talk = useRef<HTMLButtonElement>(null);
   const { state } = view;
   const time = clockFrom(startsAt, state?.clock.elapsedSeconds ?? 0);
   useTalkKeys(session);
@@ -238,8 +267,8 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
         <TeamPhone time={time} />
       </div>
       <ScreenInWords view={view} />
-      <Captions view={view} />
-      <Controls view={view} session={session} />
+      <Captions view={view} session={session} talk={talk} />
+      <Controls view={view} session={session} talk={talk} />
     </main>
   );
 }

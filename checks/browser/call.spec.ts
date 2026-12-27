@@ -274,6 +274,42 @@ test.describe("engine", () => {
     await expect(page.getByText("He will keep the last half hour and delete the older logs for good.")).toBeVisible();
   });
 
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test(`the box says what a yes will do, and its buttons answer by keyboard, on a ${name}`, async ({ player }) => {
+      const { page } = player;
+      await page.setViewportSize(viewport);
+      await player.ring();
+      await player.pickUp();
+      await player.speak("Delete the old logs, then restart");
+      await player.yourTurn();
+      const box = page.getByRole("group", { name: "Selvam needs a yes or a no" });
+      await expect(box).toContainText("If you say yes, he will keep the last 4 hours and delete the older logs for good. Then he does the rest of your order.");
+      await expect(box).toContainText("If you say no, he deletes nothing.");
+      const yes = box.getByRole("button", { name: "Yes", exact: true });
+      const no = box.getByRole("button", { name: "No", exact: true });
+      await expect(yes).toHaveAccessibleDescription(/delete the older logs for good/);
+      await expect(no).toHaveAccessibleDescription(/deletes nothing/);
+      for (const button of [yes, no]) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      await player.shoot(`${name}-22-yes-no-box`);
+      await no.focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByText("You: No", { exact: true })).toBeVisible();
+      await expect(page.getByText("Okay, leaving it.")).toBeVisible();
+      await expect(box).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Hold to talk" })).toBeFocused();
+      await player.yourTurn();
+      await player.speak("Delete the old logs");
+      await player.yourTurn();
+      await yes.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("You: Yes", { exact: true })).toBeVisible();
+      await expect(page.getByText("Done. I deleted the older logs")).toBeVisible();
+    });
+  }
+
   test("waiting lines never repeat back to back", async ({ player }) => {
     const { page } = player;
     await player.ring();

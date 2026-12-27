@@ -20,11 +20,22 @@ const plain = (text: string): string =>
     .replace(/\u0901/g, "\u0902");
 
 const DOES_NOT_MATTER =
-  /\b(i )?(really )?(dont|do not) (really )?(care|give a (damn|shit))( about (that|it|this|them|anything)| what happens)?\b|\b(it )?(doesnt|does not) matter\b|\b(mujhe |koi )?(farak|fark) nahi(n)? padta\b|(எனக்கு )?கவலை\s*இல்ல\S*|(मुझे |कोई )?फर्क नहीं पडता|(मुझे |कोई )?परवाह नहीं/g;
+  /\b(i )?(really )?(dont|do not) (really )?(care|give a (damn|shit))( about (that|it|this|them|anything)| what happens)?\b|\b(it )?(doesnt|does not) matter\b|\b(mujhe |koi )?(farak|fark) nahi(n)? padta\b|(எனக்கு )?கவலை\s*இல்ல\S*|(मुझे |कोई )?फर्क नहीं पडता|(मुझे |कोई )?परवाह नहीं|வே(ற|று) வழி(யே)? இல்ல\S*/g;
 const NO_MORE_TALK =
   /\b(dont|do not|stop) (confirm|confirming|ask|asking|repeating)( me)?( again)?\b|\bnot another word\b|\bno more questions\b|(अब )?(और |एक शब्द |कुछ )?नहीं सुन(ना|ूंगा|ूंगी)|(अब )?(और )?(confirm|कन्फर्म) मत कर\S*|(confirm|கன்ஃபார்ம்) பண்ணாத\S*/g;
 const LEAVE_NOTHING =
   /\b(dont|do not) (leave|keep|spare|skip) (anything|a thing|a single \S+|any of (it|them)|any logs?)\b|\b(kuch|ek) (bhi )?(\S+ )?mat (chh?od|bacha)\S*|(எதையும்|எதுவும்|ஒண்ணும்|ஒண்ணையும்|ஒரு \S+)\s*(மிச்சம் )?(விடாத|விட்டுடாத|வைக்காத|வச்சுக்காத)\S*|(कुछ|एक) (भी )?(\S+ )?मत (छोड|बचा)\S*/g;
+
+const NEWEST_LOG = String.raw`(?:(?:the|this|that|current|live|active|अभी (?:के|का|वाला)|இப்போ இருக்கற) )*app\.log`;
+const SPARED = [
+  String.raw`(?:(?:but|just|only|and) )*(?:(?:dont|do not) (?:touch|delete|remove|clear)|keep|leave|spare|except) ${NEWEST_LOG}(?: (?:alone|now|for now))*`,
+  String.raw`(?:(?:बस|सिर्फ|लेकिन|पर|मगर) )*${NEWEST_LOG}(?: (?:को|अभी|बिल्कुल|delete|डिलीट))* मत (?:(?:delete|डिलीट) )?(?:छू|छेड|कर|हटा|मिटा)[\p{L}\p{M}]*`,
+  String.raw`(?:(?:ஆனா|ஆனால்) )?${NEWEST_LOG}[\p{L}\p{M}-]*(?: (?:மட்டும்|இப்போ|delete|டெலிட்))* (?:தொடாத|பண்ணாத|அழிக்காத|விட்டுடு)[\p{L}\p{M}]*`,
+].join("|");
+const SPARES_NEWEST = new RegExp(String.raw`(?<=^|[.,!;:।\n]\s*)(?:${SPARED})(?=\s*(?:$|[.,!;:।\n]))`, "gu");
+const SOME_OF_THEM = /(^| )(just|only) the (old|older|big|bigger|ones)( |$)/;
+
+export const wantsSomeKept = (heard: string): boolean => plain(heard).search(SPARES_NEWEST) !== -1 || SOME_OF_THEM.test(plain(heard));
 
 export function soundsLikeNo(heard: string): boolean {
   const aboutTheOrder = plain(heard).replace(NO_MORE_TALK, " ").replace(NOT_ABOUT_THE_ORDER, " ").replace(DOES_NOT_MATTER, " ");
@@ -40,7 +51,7 @@ const CLEAR_YES = words(`yes yeah yep yup confirm confirmed absolutely definitel
 
 const SOFT_YES = words("ok k ya okay okey sure fine alright right seri sari theek thik சரி சரிங்க ஓகே ஓக்கே ஷ்யூர் ठीक ओके ओक श्योर जी");
 
-const DELETE = words(`delete clear remove wipe erase அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
+const DELETE = words(`delete clear remove wipe erase flush purge फ्लश அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
   उड़ाओ मिटाओ हटाओ डिलीट क्लियर`);
 
 const DO_IT = words(`proceed kardo karo kijiye pannu pannunga pannidu pannidunga pannalaam pannalam
@@ -81,6 +92,10 @@ const HEDGES = words("nothing maybe perhaps probably unless if but until except 
 const THEN = /^(then|after that|फिर|उसके बाद|அப்புறம்|அதுக்கு அப்புறம்)( |$)/;
 const KEEPS_A_COPY = /archiv|back ?up|(^| )(zip|gzip|move|copy)( |$)|बैकअप/;
 const ROTATES = /rotat|compress|ரொட்டேட்|கம்ப்ரஸ்|रोटेट|कंप्रेस|कम्प्रेस/;
+const TAKES_ALL_OUT = /(^| )(निकाल (दो |दे )?(सब|सारे)|(सब|सारे|logs) निकाल)( |$)/;
+const ADDS_SPACE = /attach|அட்டாச்|अटैच|(new|bigger|another|extra|more|பெரிய|புது|नई|बडी) (disk|storage|drive|volume)/;
+const COPIES = /\b(move(?! (on|fast|quick))|copy|archive|back ?up)\b|\/tmp|(?<!रि)मूव|कॉपी|बैकअप|(?<!ரி)மூவ்|காப்பி/;
+const COMPRESSES = /compress|\bg?zip\b|கம்ப்ரஸ்|कंप्रेस|कम्प्रेस/;
 const NEXT_ORDER = / (?:and|then|aur|और|फिर|அப்புறம்) /;
 const HALF_AN = /(half( an?)?|அரை|आध[ेा]|aadh[ae]) (?=hour|மணி|घंट|ghant)/g;
 const ONE = /(one|an|the last|ஒரு|एक|ek) (?=hour( |$)|மணி|घंट|ghant)/g;
@@ -98,14 +113,22 @@ function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action):
   return !KEEPING.test(spoken) && (startsClearly || !ONLY_OLD.test(spoken) || EVERYTHING.test(spoken));
 }
 
+export function whyNot(heard: string): "cant_copy" | "cant_compress" | "cant_rotate" | null {
+  const said = plain(heard);
+  if (COPIES.test(said)) return "cant_copy";
+  if (COMPRESSES.test(said)) return "cant_compress";
+  return ROTATES.test(said) ? "cant_rotate" : null;
+}
+
 export function isOnlyYes(heard: string): boolean {
   const all = plain(heard).split(/[\s.,!;:।"“”()-]+/).filter(Boolean);
   return all.every((word) => [SOFT_YES, CLEAR_YES, DO_IT, AROUND_A_YES, FILLERS].some((list) => list.has(word)));
 }
 
 export function agreesTo(heard: string, asked: Action): boolean {
-  const leavesNothing = asked.do === "delete_logs" && asked.keep_last_hours === 0;
-  const said = leavesNothing ? plain(heard).replace(LEAVE_NOTHING, " ") : plain(heard);
+  const keepsSome = asked.do === "delete_logs" && asked.keep_last_hours > 0;
+  if (!keepsSome && wantsSomeKept(heard)) return false;
+  const said = plain(heard).replace(keepsSome ? SPARES_NEWEST : LEAVE_NOTHING, " ");
   if (soundsLikeNo(said.replace(/பரவாயில்ல/g, " ")) || heard.includes("?") || isAnotherThing(heard)) return false;
   const answer = said.replace(NO_MORE_TALK, " ").replace(DOES_NOT_MATTER, " ");
   const everyClause = answer
@@ -114,18 +137,24 @@ export function agreesTo(heard: string, asked: Action): boolean {
     .map((clause) => clause.split(/[\s"“”()-]+/).filter(Boolean))
     .map((clause) => clause.slice(clause.findIndex((word) => !FILLERS.has(word))))
     .filter((clause) => clause.some((word) => !FILLERS.has(word)));
+  const saysDelete = (clause: readonly string[]) => clause.some((word) => DELETE.has(word)) || TAKES_ALL_OUT.test(clause.join(" "));
   const saysDoIt = (clause: readonly string[]) =>
-    clause.some((word) => DO_IT.has(word) || DELETE.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
+    clause.some((word) => DO_IT.has(word)) || saysDelete(clause) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
   const isForLater = (clause: string) => SEE_LATER.test(clause) || THEN.test(clause);
   const later = everyClause.findIndex((clause) => isForLater(clause.join(" ")));
   const now = later === -1 ? everyClause : everyClause.slice(0, later);
-  const clauses = now.some(saysDoIt) ? now : everyClause;
+  const next = everyClause[later] ?? [];
+  const looksLater = THEN.test(next.join(" ")) && next.some((word) => OTHER_ORDERS.has(word)) && !next.some((word) => STATEMENTS.has(word));
+  const saysYesNow = looksLater && now.some((clause) => CLEAR_YES.has(clause[0] ?? ""));
+  const clauses = saysYesNow || now.some(saysDoIt) ? now : everyClause;
   const all = clauses.flat();
   const spoken = everyClause.flat().join(" ");
   if (everyClause.flat().some((word) => HEDGES.has(word))) return false;
   const rotates = everyClause.findIndex((clause) => ROTATES.test(clause.join(" ")));
-  const saidDelete = everyClause.slice(0, Math.max(0, rotates)).some((clause) => clause.some((word) => DELETE.has(word)));
+  const saidDelete = everyClause.slice(0, Math.max(0, rotates)).some(saysDelete);
   if (asked.do === "delete_logs" && rotates !== -1 && !saidDelete) return false;
+  const addsSpace = spoken.search(ADDS_SPACE);
+  if (addsSpace !== -1 && !saysDelete(spoken.slice(0, addsSpace).split(" "))) return false;
   if (all.length === 0 || clauses.some((clause) => ASKS_FIRST.test(clause.join(" ")))) return false;
   if (all.some((word) => STATEMENTS.has(word) || QUESTIONS.has(word) || TAMIL_STATEMENT.test(word) || TAMIL_QUESTION.test(word))) return false;
 

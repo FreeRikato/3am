@@ -126,10 +126,40 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "எதுக்கு yes? நான் எதுக்கும் wait பண்ணல. என்ன பண்ணணும்?",
     hindi: "किस बात का yes? मैं किसी चीज़ का wait नहीं कर रहा। क्या करूँ?",
   },
-  yes_or_no: {
-    english: "Wait, is that a yes or a no?",
-    tamil: "இரு, அது yes-ஆ no-வா?",
-    hindi: "रुको, वो yes है या no?",
+  ask_again_some: {
+    english: "I can only delete. Just say yes or no. Should I delete the old logs?",
+    tamil: "என்னால delete மட்டும் தான் பண்ண முடியும். Yes இல்ல no மட்டும் சொல்லு. பழைய logs-அ delete பண்ணட்டுமா?",
+    hindi: "मैं सिर्फ़ delete कर सकता हूँ। बस yes या no बोलो। पुराने logs delete कर दूँ?",
+  },
+  ask_again_some_short: {
+    english: "One word is enough, yes or no. Can I delete the logs older than {hours_alone}?",
+    tamil: "ஒரே வார்த்தை போதும், yes இல்ல no. {hours}த்துக்கு முன்னாடி எழுதின logs-அ delete பண்ணலாமா?",
+    hindi: "एक शब्द काफ़ी है, yes या no. {hours} से पुराने logs delete कर दूँ?",
+  },
+  ask_again_all: {
+    english: "I can only delete. Just say yes or no. Should I delete every log?",
+    tamil: "என்னால delete மட்டும் தான் பண்ண முடியும். Yes இல்ல no மட்டும் சொல்லு. எல்லா logs-ஐயும் delete பண்ணட்டுமா?",
+    hindi: "मैं सिर्फ़ delete कर सकता हूँ। बस yes या no बोलो। सारे logs delete कर दूँ?",
+  },
+  ask_again_all_short: {
+    english: "One word is enough, yes or no. Can I delete all the logs and keep nothing?",
+    tamil: "ஒரே வார்த்தை போதும், yes இல்ல no. ஒண்ணு விடாம எல்லா logs-ஐயும் delete பண்ணலாமா?",
+    hindi: "एक शब्द काफ़ी है, yes या no. एक भी log रखे बिना सब delete कर दूँ?",
+  },
+  cant_copy: {
+    english: "Moving or copying them frees nothing, it's all one disk.",
+    tamil: "Move, copy பண்ணா இடம் கிடைக்காது, எல்லாம் ஒரே disk தான்.",
+    hindi: "Move या copy करने से जगह नहीं बनेगी, सब एक ही disk पर है।",
+  },
+  cant_compress: {
+    english: "Compressing this much takes too long.",
+    tamil: "இவ்ளோ logs-ஐ compress பண்ண ரொம்ப நேரம் ஆகும்.",
+    hindi: "इतने logs compress करने में बहुत टाइम लगेगा।",
+  },
+  cant_rotate: {
+    english: "Rotating only renames them, so it frees nothing now.",
+    tamil: "Rotate பண்ணா பேர் மட்டும் தான் மாறும், இப்போ இடம் கிடைக்காது.",
+    hindi: "Rotate करने से सिर्फ़ नाम बदलेगा, अभी जगह नहीं बनेगी।",
   },
   still_waiting: {
     english: "I'm still waiting for your yes on the logs.",

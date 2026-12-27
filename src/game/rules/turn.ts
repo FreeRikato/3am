@@ -1,5 +1,5 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
-import { agreesTo, isOnlyYes, soundsLikeNo } from "./consent";
+import { agreesTo, isOnlyYes, soundsLikeNo, wantsSomeKept, whyNot } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { keepOffLimits } from "./off-limits";
@@ -28,8 +28,25 @@ function readAnswer({ level, state, heard, form: { steps: written } }: TurnInput
   const changes = form.steps.some((step) => isRisky(step) && !isSame(step, asked));
   const saidYes = form.steps.some((step) => step.do === "yes");
   if (saidYes && changes) return form.steps.filter((step) => step.do !== "yes");
-  if (!repeats || !agreesTo(heard, asked)) return form.steps;
-  return [{ do: "yes" }, ...form.steps.filter((step) => step.do !== "yes" && !isSame(step, asked))];
+  const missed = isOnlyYes(heard) || form.steps.every((step) => step.do === "no" || isLost(step));
+  if (!(repeats || saidYes || missed) || !agreesTo(heard, asked)) {
+    return whyNot(heard) ? form.steps.map((step) => (isOther(step) || movesFiles(step) ? { do: "unclear" } : step)) : form.steps;
+  }
+  const rest = form.steps.filter((step) => !isAnswer(step) && !isSame(step, asked) && !isLost(step));
+  return [{ do: "yes" }, ...rest.filter((step) => !isOther(step) || !(isOnlyYes(heard) || whyNot(heard)))];
+}
+
+const isLost = ({ do: name }: Action): boolean => name === "unclear" || name === "off_topic";
+const isOther = (step: Action): boolean => step.do === "wont_do" && step.about === "other";
+const movesFiles = (step: Action): boolean => step.do === "look_up" && /\b(mv|cp|rsync|tar|g?zip|logrotate)\b/.test(step.command);
+
+function askFirst(now: Now, action: Action, isAgain: boolean): SpokenLine {
+  const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
+  const all = action.do === "delete_logs" && hours === 0;
+  if (!isAgain) return sayLine(now, all ? "ask_delete_all" : "ask_delete_some", { hours });
+  const line = sayLine(now, all ? "ask_again_all" : "ask_again_some", { hours });
+  const lastAsked = now.state.talk.findLast(({ who, text }) => who === "selvam" && text.endsWith("?"));
+  return lastAsked?.text.endsWith(line.text) ? sayLine(now, all ? "ask_again_all_short" : "ask_again_some_short", { hours }) : line;
 }
 
 export const isStrayYes = ({ state, heard, form }: Pick<TurnInput, "state" | "heard" | "form">): boolean =>
@@ -97,7 +114,13 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   const facts: SpokenLine[] = [];
   const ran: Action["do"][] = [];
   const shown: string[] = [];
+  const cantDo = whyNot(heard);
+  const reason = cantDo ? sayLine({ level, state }, cantDo) : null;
+  const tell = (line: SpokenLine | null) => {
+    if (line && !facts.some((fact) => fact.text === line.text)) facts.push(line);
+  };
   let asked = false;
+  let agreed = false;
   let waiting: readonly Action[] = state.pendingYes;
   const wasFull = isFull(state);
   const queue: Step[] = readAnswer(input).map((action) => ({ action, confirmed: false }));
@@ -105,15 +128,22 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   for (let step = queue.shift(); step; step = queue.shift()) {
     const { action, confirmed } = step;
     const [question] = waiting;
-    if (action.do === "yes" && question) {
-      if (!agreesTo(heard, question)) {
-        facts.push(sayLine({ level, state }, "yes_or_no"));
-        asked = true;
-        break;
-      }
+    const agrees = action.do === "yes" && question && agreesTo(heard, question);
+    if (question && !agrees && (action.do === "yes" || isLost(action) || isSame(action, question))) {
+      const later = queue.map((next) => next.action).filter((next) => !isAnswer(next) && !isLost(next) && !waiting.some((one) => isSame(one, next)));
+      const narrows = question.do === "delete_logs" && question.keep_last_hours === 0 && wantsSomeKept(heard);
+      const next = narrows ? { ...question, keep_last_hours: level.logs.usualKeepHours } : question;
+      waiting = [next, ...waiting.slice(1), ...later];
+      tell(reason);
+      facts.push(askFirst({ level, state }, next, !narrows));
+      asked = true;
+      break;
+    }
+    if (agrees) {
       const rest = queue.splice(0).filter((next) => !waiting.some((one) => isSame(one, next.action)));
       queue.push(...waiting.map((next, index) => ({ action: next, confirmed: index === 0 })), ...rest);
       waiting = [];
+      agreed = true;
       continue;
     }
     if (action.do === "no" && waiting.length > 0) {
@@ -123,9 +153,9 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     }
     if (level.riskyActions.includes(action.do) && !confirmed) {
       waiting = [action, ...queue.map((next) => next.action).filter((next) => !isAnswer(next))];
-      const all = action.do === "delete_logs" && action.keep_last_hours === 0;
-      const hours = action.do === "delete_logs" ? action.keep_last_hours : 0;
-      facts.push(sayLine({ level, state }, all ? "ask_delete_all" : "ask_delete_some", { hours }));
+      const [before] = state.pendingYes;
+      tell(reason);
+      facts.push(askFirst({ level, state }, action, before !== undefined && !agreed && isSame(action, before)));
       asked = true;
       break;
     }
@@ -143,10 +173,11 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
     const line = lineForStep({ level, state, before, action, refused, command: result.command, output: result.output });
-    if (!facts.some((fact) => fact.text === line.text)) facts.push(line);
+    tell(isOther(action) && reason ? reason : line);
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
   }
 
+  if (agreed) tell(reason);
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
   state = { ...state, pendingYes: [...waiting] };
   if (wasFull && !isFull(state) && ran.findLast((name) => name !== "wont_do") === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));

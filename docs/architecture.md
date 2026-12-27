@@ -59,6 +59,8 @@ The AI fills in blanks. Code writes the real command.
 - A yes in the same breath as a delete does not count.
 - The AI can't say yes for the player. Code reads the player's own words, and a waiting delete runs only when they clearly agree. A no, a question, something already done, other hours or anything unclear deletes nothing, and he asks again.
 - "I don't care, just do it" is still a yes. "I don't care" alone is not, and neither is a yes about the database.
+- He never asks the same question twice in a row. When the player agrees to a move, a zip or a rotation instead, he says in one line why that won't free space, then asks a plainer yes or no. After that a plain yes always works, even if the AI misread it.
+- "Yes, but don't touch app.log" is a yes when he is keeping some hours. When he asked about every log, the question becomes the one about the old logs.
 - An order to change the log level or edit `shop.conf` is debug logging off, even when the AI took it for a look at the file. A later step he won't do is refused, and the good steps still run.
 - The same step twice in one order is done once. A yes when he asked nothing is dropped. If the whole order came back as a yes but the player said more, the brain is asked once more, with yes left out of the form.
 - `wont_do` is for the database, a cache, the retries and anything else he can't do. It changes nothing. If the AI turns such an order into a delete, a release undo, debug off or a restart, code refuses that step.
