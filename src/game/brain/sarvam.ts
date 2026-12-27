@@ -64,7 +64,7 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
         name: "order",
         schema: onlyOrders ? orderFormSchema : brainFormSchema,
         system: understandPrompt(level),
-        user: understandRequest(state, heard),
+        user: understandRequest({ level, state }, heard),
         signal,
       };
       try {

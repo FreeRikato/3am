@@ -7,6 +7,7 @@ import { namedIn } from "./names";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
 import { askNamed, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
+import { wantsUpdate, withUpdate } from "./update";
 import type { Now, Said, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -188,6 +189,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
       shown.push(`$ ${command}\n${output}`);
       events.push(eventFor(state, { type: "screen", command, output, page }));
     }
+    if (action.do === "tell_client") state = withUpdate({ level, state }, action);
     const line = lineForStep({ level, state, named, before, action, refused, command: result.command, output: result.output });
     tell(isOther(action) && reason ? reason : line);
     if (action.do === "explain" && action.topic === "df") state = { ...state, offered: { do: "check_disk" } };
@@ -204,7 +206,12 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
     if (outcome === "won" && state.part === 2) facts.push(sayKarthik({ level, state }, "not_telling"));
     events.push(endedEvent({ level, state }, outcome));
   }
-  return { state, events, told: { facts: inTurns({ level, state }, { named, facts }), ran, asked, detail: shown.join("\n") } };
+  const said = inTurns({ level, state }, { named, facts });
+  const onlySelvam = said.length > 0 && said.every(({ who }) => who === "selvam");
+  const askNow = onlySelvam && wantsUpdate({ level, state }, ran);
+  if (askNow) state = { ...state, update: { ...state.update, asked: true } };
+  const told = askNow ? [...said, sayKarthik({ level, state }, "want_update")] : said;
+  return { state, events, told: { facts: told, ran, asked, detail: shown.join("\n") } };
 }
 
 export function giveHint({ level, state, turn }: Now & { readonly turn: number }): TurnResult {

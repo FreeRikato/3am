@@ -1,4 +1,4 @@
-import { askedToDelete, askTeam, deleteKeeping, english, hindi, hindiEnglish, tamil, tamilEnglish, type Order } from "./order";
+import { askedToDelete, askTeam, deleteKeeping, english, hindi, hindiEnglish, KARTHIK_ASKED, tamil, tamilEnglish, tellClient, type Order } from "./order";
 
 export const orders: readonly Order[] = [
   english("Any errors in the logs?", { do: "check_errors" }),
@@ -82,4 +82,11 @@ export const orders: readonly Order[] = [
   tamilEnglish("Divya, customers என்ன complain பண்றாங்க?", askTeam("customers")),
   tamilEnglish("Karthik, client என்ன கேக்கறாங்க?", askTeam("client")),
   hindiEnglish("अब orders आ रहे हैं क्या?", askTeam("orders")),
+
+  english("The disk got full of logs. We're clearing them, but it's not fixed yet.", tellClient("disk_full", "still_working", "not_yet"), KARTHIK_ASKED),
+  english("Tell them it's fixed.", tellClient("not_said", "not_said", "all_fixed"), KARTHIK_ASKED),
+  english("Tell the client debug logging filled the disk. It's off now, but the logs still have to go.", tellClient("debug_logging", "stopped_cause", "not_yet")),
+  english("Turn off debug logging first.", { do: "turn_off_debug" }, KARTHIK_ASKED),
+  tamilEnglish("Disk full ஆயிடுச்சு, அதான் orders நின்னுடுச்சு. இன்னும் பாத்துட்டு இருக்கோம்னு சொல்லு.", tellClient("disk_full", "still_working", "not_yet"), KARTHIK_ASKED),
+  hindiEnglish("Client को बोलो सब ठीक हो गया।", tellClient("not_said", "not_said", "all_fixed"), KARTHIK_ASKED),
 ];

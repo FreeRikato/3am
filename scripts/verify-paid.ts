@@ -4,7 +4,7 @@ import { startCall } from "@/game/rules";
 import type { GameState, Language } from "@/game/shapes";
 import { level1 } from "@/levels/level-1";
 import { heldOutOrders } from "../checks/orders/held-out";
-import { describeSteps, isExpected, type Order } from "../checks/orders/order";
+import { describeSteps, isExpected, KARTHIK_ASKED, type Order } from "../checks/orders/order";
 import { orders } from "../checks/orders/orders";
 import { openSarvam, percentile, RESULTS_FOLDER, spendReport } from "./sarvam";
 
@@ -18,7 +18,7 @@ const languageOf = ({ language }: Order): Language =>
 
 function stateFor(order: Order): GameState {
   const start = startCall({ level: level1, callId: "paid", language: languageOf(order), hints: true });
-  const talk = order.before === null ? start.talk : [...start.talk, { who: "selvam" as const, text: order.before }];
+  const talk = order.before === null ? start.talk : [...start.talk, { who: order.before === KARTHIK_ASKED.before ? ("karthik" as const) : ("selvam" as const), text: order.before }];
   return { ...start, pendingYes: order.pendingYes, talk };
 }
 

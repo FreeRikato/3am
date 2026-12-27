@@ -12,6 +12,11 @@ export const level1Team: LevelFacts["team"] = {
     how_long: "That's what the client is asking me. I don't know yet.",
     client_down: "They're awake. They want to know when orders will work.",
     client_up: "They can see orders coming in. They're asking if it'll stay.",
+    want_update: "What do I tell the client?",
+    update_clear: "Okay, that I can tell them. Thanks.",
+    update_fixed: "Okay. I'll tell them it's fixed.",
+    update_unsure: "Wait, is that done already? I'll just say we're on it.",
+    update_vague: "Okay. I'll just say we're on it.",
   },
   divya: {
     opening_first: { hindi: "Hi. हाँ, बहुत complaints आ रही हैं।", english: "Hi. Yeah, it's a lot of complaints." },

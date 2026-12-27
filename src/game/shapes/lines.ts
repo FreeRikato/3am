@@ -106,6 +106,11 @@ const karthikLineSchema = z.enum([
   "how_long",
   "client_down",
   "client_up",
+  "want_update",
+  "update_clear",
+  "update_fixed",
+  "update_unsure",
+  "update_vague",
 ]);
 export type KarthikLineId = z.infer<typeof karthikLineSchema>;
 

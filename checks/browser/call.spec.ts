@@ -321,7 +321,7 @@ test.describe("engine", () => {
     await player.ring();
     await page.getByText("English", { exact: true }).click();
     await player.pickUp();
-    const waiting = /One minute, let me look|Hmm, wait|Okay, one second|Hold on, let's see/;
+    const waiting = /One minute, let me look|Hmm, wait|Okay, one second|Hold on, let's see|Hmm, one second|Right, hold on/;
     const said: string[] = [];
     for (let turn = 0; turn < 6; turn += 1) {
       await player.speak("Any errors?");

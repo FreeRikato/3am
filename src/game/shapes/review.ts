@@ -31,7 +31,7 @@ export const reviewSchema = z.strictObject({
     nextTime: words,
   }),
   skills: z.array(
-    z.strictObject({ habit: z.enum(["look_first", "what_changed", "fix_safely"]), shown: z.enum(["yes", "no", "not_yet"]) }),
+    z.strictObject({ habit: z.enum(["look_first", "what_changed", "fix_safely", "explain"]), shown: z.enum(["yes", "no", "not_yet"]) }),
   ),
   moments: z.array(
     z.strictObject({

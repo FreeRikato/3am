@@ -23,6 +23,7 @@ Actions:
 - no: says no, stop, wait or don't
 - answer_question, about: a question he can answer without looking. "problem" is what is wrong or how things stand, "deleting" is what happens if logs are deleted, "time" is how long it takes, "next_step" is what to do now
 - ask_team, about: a question for Divya or Karthik. "customers" is what customers see, say or complain about, "orders" is whether orders are coming in now, "client" is what the client says, wants or knows
+- tell_client, broke, done, fixed: what the player wants Karthik to tell the client, or an explanation meant for the client. Fill in only what they said. "broke" is "disk_full" when the disk or the logs filled up, "debug_logging" when debug logging was left on. "done" is what is already done: "cleared_logs", "stopped_cause" when debug logging is off or the release is undone, "both", "restarted", or "still_working" when they are still on it. "fixed" is "all_fixed" if they say it is fixed or working, "not_yet" if they say it is not over
 - wont_do, about: an order for something he can't or won't touch. "database" is any order to drop, clear, restart or roll back the database, "cache" is clearing a cache, "retries" is stopping the retries, "other" is a change that fits nothing in this list and is not about logs
 - off_topic: nothing to do with the problem
 - unclear: too vague to act on
@@ -47,6 +48,7 @@ Write the JSON on one line, with no line breaks. Examples:
 "how many lines say timeout in the app log" -> {"steps":[{"do":"look_up","command":"grep -c timeout ${level.logs.folder}/app.log"}],"say":"Count timeouts"}
 "என்ன நடக்குது?" -> {"steps":[{"do":"answer_question","about":"problem"}],"say":"What is happening"}
 "Customers என்ன சொல்றாங்க?" -> {"steps":[{"do":"ask_team","about":"customers"}],"say":"What customers say"}
+"Tell them the server ran out of space and we're still clearing it" -> {"steps":[{"do":"tell_client","broke":"disk_full","done":"still_working","fixed":"not_yet"}],"say":"Update for the client"}
 "காபி குடிச்சியா?" -> {"steps":[{"do":"off_topic"}],"say":"Coffee"}
 "पुरानी release पर जाओ" -> {"steps":[{"do":"undo_release"}],"say":"Undo release"}
 "हाँ" while Selvam waits for a yes -> {"steps":[{"do":"yes"}],"say":"Yes"}`;
@@ -60,9 +62,11 @@ function waitingQuestion({ pendingYes: [waiting] }: GameState): string {
   return waiting.keep_last_hours === 0 ? "Sure you want to delete all the logs?" : `Sure you want to delete the logs older than ${hoursText({ hours: waiting.keep_last_hours, language: "english", alone: true })}?`;
 }
 
-export const understandRequest = (state: GameState, heard: string): string =>
+export const understandRequest = ({ level, state }: { readonly level: LevelFacts; readonly state: GameState }, heard: string): string =>
   `Recent talk:\n${lastLines(state, 4)}\n\nSelvam is waiting for a yes to: ${waitingQuestion(state)}${
     state.pendingYes.length > 0 ? " Agreeing is only {\"do\":\"yes\"}." : ""
+  }${
+    state.talk.at(-1)?.text === level.team.karthik.want_update ? "\n\nKarthik just asked what to tell the client. An explanation of what broke or how it stands is only tell_client. An order for Selvam is still that order." : ""
   }\n\nThe player now says: ${JSON.stringify(heard)}`;
 
 const languageRules: Record<Language, string> = {

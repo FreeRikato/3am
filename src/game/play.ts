@@ -113,7 +113,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const before = await store.load({ callId });
       if (!before || turn <= before.turn || before.outcome !== null) return [];
       const form = await understand({ level, state: before, heard, signal });
-      const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: level.minutesPerTurn });
+      const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: form.steps.every((step) => step.do === "tell_client") ? 0 : level.minutesPerTurn });
       if (!result.told) return [];
       const lines = await linesFor(result.state, result.told, order);
       signal?.throwIfAborted();

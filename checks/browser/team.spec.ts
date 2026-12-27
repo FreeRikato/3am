@@ -56,6 +56,7 @@ test.describe("engine", () => {
   });
 
   test("talking or hanging up over the last words of a call goes on to the ending, not to an error", async ({ player }) => {
+    test.setTimeout(60_000);
     const { page } = player;
     await slowSounds(page);
     const type = async (words: string) => {
@@ -79,4 +80,29 @@ test.describe("engine", () => {
     await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible();
     await expect(page.getByText("3 of 3 stars")).toBeAttached();
   });
+
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test(`Karthik asks what to tell the client, and the skill card shows how it went, on a ${name}`, async ({ player }) => {
+      const { page } = player;
+      await page.setViewportSize(viewport);
+      await player.ring();
+      await player.pickUp();
+      await player.speak("Any errors?");
+      await player.yourTurn();
+      await player.speak("What's writing so much?");
+      await player.yourTurn();
+      await expect(page.locator("[aria-live=polite]")).toContainText("What do I tell the client?");
+      await expect(page.getByText(/^Selvam: It's the app log/)).toBeVisible();
+      await player.shoot(`${name}-25-karthik-asks`);
+      await player.speak("Tell the client the disk is full of logs, we are working on it, not fixed yet");
+      await player.yourTurn();
+      await expect(page.locator("[aria-live=polite]")).toContainText("Okay, that I can tell them. Thanks.");
+      await player.speak("Turn it off, then clear the logs");
+      await player.yourTurn();
+      await player.speak("Yes");
+      await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("term").filter({ hasText: "Explain clearly" }).locator("xpath=following-sibling::dd")).toHaveText("Yes");
+      await page.screenshot({ path: `.verify/screens/${name}-26-skill-card.png`, fullPage: true });
+    });
+  }
 });

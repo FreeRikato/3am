@@ -4,7 +4,7 @@ import { countStars, hasWon } from "./score";
 type Call = { readonly level: LevelFacts; readonly saves: readonly GameState[]; readonly state: GameState };
 type Name = Action["do"];
 
-const LOOKS: readonly Name[] = ["check_errors", "check_disk", "find_big", "find_log_writer", "open_page", "look_up"];
+export const LOOKS: readonly Name[] = ["check_errors", "check_disk", "find_big", "find_log_writer", "open_page", "look_up"];
 const CHANGES: readonly Name[] = ["delete_logs", "turn_off_debug", "undo_release", "restart"];
 
 const turnOf = ({ scoreEvents }: GameState, kind: ScoreEvent["kind"]): number =>
@@ -49,10 +49,13 @@ function readSkills(state: GameState): Review["skills"] {
   const { first, lookedFirst, changedAt, foundAt, lostLogs } = readHabits(state);
   const isYes = (yes: boolean) => (yes ? "yes" : "no");
   const didNothing = first === undefined;
+  const { asked, told } = state.update;
+  const toldNothing = !asked && told.length === 0;
   return [
     { habit: "look_first", shown: didNothing ? "not_yet" : isYes(lookedFirst) },
     { habit: "what_changed", shown: didNothing ? "not_yet" : isYes(foundAt < Infinity) },
     { habit: "fix_safely", shown: changedAt === Infinity ? "not_yet" : isYes(!lostLogs) },
+    { habit: "explain", shown: toldNothing ? "not_yet" : isYes(told.some(({ clear }) => clear) && !told.some(({ tooEarly }) => tooEarly)) },
   ];
 }
 

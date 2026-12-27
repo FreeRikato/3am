@@ -49,6 +49,10 @@ export const gameStateSchema = z.strictObject({
   clock: z.strictObject({ elapsedSeconds: z.number().nonnegative() }),
   appStartedSeconds: z.number(),
   scoreEvents: z.array(scoreEventSchema),
+  update: z.strictObject({
+    asked: z.boolean(),
+    told: z.array(z.strictObject({ turn, clear: z.boolean(), tooEarly: z.boolean() })),
+  }),
   rewoundFrom: z.strictObject({ callId: z.string().min(1), turn }).nullable(),
 });
 export type GameState = z.infer<typeof gameStateSchema>;

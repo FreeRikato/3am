@@ -9,7 +9,18 @@ export function createFakeBrain(answers: Readonly<Record<string, BrainForm>>): B
   };
 }
 
+const pick = <T extends string>(heard: string, choices: readonly (readonly [RegExp, T])[], otherwise: T): T =>
+  choices.find(([words]) => words.test(heard))?.[1] ?? otherwise;
+
+const updateIn = (heard: string): Action => ({
+  do: "tell_client",
+  broke: pick(heard, [[/debug/, "debug_logging"], [/disk|logs|space|full/, "disk_full"]], "not_said"),
+  done: pick(heard, [[/cleared|deleted/, "cleared_logs"], [/debug.*off/, "stopped_cause"], [/restarted/, "restarted"], [/working|clearing|on it/, "still_working"]], "not_said"),
+  fixed: pick(heard, [[/\bnot\b|n't|yet/, "not_yet"], [/fixed/, "all_fixed"]], "not_said"),
+});
+
 const keywords: readonly (readonly [RegExp, (heard: string) => Action])[] = [
+  [/\btell (the )?client/, updateIn],
   [/\b(customers?|complain\w*)\b/, () => ({ do: "ask_team", about: "customers" })],
   [/orders? .*(coming|back|working)|(any|new) orders/, () => ({ do: "ask_team", about: "orders" })],
   [/\bclient\b/, () => ({ do: "ask_team", about: "client" })],

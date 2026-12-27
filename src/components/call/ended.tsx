@@ -7,7 +7,7 @@ import type { CallReview, CallSession, CallView, Ending } from "./session";
 
 type EndedProps = { readonly view: CallView; readonly session: CallSession; readonly startsAt: string };
 
-const HABITS = { look_first: "Look before touching", what_changed: "Ask what changed", fix_safely: "Fix safely" } as const;
+const HABITS = { look_first: "Look before touching", what_changed: "Ask what changed", fix_safely: "Fix safely", explain: "Explain clearly" } as const;
 const SHOWN = { yes: "Yes", no: "Not this time", not_yet: "No chance yet" } as const;
 const SHOWN_COLORS = { yes: "text-lit", no: "text-alert", not_yet: "text-soft" } as const;
 

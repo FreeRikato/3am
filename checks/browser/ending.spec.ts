@@ -28,6 +28,7 @@ test.describe("engine", () => {
         await expect(row("Look before touching")).toHaveText("Yes");
         await expect(row("Ask what changed")).toHaveText("Not this time");
         await expect(row("Fix safely")).toHaveText("No chance yet");
+        await expect(row("Explain clearly")).toHaveText("No chance yet");
         const moments = page.getByRole("list", { name: "Rewind" }).getByRole("listitem");
         await expect(moments).toHaveCount(3);
         await expect(moments.nth(1)).toContainText("Delete the old logs");

@@ -2,6 +2,7 @@ import type { Action, DivyaLineId, KarthikLineId, Teammate } from "@/game/shapes
 import { fillBlanks, sayLine, type Blanks } from "./facts";
 import { isFull } from "./disk";
 import { NAME_OF } from "./names";
+import { judgeUpdate } from "./update";
 import type { Now, Said } from "./types";
 
 export const MOST_SPEAKERS = 2;
@@ -16,12 +17,13 @@ export function sayDivya(now: Now, id: DivyaLineId, blanks?: Blanks): Said {
   return { who: "divya", text: fillBlanks(now, hindi, "hindi", blanks), subtitle: fillBlanks(now, english, "english", blanks) };
 }
 
-type TeamStep = Extract<Action, { do: "ask_team" }>;
-export const isForTeam = (step: Action): step is TeamStep => step.do === "ask_team";
+type TeamStep = Extract<Action, { do: "ask_team" | "tell_client" }>;
+export const isForTeam = (step: Action): step is TeamStep => step.do === "ask_team" || step.do === "tell_client";
 
-export function answerFromTeam(now: Now, { about }: TeamStep): Said {
+export function answerFromTeam(now: Now, step: TeamStep): Said {
+  if (step.do === "tell_client") return sayKarthik(now, judgeUpdate(now, step).line);
   const full = isFull(now.state);
-  switch (about) {
+  switch (step.about) {
     case "customers":
       return sayDivya(now, full ? "customers_down" : "customers_up");
     case "orders":

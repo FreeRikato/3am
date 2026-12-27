@@ -30,6 +30,7 @@ export function startCall({ level, callId, language, hints }: StartInput): GameS
     clock: { elapsedSeconds: 0 },
     appStartedSeconds: -hoursWritten * 3600,
     scoreEvents: [],
+    update: { asked: false, told: [] },
     rewoundFrom: null,
   };
   const now = { level, state };

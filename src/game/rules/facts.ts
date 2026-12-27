@@ -105,6 +105,7 @@ export function lineForStep({ level, state, named, before, action, refused, comm
     case "explain":
       return say(`explain_${action.topic}`);
     case "ask_team":
+    case "tell_client":
       return answerFromTeam({ level, state }, action);
     case "answer_question":
       if (action.about === "time" && named !== "selvam") return sayKarthik({ level, state }, "how_long");
