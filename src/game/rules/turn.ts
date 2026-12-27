@@ -143,7 +143,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
 
   if (waiting.length > 0 && !asked) facts.push(sayLine({ level, state }, "still_waiting"));
   state = { ...state, pendingYes: [...waiting] };
-  if (wasFull && !isFull(state) && ran.at(-1) === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));
+  if (wasFull && !isFull(state) && ran.findLast((name) => name !== "wont_do") === "delete_logs") facts.push(sayLine({ level, state }, "orders_back"));
   const outcome = outcomeAfter({ level, state });
   if (outcome) {
     state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };

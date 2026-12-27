@@ -18,6 +18,8 @@ type Start = { readonly callId: string; readonly language: Language; readonly hi
 type Say = CallTurn & { readonly heard: string; readonly signal?: AbortSignal };
 type Events = readonly GameEvent[];
 
+const ABOUT_THE_MACHINE = /^\$ (ps|top|free|uptime)\b/;
+
 const join = (facts: readonly SpokenLine[]): SpokenLine => ({
   text: facts.map((fact) => fact.text).join(" "),
   subtitle: facts.map((fact) => fact.subtitle).join(" "),
@@ -32,6 +34,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
   async function lineFor(state: GameState, told: Told, { heard, signal }: Say): Promise<SpokenLine> {
     const example = join(told.facts);
     if (told.asked || told.ran.includes("wont_do") || told.ran.every((name) => name === "unclear")) return example;
+    if (told.ran.length === 1 && ABOUT_THE_MACHINE.test(told.detail)) return example;
     const fromScreen = told.ran.every((name) => name === "look_up") && told.facts.length === told.ran.length;
     const written = await brain.writeLine({ level, state, heard, who: "selvam", example, detail: told.detail, fromScreen, signal });
     const used = lineIsTrue({ level, state, line: written, told, heard }) ? written : example;

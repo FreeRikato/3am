@@ -107,6 +107,13 @@ describe("engine", () => {
     expect(said).toMatchObject([{ subtitle: level1.lines.disk_full.english }]);
   });
 
+  test("CPU and memory are always answered in the level's own words", async () => {
+    const writeLine = vi.fn(keywordBrain.writeLine);
+    const { events } = await playAll(["Check the CPU", "run free -h", "run uptime"], { ...keywordBrain, writeLine });
+    expect(writeLine).not.toHaveBeenCalled();
+    expect(events).toContainEqual(expect.objectContaining({ type: "line", subtitle: level1.lines.look_up_health.english }));
+  });
+
   test("the question before a delete is always the level's own words", async () => {
     const writeLine = vi.fn(keywordBrain.writeLine);
     const { events } = await playAll(["Delete everything"], { ...keywordBrain, writeLine });
