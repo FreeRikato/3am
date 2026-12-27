@@ -1,0 +1,207 @@
+import { expect, SCREENSHOTS, SIZES, test } from "./helpers";
+
+test.describe("engine", () => {
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test.describe(name, () => {
+      test.use({ viewport });
+
+      test(`a full win by voice, on a ${name}`, async ({ player }) => {
+        const { page } = player;
+        await page.goto("/");
+        await player.shoot(`${name}-1-asleep`);
+        await player.ring();
+        await page.getByText("हिन्दी").click();
+        await page.getByText("தமிழ்").click();
+        await player.shoot(`${name}-2-ringing`);
+        await player.pickUp();
+        await player.shoot(`${name}-3-picked-up`);
+        await player.speak("How is the shop page?");
+        await page.screenshot({ path: `${SCREENSHOTS}/${name}-4-thinking.png` });
+        await player.yourTurn();
+        await player.shoot(`${name}-5-shop-down`);
+        await player.speak("How full is the disk?");
+        await player.yourTurn();
+        const words = page.getByRole("region", { name: "Selvam's screen, in words" });
+        await expect(words).toContainText("100%");
+        await expect(page.getByText("The disk is full. 100 percent.")).toBeVisible();
+        await player.speak("Show me the graph", "Enter");
+        await player.yourTurn();
+        await expect(words).toContainText("The disk graph is at 100 percent.");
+        await player.shoot(`${name}-6-graph`);
+        await player.speak("Show the release history");
+        await player.yourTurn();
+        await player.shoot(`${name}-7-releases`);
+        await player.speak("Tell the team we are on it");
+        await player.yourTurn();
+        await player.shoot(`${name}-8-chat`);
+        await player.speak("Turn off debug logging, then clear the logs");
+        await player.yourTurn();
+        await expect(page.getByText("Say yes or no.")).toBeVisible();
+        await expect(page.getByText("keep the last 4 hours and delete the older logs for good")).toBeVisible();
+        await player.shoot(`${name}-9-sure`);
+        await player.speak("Yes");
+        await expect(page.getByText("Orders are coming in", { exact: true })).toBeVisible();
+        await player.shoot(`${name}-10-deleted`);
+        await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible();
+        await expect(page.getByText("3 of 3 stars")).toBeAttached();
+        await player.shoot(`${name}-11-won`);
+      });
+
+      test(`the second call, on a ${name}`, async ({ player }) => {
+        const { page } = player;
+        await player.ring();
+        await player.pickUp();
+        await player.speak("Delete the old logs");
+        await player.yourTurn();
+        await player.speak("Yes");
+        await expect(page.getByText("calling again")).toBeVisible({ timeout: 15_000 });
+        await player.shoot(`${name}-12-second-ring`);
+        const rangAt = await page.getByRole("heading", { level: 1 }).innerText();
+        await player.pickUp();
+        await expect(page.locator("header")).toContainText(rangAt);
+        await expect(page.getByText("64 percent and climbing")).toBeVisible();
+        await player.speak("How full is the disk?");
+        await player.yourTurn();
+        await player.shoot(`${name}-13-second-call`);
+        await page.getByRole("button", { name: "Hang up" }).click();
+        await expect(page.getByRole("heading", { name: "The disk is still filling up" })).toBeVisible();
+        await player.shoot(`${name}-14-one-star`);
+      });
+    });
+  }
+
+  test("a full loss, when the disk fills up again", async ({ player }) => {
+    test.setTimeout(90_000);
+    const { page } = player;
+    await player.ring();
+    await player.pickUp();
+    await player.speak("Delete the old logs");
+    await player.yourTurn();
+    await player.speak("Yes");
+    await expect(page.getByText("calling again")).toBeVisible({ timeout: 15_000 });
+    await player.pickUp();
+    for (let turn = 0; turn < 12; turn += 1) {
+      await page.getByLabel("Or type it").fill("Any errors?");
+      await page.getByLabel("Or type it").press("Enter");
+      await expect(page.getByText("You: Any errors?")).toBeVisible();
+      await player.yourTurn();
+    }
+    await player.speak("Any errors?");
+    await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("0 points")).toBeVisible();
+    await player.shoot("laptop-15-lost");
+  });
+
+  test("hanging up halfway through a reply stops everything at once", async ({ player }) => {
+    const { page } = player;
+    await page.addInitScript(() => {
+      const log = { started: 0, stopped: 0, live: 0 };
+      Object.assign(window, { soundLog: log });
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        log.started += 1;
+        log.live += 1;
+        this.addEventListener("ended", () => (log.live -= 1));
+        start.apply(this, args);
+      };
+    });
+    const live = () => page.evaluate(() => (window as unknown as { soundLog: { started: number; live: number } }).soundLog);
+    await player.ring();
+    await player.pickUp();
+    await player.speak("How full is the disk?");
+    await page.waitForFunction(() => document.querySelector("[role=status]")?.textContent === "Selvam is speaking");
+    await page.getByRole("button", { name: "Hang up" }).click();
+    await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
+    await expect.poll(async () => (await live()).live).toBe(0);
+    const { started } = await live();
+    await page.waitForTimeout(1500);
+    expect((await live()).started).toBe(started);
+  });
+
+  test("a reply that comes after hanging up never plays", async ({ player }) => {
+    const { page } = player;
+    await player.ring();
+    await player.pickUp();
+    await page.route("**/api/turn?*", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue().catch(() => {});
+    });
+    await player.speak("How full is the disk?");
+    await expect(page.getByRole("status")).toHaveText("Selvam is on it");
+    await page.getByRole("button", { name: "Hang up" }).click();
+    await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
+    await page.waitForTimeout(2000);
+    await expect(page.getByRole("heading", { name: "Nobody can order" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
+  test("a refused mic gets a plain message, and typing still works", async ({ player }) => {
+    const { page } = player;
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("No", "NotAllowedError"));
+    });
+    await player.ring();
+    await page.getByRole("button", { name: "Pick up" }).click();
+    await player.yourTurn();
+    await expect(page.getByRole("alert").filter({ hasText: "The mic is blocked" })).toBeVisible();
+    await player.shoot("laptop-16-mic-refused");
+    await page.getByLabel("Or type it").fill("How full is the disk?");
+    await page.getByLabel("Or type it").press("Enter");
+    await expect(page.getByText("The disk is full. 100 percent.")).toBeVisible();
+  });
+
+  test("an ignored mic question does not freeze the call", async ({ player }) => {
+    const { page } = player;
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => new Promise(() => {});
+    });
+    await player.ring();
+    await page.getByRole("button", { name: "Pick up" }).click();
+    await player.yourTurn();
+    await expect(page.getByText("Your browser is asking to use the mic")).toBeVisible();
+    await page.getByLabel("Or type it").fill("Any errors?");
+    await page.getByLabel("Or type it").press("Enter");
+    await expect(page.getByText('Every line says "No space left on device".')).toBeVisible();
+  });
+
+  test("no key, a used up limit and a dead server each say so and leave a way on", async ({ player }) => {
+    const { page } = player;
+    await player.ring();
+    await player.pickUp();
+    const fail = (problem: string, message: string) =>
+      page.route("**/api/turn", async (route) => {
+        const { callId, turn } = route.request().postDataJSON();
+        const event = { version: 3, callId, turn, type: "error", problem, message };
+        await route.fulfill({ body: `${JSON.stringify(event)}\n`, contentType: "application/x-ndjson" });
+      }, { times: 1 });
+    await fail("cap", "The money set aside for Sarvam is used up. You can still type simple English orders.");
+    await page.getByLabel("Or type it").fill("How full is the disk?");
+    await page.getByLabel("Or type it").press("Enter");
+    await expect(page.getByText("The money set aside for Sarvam is used up")).toBeVisible();
+    await player.shoot("laptop-17-limit-reached");
+    await page.getByRole("button", { name: "Carry on without Sarvam" }).click();
+    await page.getByLabel("Or type it").fill("How full is the disk?");
+    await page.getByLabel("Or type it").press("Enter");
+    await expect(page.getByText("The disk is full. 100 percent.")).toBeVisible();
+    await player.yourTurn();
+    await page.route("**/api/turn", (route) => route.fulfill({ body: "not a turn\n" }), { times: 1 });
+    await page.getByLabel("Or type it").fill("Any errors?");
+    await page.getByLabel("Or type it").press("Enter");
+    await expect(page.getByText("Can't reach the game")).toBeVisible();
+  });
+
+  test("waiting lines never repeat back to back", async ({ player }) => {
+    const { page } = player;
+    await player.ring();
+    await page.getByText("English", { exact: true }).click();
+    await player.pickUp();
+    const waiting = /One minute, let me look|Hmm, wait|Okay, one second|Hold on, let's see/;
+    const said: string[] = [];
+    for (let turn = 0; turn < 6; turn += 1) {
+      await player.speak("Any errors?");
+      said.push(await page.getByText(waiting).innerText());
+      await player.yourTurn();
+    }
+    for (const [index, line] of said.entries()) expect(line).not.toBe(said[index - 1]);
+  });
+});

@@ -1,0 +1,244 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Mac } from "@/components/mac/mac";
+import type { GameState, Language } from "@/game/shapes";
+import { clockFrom } from "./clock";
+import { Room } from "./room";
+import type { CallSession, CallView } from "./session";
+
+type DeskProps = {
+  readonly view: CallView;
+  readonly session: CallSession;
+  readonly startsAt: string;
+  readonly stoppedMinutesBefore: number;
+};
+
+const LANGUAGE_CODES: Record<Language, string> = { tamil: "ta", hindi: "hi", english: "en" };
+const LONG_CAPTION = 90;
+const STATUS = { yourTurn: "Your turn", listening: "Listening", thinking: "Selvam is on it", speaking: "Selvam is speaking" } as const;
+
+const isFull = ({ disk }: GameState): boolean => disk.logsGb + disk.otherGb >= disk.sizeGb;
+
+function Orders({ state, stoppedMinutesBefore }: { readonly state: GameState; readonly stoppedMinutesBefore: number }) {
+  if (!isFull(state)) return <p className="font-semibold text-lit">Orders are coming in</p>;
+  const minutes = stoppedMinutesBefore + Math.floor(state.clock.elapsedSeconds / 60);
+  return <p className="font-semibold text-alert">No orders for {minutes} minutes</p>;
+}
+
+function TeamPhone({ time }: { readonly time: string }) {
+  return (
+    <aside aria-label="Also on the call" className="hidden w-[148px] shrink-0 -rotate-2 self-end rounded-[22px] border-[7px] border-[#080b1c] bg-[#fff6df] px-3 pb-4 pt-3 text-center text-sky shadow-[0_0_60px_rgb(239_182_95/.35)] xl:block">
+      <p className="text-[15px] tabular-nums">{time}</p>
+      {["Karthik", "Divya"].map((name) => (
+        <p key={name} className="mt-3 text-[21px] font-bold leading-tight">
+          {name}
+          <span className="block text-[14px] font-normal">on mute</span>
+        </p>
+      ))}
+    </aside>
+  );
+}
+
+function Laptop({ children, frame }: { readonly children: ReactNode; readonly frame: React.RefObject<HTMLDivElement | null> }) {
+  return (
+    <div className="laptop min-w-0">
+      <div ref={frame} className="overflow-hidden rounded-t-[16px] border-[9px] border-[#080b1c] bg-[#080b1c] shadow-[0_0_90px_rgb(239_182_95/.28)] max-md:rounded-none max-md:border-x-0">
+        {children}
+      </div>
+      <div className="mx-[-3.5%] h-[13px] rounded-b-[14px] bg-[linear-gradient(#59618c,#2b3158)] max-md:hidden" />
+    </div>
+  );
+}
+
+function ScreenInWords({ view }: { readonly view: CallView }) {
+  const { page, screens, messages, front } = view;
+  const last = screens.at(-1);
+  return (
+    <section aria-label="Selvam's screen, in words" className="sr-only">
+      {front === "desktop" ? <p>Nothing is open yet.</p> : null}
+      {front === "terminal" && last ? <pre>{`He ran: ${last.command}\n${last.output}`}</pre> : null}
+      {front === "chat" ? <p>Team chat: {messages.at(-1)}</p> : null}
+      {front === "browser" && page?.page === "shop" ? <p>The shop page says: {page.message}</p> : null}
+      {front === "browser" && page?.page === "graphs" ? <p>The disk graph is at {page.diskPercent} percent.</p> : null}
+      {front === "browser" && page?.page === "releases" ? (
+        <ul>
+          {page.releases.map(({ name, when, note, live }) => (
+            <li key={name}>{`${name}, ${when}. ${note}${live ? " Live now." : ""}`}</li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function SureQuestion({ state }: { readonly state: GameState }) {
+  const [waiting] = state.pendingYes;
+  if (waiting?.do !== "delete_logs") return null;
+  const hours = waiting.keep_last_hours;
+  return (
+    <p className="mx-auto mb-2 w-fit rounded-lg bg-alert px-4 py-1.5 text-[18px] leading-snug text-[#2a1420] max-md:text-[16px]">
+      <strong>Say yes or no.</strong>{" "}
+      {hours === 0 ? "He will delete every log. Nothing is kept." : `He will keep the last ${hours} hours and delete the older logs for good.`}
+    </p>
+  );
+}
+
+function Captions({ view }: { readonly view: CallView }) {
+  const { caption, language, heard, state } = view;
+  const code = LANGUAGE_CODES[language];
+  const isTranslated = caption && caption.text !== caption.subtitle;
+  const words = caption ? (
+    <>
+      <p lang={code} className={`text-balance font-bold leading-[1.28] ${caption.text.length > LONG_CAPTION ? "text-[clamp(18px,1.9vw,28px)]" : "text-[clamp(22px,2.5vw,36px)]"} ${caption.isWaiting ? "text-soft" : ""}`}>
+        {caption.text}
+      </p>
+      {isTranslated ? <p className="mt-1 text-pretty text-[clamp(16px,1.35vw,20px)] text-soft">{caption.subtitle}</p> : null}
+    </>
+  ) : null;
+  return (
+    <div className="mx-auto flex min-h-[150px] w-full max-w-[1100px] flex-col justify-center px-5 py-2.5 text-center max-md:min-h-[128px]">
+      {state ? <SureQuestion state={state} /> : null}
+      {heard ? <p className="mb-1 truncate text-[17px] text-lit">You: {heard}</p> : null}
+      {caption?.isWaiting ? words : null}
+      <div aria-live="polite">{caption?.isWaiting ? null : words}</div>
+    </div>
+  );
+}
+
+const isOwnKey = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && target.matches("input, [data-own-keys]");
+
+function useTalkKeys(session: CallSession) {
+  useEffect(() => {
+    const isTalk = (event: KeyboardEvent) => (event.code === "Space" || event.key === "Enter") && !isOwnKey(event.target);
+    const down = (event: KeyboardEvent) => {
+      if (!isTalk(event)) return;
+      event.preventDefault();
+      if (!event.repeat) session.startTalking();
+    };
+    const up = (event: KeyboardEvent) => {
+      if (isTalk(event)) event.preventDefault();
+      if (event.code === "Space" || event.key === "Enter") session.stopTalking();
+    };
+    const stop = () => session.stopTalking();
+    addEventListener("keydown", down);
+    addEventListener("keyup", up);
+    addEventListener("blur", stop);
+    addEventListener("pointerup", stop);
+    addEventListener("pointercancel", stop);
+    return () => {
+      removeEventListener("keydown", down);
+      removeEventListener("keyup", up);
+      removeEventListener("blur", stop);
+      removeEventListener("pointerup", stop);
+      removeEventListener("pointercancel", stop);
+    };
+  }, [session]);
+}
+
+function talkLabel({ mic, status, free }: CallView): string {
+  if (free) return "Typing only";
+  if (mic === "asking") return "Allow the mic";
+  if (mic !== "ready") return "Try the mic again";
+  return status === "listening" ? "Let go to send" : "Hold to talk";
+}
+
+function micAdvice({ mic, free }: CallView): string | null {
+  if (free) return null;
+  if (mic === "asking") return "Your browser is asking to use the mic. You can type while you decide.";
+  if (mic === "refused") return "The mic is blocked. Allow it in the browser, or type below.";
+  return null;
+}
+
+function Controls({ view, session }: Pick<DeskProps, "view" | "session">) {
+  const [typed, setTyped] = useState("");
+  const talk = useRef<HTMLButtonElement>(null);
+  const isBusy = view.status === "thinking";
+  const isListening = view.status === "listening";
+  const problem = view.problem ?? micAdvice(view);
+  useEffect(() => talk.current?.focus(), []);
+  return (
+    <footer className={`border-t-4 px-[clamp(16px,5vw,72px)] pb-5 pt-3 transition-colors ${isBusy ? "border-[#2c3566] bg-night/90" : "border-lit bg-[#19214a]/95"}`}>
+      <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 text-[19px]">
+        <p role="status" className="font-semibold text-lit">{STATUS[view.status]}</p>
+        <p role="alert" className="text-alert">{problem}</p>
+        {view.canGoFree ? (
+          <button type="button" data-own-keys onClick={session.goFree} className="font-semibold text-cream underline underline-offset-4">
+            Carry on without Sarvam
+          </button>
+        ) : null}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-3">
+        <button
+          ref={talk}
+          type="button"
+          aria-disabled={isBusy || view.free}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            talk.current?.focus();
+            session.startTalking();
+          }}
+          onClick={(event) => {
+            if (event.detail !== 0) return;
+            if (isListening) session.stopTalking();
+            else session.startTalking();
+          }}
+          className={`min-w-[210px] touch-none select-none rounded-xl px-7 py-3 text-[21px] font-bold text-sky aria-disabled:opacity-50 max-md:flex-1 ${isListening ? "bg-cream" : "bg-lit"}`}
+        >
+          {talkLabel(view)}
+        </button>
+        <form
+          className="min-w-0 flex-1 max-md:order-3 max-md:basis-full"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = typed.trim();
+            if (!text || isBusy) return;
+            session.type(text);
+            setTyped("");
+          }}
+        >
+          <input
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            aria-label="Or type it"
+            placeholder="Or type it"
+            autoComplete="off"
+            maxLength={500}
+            className="h-full min-h-[52px] w-full rounded-xl border border-[#7e8dc9] bg-sky px-5 text-[20px] placeholder:text-soft"
+          />
+        </form>
+        <button type="button" data-own-keys onClick={() => void session.hangUp()} className="rounded-xl bg-alert px-6 py-3 text-[20px] font-bold text-[#2a1420]">
+          Hang up
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProps) {
+  const laptop = useRef<HTMLDivElement>(null);
+  const { state } = view;
+  const time = clockFrom(startsAt, state?.clock.elapsedSeconds ?? 0);
+  useTalkKeys(session);
+  return (
+    <main className="grid h-dvh min-h-[560px] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+      <h1 className="sr-only">On a call with Selvam</h1>
+      <Room light={laptop} withSelvam />
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 whitespace-nowrap px-[clamp(16px,3vw,44px)] py-3 text-[20px] max-md:py-2 max-md:text-[18px]">
+        <p className="tabular-nums">{time}</p>
+        <p className="text-[16px] text-soft max-md:order-3 max-md:basis-full max-md:text-[14px] xl:hidden">Also here, on mute: Karthik and Divya</p>
+        {state ? <Orders state={state} stoppedMinutesBefore={stoppedMinutesBefore} /> : null}
+      </header>
+      <div className="desk flex items-end justify-center gap-10 max-md:items-start">
+        <Laptop frame={laptop}>
+          <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} time={time} />
+        </Laptop>
+        <TeamPhone time={time} />
+      </div>
+      <ScreenInWords view={view} />
+      <Captions view={view} />
+      <Controls view={view} session={session} />
+    </main>
+  );
+}

@@ -46,7 +46,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
     subtitle: z.string().min(1),
   }),
   z.strictObject({ ...ids, type: z.literal("state"), state: gameStateSchema }),
-  z.strictObject({ ...ids, type: z.literal("ended"), outcome: outcomeSchema }),
+  z.strictObject({ ...ids, type: z.literal("ended"), outcome: outcomeSchema, stars: z.int().min(0).max(3), points: z.int().nonnegative(), ringsAgainAtSeconds: z.number().nullable() }),
   z.strictObject({ ...ids, type: z.literal("error"), problem: problemSchema, message: z.string().min(1) }),
   z.strictObject({ ...ids, type: z.literal("voice"), ...soundSchema.shape }),
   z.strictObject({

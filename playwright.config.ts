@@ -1,14 +1,16 @@
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { writeSilentWav } from "./checks/browser/silent-wav";
+import { writePretendSpeech } from "./checks/browser/pretend-wav";
 
 const pretendMicrophone = resolve(".verify/microphone.wav");
-writeSilentWav(pretendMicrophone);
+writePretendSpeech(pretendMicrophone);
 
 export default defineConfig({
   testDir: "checks/browser",
   outputDir: ".verify/browser",
   forbidOnly: true,
+  fullyParallel: true,
+  workers: 6,
   use: {
     baseURL: "http://localhost:3060",
     launchOptions: {

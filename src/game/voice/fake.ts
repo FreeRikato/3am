@@ -2,7 +2,7 @@ import type { Sound } from "@/game/shapes";
 import type { Voice } from "./index";
 import { SAMPLE_RATE, writeWav } from "./wav";
 
-const SECONDS_PER_LETTER = 0.02;
+const SECONDS_PER_LETTER = 0.004;
 
 function hum(text: string): Sound {
   const length = Math.round(SAMPLE_RATE * Math.min(3, 0.3 + text.length * SECONDS_PER_LETTER));

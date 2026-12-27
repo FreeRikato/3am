@@ -1,0 +1,325 @@
+import type { GameEvent, GameState, Language, Outcome, Page, Sound } from "@/game/shapes";
+import { openMicrophone, type Microphone } from "./microphone";
+import { askServer, type Ask } from "./server";
+import { createSpeaker, type Speaker } from "./sound";
+
+const WAKE_MS = 1500;
+const QUIET_BEFORE_SECOND_CALL_MS = 4000;
+const QUIET_BEFORE_HINT_MS = 30_000;
+const PAUSE_BEFORE_END_MS = 900;
+const SHORTEST_SECONDS = 0.35;
+const LONGEST_MS = 28_000;
+
+export type Caption = { readonly text: string; readonly subtitle: string; readonly isWaiting: boolean };
+export type Screen = { readonly command: string; readonly output: string };
+export type Ending = { readonly outcome: Outcome; readonly stars: number; readonly points: number; readonly ringsAgainAtSeconds: number | null };
+
+export type CallView = {
+  readonly phase: "asleep" | "waking" | "ringing" | "connecting" | "call" | "quiet" | "ended";
+  readonly status: "yourTurn" | "listening" | "thinking" | "speaking";
+  readonly mic: "unasked" | "asking" | "ready" | "refused";
+  readonly language: Language;
+  readonly hints: boolean;
+  readonly part: 1 | 2;
+  readonly ringsAtSeconds: number;
+  readonly free: boolean;
+  readonly canGoFree: boolean;
+  readonly problem: string | null;
+  readonly heard: string | null;
+  readonly caption: Caption | null;
+  readonly screens: readonly Screen[];
+  readonly page: Page | null;
+  readonly messages: readonly string[];
+  readonly front: "desktop" | "terminal" | "browser" | "chat";
+  readonly state: GameState | null;
+  readonly ending: Ending | null;
+};
+
+const asleep: CallView = {
+  phase: "asleep",
+  status: "yourTurn",
+  mic: "unasked",
+  language: "tamil",
+  hints: true,
+  part: 1,
+  ringsAtSeconds: 0,
+  free: false,
+  canGoFree: false,
+  problem: null,
+  heard: null,
+  caption: null,
+  screens: [],
+  page: null,
+  messages: [],
+  front: "desktop",
+  state: null,
+  ending: null,
+};
+
+type WaitingLine = { readonly text: string; readonly subtitle: string; readonly sound: Sound | null };
+const wait = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
+
+export function createCallSession() {
+  let view = asleep;
+  const listeners = new Set<() => void>();
+  let audio: AudioContext | null = null;
+  let speaker: Speaker | null = null;
+  let microphone: Microphone | null = null;
+  let stopRinging = () => {};
+  let request = new AbortController();
+  let current = 0;
+  let quietTimer: ReturnType<typeof setTimeout> | undefined;
+  let longestTimer: ReturnType<typeof setTimeout> | undefined;
+  let waitingLines: readonly WaitingLine[] = [];
+  let lastWaiting = -1;
+  let releasedAt = 0;
+
+  function show(change: Partial<CallView>) {
+    view = { ...view, ...change };
+    for (const listener of listeners) listener();
+  }
+
+  function cancelAll(): number {
+    current += 1;
+    request.abort();
+    request = new AbortController();
+    clearTimeout(quietTimer);
+    clearTimeout(longestTimer);
+    speaker?.stop();
+    stopRinging();
+    stopRinging = () => {};
+    return current;
+  }
+
+  function measure(name: "first sound" | "real answer") {
+    if (releasedAt > 0) performance.measure(name, { start: releasedAt, end: performance.now() });
+  }
+
+  function yourTurn() {
+    show({ status: "yourTurn" });
+    clearTimeout(quietTimer);
+    const canHint = view.hints && view.caption && !view.problem && view.state?.pendingYes.length === 0;
+    if (canHint) quietTimer = setTimeout(() => void sendTurn("hint"), QUIET_BEFORE_HINT_MS);
+  }
+
+  function startRinging(part: 1 | 2, ringsAtSeconds = 0) {
+    show({ phase: "ringing", part, ringsAtSeconds, caption: null, heard: null, problem: null, ending: null });
+    stopRinging = speaker?.ring() ?? (() => {});
+  }
+
+  async function openMic() {
+    if (!audio || view.mic === "ready" || view.mic === "asking") return;
+    show({ mic: "asking" });
+    try {
+      microphone = await openMicrophone(audio);
+      if (view.phase === "ended") closeMic();
+      else show({ mic: "ready" });
+    } catch {
+      show({ mic: "refused" });
+    }
+  }
+
+  function closeMic() {
+    microphone?.close();
+    microphone = null;
+    show({ mic: "unasked" });
+  }
+
+  function showScreen({ command, output, page }: Extract<GameEvent, { type: "screen" }>) {
+    if (page?.page === "chat") show({ messages: [...view.messages, page.text], front: "chat" });
+    else if (page) show({ page, front: "browser" });
+    else show({ screens: [...view.screens, { command, output }], front: "terminal" });
+  }
+
+  function sayWaitingLine(): Promise<void> {
+    if (waitingLines.length === 0) return Promise.resolve();
+    const choices = waitingLines.map((_, index) => index).filter((index) => index !== lastWaiting);
+    lastWaiting = choices[Math.floor(Math.random() * choices.length)] ?? 0;
+    const line = waitingLines[lastWaiting];
+    if (!line) return Promise.resolve();
+    show({ caption: { text: line.text, subtitle: line.subtitle, isWaiting: true } });
+    if (!line.sound || !speaker) return Promise.resolve();
+    return speaker.play(line.sound, () => measure("first sound")).catch(() => {});
+  }
+
+  async function follow(ask: Ask, waiting: Promise<void> = Promise.resolve()): Promise<void> {
+    const mine = current;
+    const isLate = () => mine !== current;
+    let ending: Ending | null = null;
+    let answered = false;
+    try {
+      for await (const event of askServer(ask, request.signal)) {
+        if (isLate()) return;
+        switch (event.type) {
+          case "waiting_lines":
+            waitingLines = event.lines;
+            break;
+          case "heard":
+            show({ heard: event.text });
+            break;
+          case "screen":
+            showScreen(event);
+            break;
+          case "line":
+            answered = true;
+            await waiting;
+            if (isLate()) return;
+            stopRinging();
+            show({ phase: "call", caption: { text: event.text, subtitle: event.subtitle, isWaiting: false } });
+            break;
+          case "state":
+            show({ state: event.state });
+            break;
+          case "voice":
+            show({ status: "speaking" });
+            await speaker?.play(event, () => measure("real answer")).catch(() => {
+              show({ problem: "His voice could not play. Read his line and keep going." });
+            });
+            if (isLate()) return;
+            break;
+          case "ended":
+            ending = event;
+            break;
+          case "error":
+            answered = true;
+            show({
+              problem: event.message,
+              free: view.free || event.problem === "no_key",
+              canGoFree: event.problem === "cap" || event.problem === "key" || event.problem === "down",
+            });
+            break;
+        }
+      }
+      if (!answered && !ending && ask.do !== "hint") show({ problem: "The line broke up. Say that again, or type it." });
+    } catch {
+      if (isLate()) return;
+      show({ problem: "Can't reach the game. Check that it is still running, then try again." });
+    }
+    if (view.phase === "connecting") {
+      stopRinging();
+      show({ phase: "ringing" });
+      return;
+    }
+    if (ending) return finish(ending);
+    if (view.caption?.isWaiting) show({ caption: null });
+    yourTurn();
+  }
+
+  async function finish(ending: Ending) {
+    const mine = current;
+    await wait(PAUSE_BEFORE_END_MS);
+    if (mine !== current) return;
+    if (ending.outcome !== "second_call") {
+      cancelAll();
+      closeMic();
+      show({ phase: "ended", ending });
+      return;
+    }
+    show({ phase: "quiet" });
+    await wait(QUIET_BEFORE_SECOND_CALL_MS);
+    if (mine === current) startRinging(2, ending.ringsAgainAtSeconds ?? 0);
+  }
+
+  async function sendTurn(what: "hint" | { readonly text: string } | { readonly wav: Uint8Array<ArrayBuffer> }) {
+    if (!view.state) return;
+    const { callId, turn } = view.state;
+    const next = { callId, turn: turn + 1 };
+    cancelAll();
+    releasedAt = what === "hint" ? 0 : performance.now();
+    if (what === "hint") return follow({ do: "hint", ...next, free: view.free });
+    show({ status: "thinking", problem: null, canGoFree: false, heard: null });
+    const waiting = sayWaitingLine();
+    if ("text" in what) return follow({ do: "say", ...next, text: what.text, free: view.free }, waiting);
+    return follow({ do: "speak", ...next, wav: what.wav }, waiting);
+  }
+
+  const canTalk = () => view.phase === "call" && (view.status === "yourTurn" || view.status === "speaking");
+
+  const actions = {
+    choose(change: Partial<Pick<CallView, "language" | "hints">>) {
+      show(change);
+    },
+
+    async wake() {
+      if (view.phase !== "asleep") return;
+      audio = new AudioContext();
+      speaker = createSpeaker(audio);
+      show({ phase: "waking" });
+      const mine = current;
+      await wait(WAKE_MS);
+      if (mine === current) startRinging(1);
+    },
+
+    async pickUp() {
+      if (view.phase !== "ringing") return;
+      show({ phase: "connecting", problem: null });
+      void openMic();
+      const { language, hints, state, free, part } = view;
+      releasedAt = 0;
+      if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
+      show({ screens: [], page: null, messages: [], front: "desktop", free: false, state: null });
+      return follow({ do: "start", language, hints });
+    },
+
+    startTalking() {
+      if (view.mic === "refused") void openMic();
+      if (!canTalk() || !microphone || view.free) return;
+      cancelAll();
+      microphone.start();
+      longestTimer = setTimeout(() => actions.stopTalking(), LONGEST_MS);
+      show({ status: "listening", problem: null });
+    },
+
+    stopTalking() {
+      if (view.status !== "listening" || !microphone) return;
+      clearTimeout(longestTimer);
+      const { wav, seconds } = microphone.stop();
+      if (seconds < SHORTEST_SECONDS) {
+        show({ problem: "That was too short. Hold the button while you talk." });
+        return yourTurn();
+      }
+      void sendTurn({ wav });
+    },
+
+    type(text: string) {
+      if (canTalk()) void sendTurn({ text });
+    },
+
+    goFree() {
+      show({ free: true, canGoFree: false, problem: "Playing without Sarvam. Type simple English orders, such as: how full is the disk?" });
+    },
+
+    async hangUp() {
+      const { state, phase } = view;
+      if (phase !== "call") return;
+      cancelAll();
+      closeMic();
+      show({ phase: "ended", status: "yourTurn", ending: null });
+      if (state) await follow({ do: "hang_up", callId: state.callId, turn: state.turn + 1 });
+    },
+
+    playAgain() {
+      const { language, hints } = view;
+      cancelAll();
+      show({ ...asleep, language, hints });
+      startRinging(1);
+    },
+
+    leave() {
+      cancelAll();
+      closeMic();
+    },
+  };
+
+  return {
+    ...actions,
+    getView: () => view,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
+export const firstView = (): CallView => asleep;
+export type CallSession = ReturnType<typeof createCallSession>;

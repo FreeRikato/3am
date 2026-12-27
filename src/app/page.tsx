@@ -1,7 +1,7 @@
+import { Call } from "@/components/call/call";
+import { level1 } from "@/levels/level-1";
+
 export default function Home() {
-  return (
-    <main className="grid min-h-dvh place-items-center">
-      <h1>2:46 AM</h1>
-    </main>
-  );
+  const { startsAt, ordersStoppedMinutesBefore } = level1;
+  return <Call startsAt={startsAt} stoppedMinutesBefore={ordersStoppedMinutesBefore} />;
 }

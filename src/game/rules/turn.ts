@@ -1,8 +1,8 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
-import { isFull, passMinutes } from "./disk";
+import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
 import { soundsLikeNo, startsWithYes } from "./refusal";
-import { addOrdersAfterCall, hasWon } from "./score";
+import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import type { Now, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -36,6 +36,14 @@ const eventFor = (state: GameState, body: EventBody): GameEvent => ({
   turn: state.turn,
   ...body,
 });
+
+const endedEvent = (now: Now, outcome: Outcome): GameEvent =>
+  eventFor(now.state, { type: "ended", outcome, stars: countStars(now), points: countPoints(now), ringsAgainAtSeconds: ringsAgainAt(now, outcome) });
+
+function ringsAgainAt(now: Now, outcome: Outcome): number | null {
+  if (outcome !== "second_call") return null;
+  return now.state.clock.elapsedSeconds + Math.round(minutesUntilSecondCall(now) * 60);
+}
 
 const addScore = (state: GameState, kinds: readonly Exclude<ScoreEvent["kind"], "orders_saved" | "orders_after_call">[]): GameState => ({
   ...state,
@@ -75,7 +83,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   const events: GameEvent[] = [eventFor(state, { type: "heard", text: heard })];
   if (state.part === 2 && isFull(state)) {
     state = { ...addScore(state, ["disk_full_again"]), outcome: "lost", pendingYes: [] };
-    events.push(eventFor(state, { type: "ended", outcome: "lost" }));
+    events.push(endedEvent({ level, state }, "lost"));
     return { state, events, told: { facts: [sayLine({ level, state }, "lost_full")], ran: [], asked: false, detail: "" } };
   }
 
@@ -133,7 +141,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (outcome) {
     state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };
     if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
-    events.push(eventFor(state, { type: "ended", outcome }));
+    events.push(endedEvent({ level, state }, outcome));
   }
   return { state, events, told: { facts, ran, asked, detail: shown.join("\n") } };
 }
@@ -152,5 +160,5 @@ export function hangUp({ level, state, turn }: Now & { readonly turn: number }):
   const outcome = down ? "lost" : hasWon({ level, state }) ? "won" : "hung_up";
   const scored = addScore({ ...state, turn }, down ? ["hung_up_while_down"] : []);
   const after: GameState = { ...addOrdersAfterCall({ level, state: scored }), outcome, pendingYes: [] };
-  return { state: after, events: [eventFor(after, { type: "ended", outcome })] };
+  return { state: after, events: [endedEvent({ level, state: after }, outcome)] };
 }
