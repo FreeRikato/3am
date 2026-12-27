@@ -1,7 +1,7 @@
 import type { Action, GameEvent, GameState, Outcome, ScoreEvent, SpokenLine } from "@/game/shapes";
+import { agreesTo, soundsLikeNo } from "./consent";
 import { isFull, minutesUntilSecondCall, passMinutes } from "./disk";
 import { lineForStep, sayLine } from "./facts";
-import { soundsLikeNo, startsWithYes } from "./refusal";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import type { Now, TurnInput, TurnResult } from "./types";
 
@@ -24,7 +24,7 @@ function readAnswer({ level, state, heard, form }: TurnInput): readonly Action[]
   const changes = form.steps.some((step) => isRisky(step) && !isSame(step, asked));
   const saidYes = form.steps.some((step) => step.do === "yes");
   if (saidYes && changes) return form.steps.filter((step) => step.do !== "yes");
-  if (!repeats || !(saidYes || startsWithYes(heard)) || soundsLikeNo(heard)) return form.steps;
+  if (!repeats || !agreesTo(heard, asked)) return form.steps;
   return [{ do: "yes" }, ...form.steps.filter((step) => step.do !== "yes" && !isSame(step, asked))];
 }
 
@@ -97,8 +97,9 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
 
   for (let step = queue.shift(); step; step = queue.shift()) {
     const { action, confirmed } = step;
-    if (action.do === "yes" && waiting.length > 0) {
-      if (soundsLikeNo(heard)) {
+    const [question] = waiting;
+    if (action.do === "yes" && question) {
+      if (!agreesTo(heard, question)) {
         facts.push(sayLine({ level, state }, "yes_or_no"));
         asked = true;
         break;

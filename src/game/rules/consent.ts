@@ -1,3 +1,5 @@
+import type { Action } from "@/game/shapes";
+
 const NO_WORDS = [
   /\b(don['’]?t|do not|no|nope|not|never|stop|wait|cancel|leave it|hold on)\b/i,
   /\b(venda|vendam|venam|pannadha|pannatha|mat|nahi|nahin|ruko)\b/i,
@@ -5,14 +7,95 @@ const NO_WORDS = [
   /नहीं|नही|रुको|रुकिए|रुक जा|(^|[\s,])मत($|[\s,।.!])/,
 ];
 
-const YES_WORDS = /^\W*(yes|yeah|yep|sure|haan|aama)\b|^[\s,.]*(ஆமா|हाँ|हां)/i;
-
-export const startsWithYes = (heard: string): boolean => YES_WORDS.test(heard);
-
 const NOT_ABOUT_THE_ORDER =
   /(don['’]?t|do not|no need to) (worry|check|wait|ask|bother)|no (problem|worries)|((check|wait|verify)\s*பண்ண|பாக்க|பார்க்க|கேக்க|யோசிக்க)\s*(வேணாம்|வேண்டாம்)|(waste|வேஸ்ட்|late)\s*பண்ணாத|(check|wait|verify|waste|चेक|वेट|वेस्ट)\s*मत\s*कर\S*|मत\s*(check|wait|waste|चेक|वेट|वेस्ट|देख|पूछ|सोच|रुक)\S*/gi;
 
 export function soundsLikeNo(heard: string): boolean {
   const aboutTheOrder = heard.replace(NOT_ABOUT_THE_ORDER, " ");
   return NO_WORDS.some((words) => words.test(aboutTheOrder));
+}
+
+const plain = (text: string): string =>
+  text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/\u093c/g, "")
+    .replace(/\u0901/g, "\u0902");
+
+const words = (list: string): ReadonlySet<string> => new Set(plain(list).split(/\s+/).filter(Boolean));
+
+const FILLERS = words("um uh hmm hm oh well so ji selvam please just அட டேய் ம்ம் ம் செல்வம் अरे अच्छा हम्म सेल्वम");
+
+const CLEAR_YES = words(`yes yeah yep yup confirm confirmed absolutely definitely haan haa aama aamaa aamam ama
+  ஆமா ஆமாம் ஆமாங்க யெஸ் கன்ஃபார்ம் हाँ हां यस पक्का बिल्कुल जरूर`);
+
+const SOFT_YES = words("ok k ya okay okey sure fine alright right seri sari theek thik சரி சரிங்க ஓகே ஓக்கே ஷ்யூர் ठीक ओके ओक श्योर जी");
+
+const DO_IT = words(`proceed delete clear remove wipe erase kardo karo kijiye pannu pannunga pannidu pannidunga pannalaam pannalam
+  பண்ணு பண்ணுங்க பண்ணிடு பண்ணிடுங்க பண்ணிரு பண்ணலாம் செய் செய்ங்க அழிச்சிடு அழி எடுத்துடு தூக்கிடு டெலிட் டிலீட் க்ளியர் கிளியர்
+  करो करदो कीजिए कीजिये दीजिए उड़ाओ मिटाओ हटाओ मारो डालो डिलीट क्लियर`);
+
+const DO_IT_PHRASES = ["do it", "go ahead", "go for it", "of course", "sounds good", "im sure", "i am sure", "kar do", "kar de", "कर दो", "कर दे", "उडा दो", "मिटा दो", "हटा दो", "मार दो"].map(plain);
+
+const AROUND_A_YES = words(`it them that this all everything the logs log old older of now then and quickly fast is im i am go ahead for do sir bro man of course sounds good
+  da pa na ji hai kar do de sab
+  இப்போ இப்பவே உடனே சீக்கிரம் எல்லாம் எல்லாமே எல்லாத்தையும் எல்லா பழைய லாக்ஸ் அத அதை டா பா ங்க அண்ணா அப்படியே அ ஐ ஐயும் யும் பரவாயில்ல
+  है हां जी सब सारे सारा सभी पुराने लॉग्स को अभी जल्दी यार भाई बस दो दे कर इसे उसे ना`);
+
+const OTHER_ORDERS = words(`restart reboot check show open run undo turn tell error errors graph config page message report kaattu dikhao
+  காட்டு பாரு பாருங்க திற சொல்லு ஓபன் ரீஸ்டார்ட் दिखाओ देखो खोलो बताओ रीस्टार्ट`);
+
+const ALREADY_AGREED = /i( have|ve)? (already )?(told|said)( you)?( yes)?|already (told|said)( you)?( yes)?|what are you waiting for|why not|thats what i want|(ஏற்கனவே )?சொ(ல்லிட்டேன்|ன்னேன்)ல?|(पहले ही )?(बोल|कह) (दिया|रहा हूं|रही हूं)/g;
+
+const STATEMENTS = words(`deleted cleared removed wiped erased cleaned done was were did had already yesterday earlier ago ill ive wed weve
+  will would going later tomorrow maybe perhaps probably might think guess if unless until not but except instead whether
+  full gone down failing calling complaining dangerous risky bad wrong got understood
+  nethu erkanave naalaikku apram maybe pannen panten panniten pannitten pannita aana
+  maine mene kiya kiye diya diye gaya gaye tha thi chuka chuke pehle kal baad shayad lekin magar agar karunga karenge
+  ஏற்கனவே நேத்து நாளைக்கு முன்னாடி அப்பறமா ஒருவேளை ஆனா ஆனால் ஆச்சு தெரியல தெரியலை இரு இருங்க பண்ணா புரிஞ்சுது புரியுது
+  मैंने हमने कल परसों पहले बाद शायद लेकिन मगर अगर दिया दिए दिये किया किए किये चुका चुके चुकी समझ समझा गया गए गई था थे थी दूंगा दूंगी करूंगा करूंगी करेंगे सोच सोचने`);
+
+const QUESTIONS = words(`what why how when who which where whats enna yen eppadi evlo eppo yaaru kya kyun kyon kab kaise kitna kitne kaun
+  என்ன ஏன் எப்படி எவ்ளோ எவ்வளவு எப்போ யாரு எது सोचा क्या क्यों कब कैसे कितना कितने कौन`);
+
+const ASKS_FIRST = /^(is|are|am i|do (you|we|i|they)|does|did|can|could|should|shall|would|has|have|let me)( |$)/;
+const TAMIL_STATEMENT = /(றேன்|ட்டேன்|ண்ணேன்|னேன்|வேன்|ட்டோம்|றோம்|னோம்|ட்டான்|ட்டாங்க|னாங்க|றாங்க|டுச்சு|யாச்சு|ட்டா|ண்ணிட்டா)$/;
+const TAMIL_QUESTION = /(ட்டியா|ட்டீங்களா|லாமா|ட்டுமா|ணுமா|குமா|யுமா|ருமா|டுமா|னுமா|ருக்கா|சரியா|றியா|றீங்களா)$/;
+
+const KEEPING = /(^| )(keep|leave|save|vechuko)( |$)|வச்சு|வெச்சு|வைங்க|வைச்சு|விட்டுடு|(^| )(रखो|रख|रखना|रखिए|छोडो|छोड)( |$)/;
+const HOURS = /(\d+(?:\.\d+)?) *(?:hours?|hrs?|மணி|घंट|mani|ghant)/g;
+const ONLY_OLD = /(^| )(old|older|பழைய|पुराने|purane|pazhaya)( |$)/;
+const EVERYTHING = /(^| )(all|everything|sab|ellaam|ellam)( |$)|எல்லா|(^| )(सब|सारे|सभी)( |$)/;
+
+function fitsTheQuestion(spoken: string, startsClearly: boolean, asked: Action): boolean {
+  if (asked.do !== "delete_logs") return true;
+  const hours = asked.keep_last_hours;
+  if ([...spoken.matchAll(HOURS)].some(([, said]) => Number(said) !== hours)) return false;
+  if (hours > 0) return true;
+  return !KEEPING.test(spoken) && (startsClearly || !ONLY_OLD.test(spoken) || EVERYTHING.test(spoken));
+}
+
+export function agreesTo(heard: string, asked: Action): boolean {
+  if (soundsLikeNo(heard.replace(/பரவாயில்ல/g, " ")) || heard.includes("?")) return false;
+  const clauses = plain(heard)
+    .replace(ALREADY_AGREED, " ")
+    .split(/[.,!;:।\n]+/)
+    .map((clause) => clause.split(/[\s"“”()-]+/).filter(Boolean))
+    .map((clause) => clause.slice(clause.findIndex((word) => !FILLERS.has(word))))
+    .filter((clause) => clause.some((word) => !FILLERS.has(word)));
+  const all = clauses.flat();
+  const spoken = all.join(" ");
+  if (all.length === 0 || clauses.some((clause) => ASKS_FIRST.test(clause.join(" ")))) return false;
+  if (all.some((word) => STATEMENTS.has(word) || QUESTIONS.has(word) || TAMIL_STATEMENT.test(word) || TAMIL_QUESTION.test(word))) return false;
+
+  const known = (word: string) => [SOFT_YES, CLEAR_YES, DO_IT, AROUND_A_YES, FILLERS].some((list) => list.has(word));
+  const isShort = (clause: readonly string[]) => clause.filter((word) => !known(word)).length <= 1;
+  const saysDoIt = (clause: readonly string[]) =>
+    clause.some((word) => DO_IT.has(word)) || DO_IT_PHRASES.some((phrase) => ` ${clause.join(" ")} `.includes(` ${phrase} `));
+  const saysYes = clauses.some((clause) => CLEAR_YES.has(clause[0] ?? "") && (isShort(clause) || saysDoIt(all)));
+  if (!fitsTheQuestion(spoken, saysYes, asked)) return false;
+  if (saysYes) return true;
+  if (all.some((word) => OTHER_ORDERS.has(word))) return false;
+  return (saysDoIt(all) || SOFT_YES.has(all[0] ?? "")) && isShort(all);
 }

@@ -103,11 +103,10 @@ describe("engine", () => {
     }
   });
 
-  test("repeating the delete without a yes, or changing it, asks again", async () => {
-    const same = await answer("Delete everything", deleteEverything);
+  test("changing the delete, or refusing it, does not run it", async () => {
     const changed = await answer("Yes, but keep 4 hours", keepFourHours);
     const refused = await answer("Yes, no, don't delete everything", deleteEverything);
-    for (const { state } of [same, changed, refused]) expect(state.disk).toEqual(start.disk);
+    for (const { state } of [changed, refused]) expect(state.disk).toEqual(start.disk);
     expect(changed.state.pendingYes).toEqual([keepFourHours]);
   });
 

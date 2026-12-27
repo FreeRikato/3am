@@ -56,7 +56,8 @@ The AI fills in blanks. Code writes the real command.
 ```
 
 - One order holds 1 to 3 steps, and they run in order. The first risky step pauses and keeps the rest waiting for the yes. A "no" drops them.
-- A yes in the same breath as a delete does not count, and words that sound like a no never count as a yes.
+- A yes in the same breath as a delete does not count.
+- The AI can't say yes for the player. Code reads the player's own words, and a waiting delete runs only when they clearly agree. A no, a question, something already done, other hours or anything unclear deletes nothing, and he asks again.
 - `say` only repeats the order. It is never spoken, because it is written before anything has happened.
 - `look_up` is the one command the AI writes itself. Code parses it and runs it only if every part is on a short list of read-only commands, inside just-bash, with limits on time and output. Everything else is refused in character.
 
