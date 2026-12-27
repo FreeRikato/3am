@@ -25,8 +25,9 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 | Check | Result |
 |---|---|
-| Free checks | 256 pass, 16 of them in a real browser with a pretend microphone |
-| Orders on Sarvam 105B | 55 of 55 |
+| Free checks | 402 pass, 16 of them in a real browser with a pretend microphone |
+| Orders on Sarvam 105B | 54 of 55. The miss added a "yes" while nothing was waiting, which code ignores |
+| A delete without a clear yes | "I already deleted the old logs", said in Tamil by voice while he waited, deleted nothing. Checked in code with 72 sentences that are not a yes and 70 that are |
 | Questions on Sarvam 105B | 13 of 13, and 5 of 5 held out |
 | Real voice calls | 3 played. Tamil and English won with three stars. Hindi reached the second call, then its last clip was lost |
 | Button release to first sound | about 0.01 s, a recorded waiting line |

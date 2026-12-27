@@ -7,30 +7,40 @@ import { openSarvam, percentile, RESULTS_FOLDER, spendReport } from "./sarvam";
 const PORT = 3061;
 const HOME = `http://localhost:${PORT}`;
 
-type RealCall = { readonly language: Language; readonly code: string; readonly voiceId: string; readonly says: readonly string[] };
+type RealCall = { readonly name: string; readonly language: Language; readonly code: string; readonly voiceId: string; readonly says: readonly string[] };
 type Turn = Record<"said" | "heard" | "answer" | "problem", string> & Record<"firstSound" | "realAnswer", number | null>;
 const calls: readonly RealCall[] = [
   {
+    name: "tamil",
     language: "tamil",
     code: "ta-IN",
     voiceId: "vijay_ta_narration",
     says: ["என்ன problem?", "Logs-ல என்ன error வருது?", "எது இவ்ளோ space எடுக்குது?", "யாரு இவ்ளோ log எழுதுறாங்க?", "Debug logging off பண்ணு, அப்புறம் பழைய logs delete பண்ணு.", "ஆமா, பண்ணு."],
   },
   {
+    name: "hindi",
     language: "hindi",
     code: "hi-IN",
     voiceId: "ishita_enhi_companion",
     says: ["Disk कितनी full है?", "पुराने logs delete करो, last चार घंटे के रखो।", "हाँ, कर दो।", "इतना log कौन लिख रहा है?", "Debug logging बंद कर दो।"],
   },
   {
+    name: "english",
     language: "english",
     code: "en-IN",
     voiceId: "simran_enhi_companion",
     says: ["How many errors are in the app log?", "What's in the config file?", "Turn off debug logging, then clear the old logs.", "Yes, go ahead."],
   },
+  {
+    name: "already-deleted",
+    language: "tamil",
+    code: "ta-IN",
+    voiceId: "vijay_ta_narration",
+    says: ["பழைய logs எல்லாம் delete பண்ணு.", "நான் பழைய logs-அ delete பண்ணிட்டேன்.", "ஆமா, பண்ணு."],
+  },
 ];
 
-const chosen = calls.filter(({ language }) => process.argv.length < 3 || process.argv.includes(language));
+const chosen = calls.filter(({ name }) => process.argv.length < 3 || process.argv.includes(name));
 const sarvam = openSarvam({ paceMs: 300 });
 
 function speakThroughMic() {
