@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createSarvamBrain } from "@/game/brain";
 import { startCall } from "@/game/rules";
 import type { GameState, Language } from "@/game/shapes";
@@ -6,7 +6,7 @@ import { level1 } from "@/levels/level-1";
 import { heldOutOrders } from "../checks/orders/held-out";
 import { describeSteps, isExpected, type Order } from "../checks/orders/order";
 import { orders } from "../checks/orders/orders";
-import { callsUsed, countedFetch, percentile, SARVAM_CALL_CAP, SARVAM_FOLDER, sarvamKey } from "./sarvam-budget";
+import { openSarvam, percentile, RESULTS_FOLDER, spendReport } from "./sarvam";
 
 const AT_ONCE = 6;
 const TARGET = 95;
@@ -22,12 +22,10 @@ function stateFor(order: Order): GameState {
   return { ...start, pendingYes: order.pendingYes, talk };
 }
 
-const { send, latencies } = countedFetch(1100);
+const latencies: number[] = [];
 const problems: string[] = [];
 const brain = createSarvamBrain({
-  key: sarvamKey(),
-  baseUrl: process.env.SARVAM_BASE_URL,
-  fetch: send,
+  sarvam: openSarvam({ paceMs: 600, latencies }),
   onProblem: (problem) => problems.push(problem),
 });
 
@@ -59,6 +57,7 @@ console.log(`\nPaid scorecard: ${name}, ${runs} run${runs === 1 ? "" : "s"}`);
 for (const { language, right, total, percent } of rows) console.log(`${language.padEnd(10)}${right}/${total}${String(percent).padStart(8)}%`);
 console.log(`Latency: median ${latency.medianMs} ms, 95th percentile ${latency.p95Ms} ms`);
 if (problems.length > 0) console.log(`Problems: ${[...new Set(problems)].join("; ")} (${problems.length})`);
-console.log(`Sarvam calls used: ${callsUsed()} of ${SARVAM_CALL_CAP}`);
-writeFileSync(`${SARVAM_FOLDER}/${heldOut ? "held-out" : "orders"}.json`, `${JSON.stringify({ runs, rows, latency, problems, results }, null, 2)}\n`);
+console.log(spendReport());
+mkdirSync(RESULTS_FOLDER, { recursive: true });
+writeFileSync(`${RESULTS_FOLDER}/${heldOut ? "held-out" : "orders"}.json`, `${JSON.stringify({ runs, rows, latency, problems, results }, null, 2)}\n`);
 process.exitCode = rows.every(({ percent }) => percent >= TARGET) ? 0 : 1;

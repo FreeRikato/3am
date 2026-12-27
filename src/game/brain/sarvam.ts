@@ -1,28 +1,14 @@
 import "server-only";
 import { z } from "zod";
+import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
 import { brainFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
 import type { Brain } from "./index";
 import { linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
 
-const SARVAM = "https://api.sarvam.ai";
-const MODEL = "sarvam-105b-conversations";
-const TIMEOUT_MS = 8000;
-
-const answerSchema = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1) });
+const PAUSE_BEFORE_RETRY_MS = 400;
 const lineSchema = z.strictObject({ text: z.string().min(1), subtitle: z.string().min(1) });
 
-type Send = (url: string, init: RequestInit) => Promise<Response>;
-
-export type SarvamBrainOptions = {
-  readonly key: string;
-  readonly baseUrl?: string;
-  readonly fetch?: Send;
-  readonly onProblem?: (problem: string) => void;
-};
-
-export class BrainError extends Error {
-  override readonly name = "BrainError";
-}
+type BrainOptions = { readonly sarvam: Pick<Sarvam, "chat">; readonly onProblem?: (problem: string) => void };
 
 type Question<T> = {
   readonly name: string;
@@ -30,6 +16,7 @@ type Question<T> = {
   readonly system: string;
   readonly user: string;
   readonly temperature: number;
+  readonly signal?: AbortSignal;
 };
 
 function jsonSchema(schema: z.ZodType) {
@@ -42,69 +29,69 @@ function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new BrainError("The answer was not JSON");
+    throw new SarvamProblem("answer");
   }
 }
 
-export function createSarvamBrain({ key, baseUrl = SARVAM, fetch: send = fetch, onProblem }: SarvamBrainOptions): Brain {
-  async function ask<T>({ name, schema, system, user, temperature }: Question<T>): Promise<T> {
-    const response = await send(`${baseUrl}/v2/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "api-subscription-key": key },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: "error",
-      body: JSON.stringify({
-        model: MODEL,
-        temperature,
-        max_tokens: 400,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_schema", json_schema: { name, strict: true, schema: jsonSchema(schema) } },
-      }),
-    }).catch(() => {
-      throw new BrainError("Sarvam did not answer in time");
+export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
+  async function ask<T>({ name, schema, system, user, temperature, signal }: Question<T>): Promise<T> {
+    const content = await sarvam.chat({
+      temperature,
+      maxTokens: 400,
+      signal,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      schema: { name, schema: jsonSchema(schema) },
     });
-    if (!response.ok) throw new BrainError(`Sarvam answered ${response.status}`);
-    const answer = answerSchema.safeParse(await response.json().catch(() => null));
-    if (!answer.success) throw new BrainError("The answer had no text");
-    const parsed = schema.safeParse(parseJson(answer.data.choices[0]?.message.content ?? ""));
-    if (!parsed.success) throw new BrainError("The answer did not fit the form");
+    const parsed = schema.safeParse(parseJson(content));
+    if (!parsed.success) throw new SarvamProblem("answer");
     return parsed.data;
   }
 
-  async function tryToAsk<T>(question: Question<T>): Promise<T | null> {
-    try {
-      return await ask(question);
-    } catch (error: unknown) {
-      onProblem?.(error instanceof BrainError ? error.message : "Something went wrong");
-      return null;
-    }
+  function note(error: unknown): SarvamProblem {
+    if (!(error instanceof SarvamProblem)) throw error;
+    onProblem?.(error.message);
+    return error;
   }
 
   return {
-    async understand({ level, state, heard }): Promise<BrainForm> {
+    async understand({ level, state, heard, signal }): Promise<BrainForm> {
       const question = {
         name: "order",
         schema: brainFormSchema,
         system: understandPrompt(level),
         user: understandRequest(state, heard),
+        signal,
       };
-      return (
-        (await tryToAsk({ ...question, temperature: 0 })) ??
-        (await tryToAsk({ ...question, temperature: 0.3 })) ?? { steps: [{ do: "unclear" }], say: "unclear" }
-      );
+      try {
+        return await ask({ ...question, temperature: 0 });
+      } catch (error: unknown) {
+        const { kind } = note(error);
+        if (kind === "cap" || kind === "key") throw error;
+      }
+      await new Promise((done) => setTimeout(done, PAUSE_BEFORE_RETRY_MS));
+      try {
+        return await ask({ ...question, temperature: 0.3 });
+      } catch (error: unknown) {
+        if (note(error).kind !== "answer") throw error;
+        return { steps: [{ do: "unclear" }], say: "unclear" };
+      }
     },
     async writeLine(input): Promise<SpokenLine> {
-      const line = await tryToAsk({
+      const question = {
         name: "line",
         schema: lineSchema,
         system: linePrompt(input.state.language),
         user: lineRequest(input),
         temperature: 0.4,
+        signal: input.signal,
+      };
+      return ask(question).catch((error: unknown) => {
+        note(error);
+        return input.example;
       });
-      return line ?? input.example;
     },
   };
 }

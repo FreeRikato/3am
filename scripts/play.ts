@@ -7,16 +7,14 @@ import { pretendServer } from "@/game/server";
 import { languageSchema, type GameEvent } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
-import { countedFetch, sarvamKey } from "./sarvam-budget";
+import { openSarvam, spendReport } from "./sarvam";
 
 const callId = "terminal";
 const useSarvam = process.argv.includes("--sarvam");
 const language = languageSchema.parse(process.argv.find((arg) => arg.startsWith("--language="))?.slice(11) ?? "english");
 const brain = useSarvam
   ? createSarvamBrain({
-      key: sarvamKey(),
-      baseUrl: process.env.SARVAM_BASE_URL,
-      fetch: countedFetch(0).send,
+      sarvam: openSarvam({ paceMs: 0 }),
       onProblem: (problem) => console.log(`  (${problem})`),
     })
   : keywordBrain;
@@ -28,6 +26,7 @@ const indent = (text: string) => text.split("\n").map((line) => `    ${line}`).j
 function show(events: readonly GameEvent[]): void {
   for (const event of events) {
     if (event.type === "screen") console.log(`\n    $ ${event.command}\n${indent(event.output)}`);
+    if (event.type === "error") console.log(`\n  (${event.message})`);
     if (event.type === "line") {
       console.log(`\n${event.who}: ${event.text}`);
       if (event.subtitle !== event.text) console.log(`  (${event.subtitle})`);
@@ -57,3 +56,4 @@ for await (const typed of input) {
   prompt();
 }
 input.close();
+if (useSarvam) console.log(spendReport());

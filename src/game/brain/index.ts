@@ -1,7 +1,7 @@
 import "server-only";
 import type { BrainForm, GameState, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
 
-type BrainInput = { readonly level: LevelFacts; readonly state: GameState; readonly heard: string };
+type BrainInput = { readonly level: LevelFacts; readonly state: GameState; readonly heard: string; readonly signal?: AbortSignal };
 
 export type LineInput = BrainInput & {
   readonly who: Teammate;

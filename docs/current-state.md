@@ -29,7 +29,7 @@ Level 1 can be played by typing, with `bun run play`. You can win, lose, and rea
 | Held-out orders | 16 of 16 at the start and at the end |
 | Fake players who won | Calm 4 of 5, clueless 4 of 5, panicked 2 of 4, reckless 0 of 4 |
 
-The fake players used up the 1,500 call budget, so 2 of the 20 games were not finished. They were stopped after 11 orders, or when the calls ran out. 13 were played before the last engine fixes, and those fixes have only been checked for free. The order lists are small, and the Tamil and Hindi in them, and in Selvam's lines, still need a native speaker's check.
+The fake players used up an older limit of 1,500 calls, so 2 of the 20 games were not finished. They were stopped after 11 orders, or when the calls ran out. 13 were played before the last engine fixes, and those fixes have only been checked for free. The order lists are small, and the Tamil and Hindi in them, and in Selvam's lines, still need a native speaker's check.
 
 ## Preview only
 

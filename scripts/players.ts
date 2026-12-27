@@ -7,13 +7,13 @@ import { pretendServer } from "@/game/server";
 import { languageSchema, type GameEvent, type GameState, type Language } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
-import { callsUsed, countedFetch, SARVAM_CALL_CAP, SARVAM_FOLDER, sarvamKey } from "./sarvam-budget";
+import { openSarvam, RESULTS_FOLDER, rupeesLeft, spendReport } from "./sarvam";
 
 const MAX_TURNS = 11;
 const AT_ONCE = 5;
 const STUCK_TURNS = 3;
-const KEEP_BACK = 5;
-const callsLeft = () => SARVAM_CALL_CAP - callsUsed() - KEEP_BACK > 0;
+const KEEP_BACK_RUPEES = 1;
+const canGoOn = () => rupeesLeft() > KEEP_BACK_RUPEES;
 const runs = Number(process.argv.find((arg) => arg.startsWith("--runs="))?.slice(7) ?? 5);
 
 const players = {
@@ -24,35 +24,29 @@ const players = {
 } as const;
 type Player = keyof typeof players;
 
-const { send } = countedFetch(500);
-const key = sarvamKey();
-const baseUrl = process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai";
-const answerSchema = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1) });
+const sarvam = openSarvam({ paceMs: 600 });
 
 async function nextWords(player: Player, language: Language, heard: string): Promise<string> {
   const system = `${players[player]}
 You are on a phone call at 3 AM. The shop app is down and nobody can order. Selvam has the server open and does what you ask. You can only talk.
 Speak ${language === "english" ? "English" : `everyday ${language} mixed with English tech words`}. Reply with only what you say next, one short sentence. Do not repeat an order that was already done.
 If you think it is truly over, or you give up, reply exactly: HANG UP`;
-  const body = {
-    model: "sarvam-105b-conversations",
+  const user = `The call so far:\n${heard}\n\nWhat do you say next?`;
+  const words = await sarvam.chat({
     temperature: 0.8,
-    max_tokens: 80,
-    messages: [{ role: "system", content: system }, { role: "user", content: `The call so far:\n${heard}\n\nWhat do you say next?` }],
-  };
-  const headers = { "content-type": "application/json", "api-subscription-key": key };
-  const response = await send(`${baseUrl}/v2/chat/completions`, { method: "POST", headers, body: JSON.stringify(body) }).catch(() => null);
-  const answer = answerSchema.safeParse(response?.ok ? await response.json() : null);
-  return answer.success ? (answer.data.choices[0]?.message.content.trim().slice(0, 300) ?? "") : "";
+    maxTokens: 80,
+    messages: [{ role: "system", content: system }, { role: "user", content: user }],
+  });
+  return words.trim().slice(0, 300);
 }
 
 async function playOne(player: Player, language: Language, run: number) {
   const callId = `${player}-${run}`;
-  const sarvam = createSarvamBrain({ key, baseUrl, fetch: send });
+  const brain = createSarvamBrain({ sarvam });
   const lines = { written: 0, replaced: [] as string[] };
   const game = createGame({
     level: level1,
-    brain: run === 0 ? sarvam : { ...sarvam, writeLine: async ({ example }) => example },
+    brain: run === 0 ? brain : { ...brain, writeLine: async ({ example }) => example },
     server: pretendServer,
     store: createMemoryStore(),
     onLine: ({ written, used }) => {
@@ -84,7 +78,7 @@ async function playOne(player: Player, language: Language, run: number) {
     return state;
   };
   take(await game.start({ callId, language }));
-  for (let count = 0; count < MAX_TURNS && now().outcome === null && callsLeft(); count += 1) {
+  for (let count = 0; count < MAX_TURNS && now().outcome === null && canGoOn(); count += 1) {
     const words = await nextWords(player, language, talk.slice(-12).join("\n"));
     const turn = now().turn + 1;
     if (words.includes("HANG UP")) take(await game.hangUp({ callId, turn }));
@@ -108,14 +102,14 @@ const allGames = Array.from({ length: runs }, (_, run) =>
 ).flat();
 const playedSchema = z.array(z.looseObject({ player: z.string(), run: z.number() }));
 const resume = process.argv.includes("--resume");
-const playedBefore = resume ? playedSchema.parse(JSON.parse(readFileSync(`${SARVAM_FOLDER}/players.json`, "utf8"))) : [];
+const playedBefore = resume ? playedSchema.parse(JSON.parse(readFileSync(`${RESULTS_FOLDER}/players.json`, "utf8"))) : [];
 const queue = allGames.filter((one) => !playedBefore.some((played) => played.player === one.player && played.run === one.run));
 const games: Awaited<ReturnType<typeof playOne>>[] = [];
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
-    for (let next = queue.shift(); next && callsLeft(); next = queue.shift()) {
+    for (let next = queue.shift(); next && canGoOn(); next = queue.shift()) {
       games.push(await playOne(next.player, next.language, next.run));
-      writeFileSync(`${SARVAM_FOLDER}/players.json`, `${JSON.stringify([...playedBefore, ...games], null, 2)}\n`);
+      writeFileSync(`${RESULTS_FOLDER}/players.json`, `${JSON.stringify([...playedBefore, ...games], null, 2)}\n`);
     }
   }),
 );
@@ -130,4 +124,4 @@ for (const player of ["calm", "panicked", "clueless", "reckless"] as const) {
 const written = games.reduce((sum, one) => sum + one.linesWritten, 0);
 const replaced = games.reduce((sum, one) => sum + one.linesReplaced.length, 0);
 console.log(`Lines written by Sarvam: ${written}, replaced by the level's own line: ${replaced}`);
-console.log(`Sarvam calls used: ${callsUsed()} of ${SARVAM_CALL_CAP}`);
+console.log(spendReport());

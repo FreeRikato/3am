@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { costOfHearing, costOfSpeaking, costOfThinking, openPurse } from '../src/game/sarvam/purse.ts';
 
 const KEY = process.env.SARVAM_HACKATHON_API_KEY;
 if (!KEY) {
@@ -11,6 +12,8 @@ const PORT = Number(process.env.PORT || 3047);
 const SPEAKER = process.env.SELVAM_VOICE || 'gokul_ta_narration';
 const API = 'https://api.sarvam.ai';
 const MAX_BODY = 10 * 1024 * 1024;
+const purse = openPurse();
+const LONGEST_CLIP_SECONDS = 30;
 
 const OPENING_PACE = 1.15;
 const OPENING = {
@@ -133,7 +136,8 @@ Talk like a friend on the phone: everyday spoken Tamil, never formal or written 
 Use only the given facts. Never add a number, cause, result or command that is not in them. Write numbers as digits and state them exactly, never as above or below a number. Do not blame anyone. If no command was run, do not claim you did anything.
 Reply with JSON only: {"ta":"the spoken line","en":"the same line in natural English"}`;
 
-async function sarvam(path, init) {
+async function sarvam(path, init, kind, rupees) {
+  purse.reserve(kind, rupees);
   const res = await fetch(API + path, {
     ...init,
     headers: { 'api-subscription-key': KEY, ...init.headers },
@@ -143,8 +147,8 @@ async function sarvam(path, init) {
   return res.json();
 }
 
-const postJson = (path, body) =>
-  sarvam(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const postJson = (path, body, kind, rupees) =>
+  sarvam(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, kind, rupees);
 
 async function chatJson(system, user, temperature) {
   const data = await postJson('/v1/chat/completions', {
@@ -152,7 +156,7 @@ async function chatJson(system, user, temperature) {
     temperature,
     max_tokens: 400,
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-  });
+  }, 'think', costOfThinking({ promptTokens: Buffer.byteLength(system + user), completionTokens: 400 }));
   const text = data.choices?.[0]?.message?.content ?? '';
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
@@ -168,14 +172,14 @@ async function hear(audio, mime) {
   form.append('model', 'saaras:v4');
   form.append('mode', 'codemix');
   form.append('language_code', 'ta-IN');
-  const data = await sarvam('/speech-to-text', { method: 'POST', body: form });
+  const data = await sarvam('/speech-to-text', { method: 'POST', body: form }, 'hear', costOfHearing(LONGEST_CLIP_SECONDS));
   return (data.transcript ?? '').trim();
 }
 
 async function speak(text, pace = 1) {
   const data = await postJson('/text-to-speech', {
     text, target_language_code: 'ta-IN', model: 'bulbul:v4-flash', speaker: SPEAKER, pace,
-  });
+  }, 'speak', costOfSpeaking(text));
   if (!data.audios?.[0]) throw new Error('No audio came back');
   return data.audios[0];
 }

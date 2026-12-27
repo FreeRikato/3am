@@ -5,6 +5,8 @@ import { keywordBrain } from "@/game/brain/fake";
 import { createGame } from "@/game/play";
 import { pretendServer } from "@/game/server";
 import { languageSchema } from "@/game/shapes";
+import { createSarvam } from "@/game/sarvam/client";
+import { openPurse } from "@/game/sarvam/purse";
 import { createMemoryStore } from "@/game/store";
 import { level1 } from "@/levels/level-1";
 
@@ -20,7 +22,7 @@ const requestSchema = z.discriminatedUnion("do", [
 const key = process.env.SARVAM_API_KEY;
 const game = createGame({
   level: level1,
-  brain: key ? createSarvamBrain({ key, baseUrl: process.env.SARVAM_BASE_URL }) : keywordBrain,
+  brain: key ? createSarvamBrain({ sarvam: createSarvam({ key, purse: openPurse(), baseUrl: process.env.SARVAM_BASE_URL }) }) : keywordBrain,
   server: pretendServer,
   store: createMemoryStore(),
 });

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
 import { hangUp, lineIsTrue, sayLine, startCall, startSecondCall, takeTurn, type Told } from "@/game/rules";
+import { SarvamProblem } from "@/game/sarvam/client";
 import type { PretendServer } from "@/game/server";
 import type { GameEvent, GameState, Language, LevelFacts, SpokenLine } from "@/game/shapes";
 import type { Store } from "@/game/store";
@@ -48,7 +49,11 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     async say({ callId, turn, heard }: CallTurn & { readonly heard: string }): Promise<Events> {
       const before = await store.load({ callId });
       if (!before || turn <= before.turn || before.outcome !== null) return [];
-      const form = await brain.understand({ level, state: before, heard });
+      const form = await brain.understand({ level, state: before, heard }).catch((error: unknown) => {
+        if (error instanceof SarvamProblem) return error;
+        throw error;
+      });
+      if (form instanceof SarvamProblem) return [{ ...ids(before), turn, type: "error", message: `${form.message}.` }];
       const result = await takeTurn({ level, state: before, turn, heard, form, server, minutes: level.minutesPerTurn });
       if (!result.told) return [];
       const line = await lineFor(result.state, result.told, heard);

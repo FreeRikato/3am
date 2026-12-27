@@ -1,6 +1,8 @@
 # Verification
 
-The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` and `bun run verify:players` are kept apart, because they spend credits. They need `SARVAM_API_KEY`, count every call and stop at 1,500.
+The checks are built before the game, so the build can prove itself without someone testing it by hand. One command, `bun run verify`, prints a scorecard. `bun run verify:paid` and `bun run verify:players` are kept apart, because they spend credits. They need `SARVAM_API_KEY`.
+
+Every Sarvam request made on this machine, from a script, the app or the demo, goes through one purse in `~/.3am`. The cost is worked out before the request, with tax, and nothing is sent once ₹100 is used up. Voice lines and heard clips are saved there and never paid for twice.
 
 ```mermaid
 flowchart LR

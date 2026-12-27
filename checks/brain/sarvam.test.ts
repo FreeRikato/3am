@@ -1,5 +1,10 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { createSarvamBrain } from "@/game/brain";
+import { createSarvam } from "@/game/sarvam/client";
+import { openPurse } from "@/game/sarvam/purse";
 import { level1 } from "@/levels/level-1";
 import { fillForm, keepFourHours, stateWith } from "../helpers";
 
@@ -11,7 +16,9 @@ function brainThatGets(...responses: readonly (() => Response | Promise<Response
   const problems: string[] = [];
   const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
   for (const response of responses) send.mockImplementationOnce(async () => response());
-  const brain = createSarvamBrain({ key: KEY, fetch: send, onProblem: (problem) => problems.push(problem) });
+  const purse = openPurse({ folder: mkdtempSync(join(tmpdir(), "purse-")) });
+  const sarvam = createSarvam({ key: KEY, purse, fetch: send });
+  const brain = createSarvamBrain({ sarvam, onProblem: (problem) => problems.push(problem) });
   return { brain, send, problems };
 }
 
@@ -38,14 +45,21 @@ describe("engine", () => {
     expect(twice.send).toHaveBeenCalledTimes(2);
   });
 
-  test("a failure never shows the key or what Sarvam sent back", async () => {
+  test("when Sarvam is down it is tried once more, then the player is told", async () => {
     const leak = `bad key ${KEY} secret-body`;
-    const { brain, problems } = brainThatGets(
-      () => new Response(leak, { status: 403 }),
+    const { brain, problems, send } = brainThatGets(
+      () => new Response(leak, { status: 500 }),
       () => Promise.reject(new Error(leak)),
     );
-    expect((await brain.understand(input)).steps).toEqual([{ do: "unclear" }]);
-    expect(problems).toEqual(["Sarvam answered 403", "Sarvam did not answer in time"]);
+    await expect(brain.understand(input)).rejects.toMatchObject({ kind: "down", message: "Sarvam did not answer" });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(problems).toEqual(["Sarvam did not answer", "Sarvam did not answer"]);
+  });
+
+  test("a refused key is not tried again", async () => {
+    const { brain, send } = brainThatGets(() => new Response(KEY, { status: 403 }));
+    await expect(brain.understand(input)).rejects.toMatchObject({ kind: "key" });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   test("a failed line falls back to the level's own words", async () => {

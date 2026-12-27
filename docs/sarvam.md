@@ -26,6 +26,12 @@ IDs with `enhi` are made for mixed Hindi and English.
 
 It fills in [a small form](architecture.md#the-brains-form) and never writes a risky command. We call `POST /v2/chat/completions`, because Sarvam marks v1 as legacy, with a strict JSON schema made from our own shape. Ask for the JSON on one line and show examples: without them it sometimes fills the answer with blank lines until it is cut off. A burst of several hundred calls a minute got 429 answers with no `retry-after`. 120 a minute was fine. The language is chosen before the call, because hearing Hindi as Tamil gives Hindi words in Tamil script.
 
+## What it costs
+
+Sarvam's prices leave out 18% GST, so our purse counts ₹0.60 a minute for hearing, ₹2.40 per 1,000 characters for speaking, and ₹12 in and ₹30 out per 10 lakh tokens for thinking. Hearing is billed per second. The price page names no minimum for a short clip, but we have not confirmed that on a bill.
+
+An earlier limit counted calls instead of rupees. It ended at 1,500 calls, many of them refused.
+
 ## Test results
 
 | Test | Result |

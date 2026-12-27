@@ -1,8 +1,13 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createSarvamBrain, type Brain } from "@/game/brain";
 import { keywordBrain } from "@/game/brain/fake";
 import { createGame } from "@/game/play";
 import { countStars } from "@/game/rules";
+import { createSarvam } from "@/game/sarvam/client";
+import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
 import { gameEventSchema, type GameEvent } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
@@ -108,7 +113,8 @@ describe("engine", () => {
       const content = replies.shift();
       return content ? Response.json({ choices: [{ message: { content } }], echoed: key }) : new Response(key, { status: 500 });
     };
-    const { events, state } = await playAll(["How is the disk?", "And now?"], createSarvamBrain({ key, fetch: send }));
+    const purse = openPurse({ folder: mkdtempSync(join(tmpdir(), "purse-")) });
+    const { events, state } = await playAll(["How is the disk?", "And now?"], createSarvamBrain({ sarvam: createSarvam({ key, purse, fetch: send }) }));
     expect(JSON.stringify([events, state, logged])).not.toContain(key);
   });
 });

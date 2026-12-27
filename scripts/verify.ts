@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { heldOutOrders } from "../checks/orders/held-out";
 import { orders } from "../checks/orders/orders";
 import { readPlaywright, readVitest, type Check } from "./reports";
-import { callsUsed, SARVAM_CALL_CAP } from "./sarvam-budget";
+import { openPurse, purseReport } from "@/game/sarvam/purse";
 
 const FOLDER = ".verify";
 const VITEST_REPORT = `${FOLDER}/vitest.json`;
@@ -116,8 +116,8 @@ console.log("\n3 AM scorecard");
 print("", "passed", "failed", "not run");
 for (const row of [...rows, total]) print(row.label, row.passed, row.failed, row.notRun);
 console.log(`\n${broken.length} broken, ${waiting.length} waiting for phase 2.`);
-console.log(`Sarvam calls used: ${callsUsed()} of ${SARVAM_CALL_CAP}.`);
+console.log(purseReport(openPurse()));
 
-const scorecard = { sarvamCallsUsed: callsUsed(), broken: broken.length, waiting: waiting.length, total, rows, checks };
+const scorecard = { sarvamSpend: openPurse().spent(), broken: broken.length, waiting: waiting.length, total, rows, checks };
 writeFileSync(`${FOLDER}/scorecard.json`, `${JSON.stringify(scorecard, null, 2)}\n`);
 process.exitCode = failed.length > 0 ? 1 : 0;
