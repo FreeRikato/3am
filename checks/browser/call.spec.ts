@@ -13,7 +13,10 @@ test.describe("engine", () => {
         await page.getByText("हिन्दी").click();
         await page.getByText("தமிழ்").click();
         await player.shoot(`${name}-2-ringing`);
+        await expect(page.getByText("Karthik", { exact: true })).toBeVisible();
         await player.pickUp();
+        await expect(page.getByText("Karthik: Hey, sorry, were you sleeping?")).toBeVisible();
+        await expect(page.getByText("Yeah, it's a lot of complaints.")).toBeVisible();
         await player.shoot(`${name}-3-picked-up`);
         await player.speak("How is the shop page?");
         await page.screenshot({ path: `${SCREENSHOTS}/${name}-4-thinking.png` });
@@ -59,6 +62,7 @@ test.describe("engine", () => {
         const rangAt = await page.getByRole("heading", { level: 1 }).innerText();
         await player.pickUp();
         await expect(page.locator("header")).toContainText(rangAt);
+        await expect(page.getByText("I just told the client it's fixed.")).toBeVisible();
         await expect(page.getByText("64 percent and climbing")).toBeVisible();
         await player.speak("How full is the disk?");
         await player.yourTurn();
@@ -247,7 +251,7 @@ test.describe("engine", () => {
     await expect(page.locator(".mac pre")).toContainText("100%");
   });
 
-  test("after 30 quiet seconds Selvam offers the next look, only with hints on", async ({ player, context }) => {
+  test("after 10 quiet seconds Karthik asks if you are there, and after 30 Selvam offers the next look, only with hints on", async ({ player, context }) => {
     test.setTimeout(60_000);
     const { page } = player;
     await player.ring();
@@ -258,6 +262,8 @@ test.describe("engine", () => {
     await quiet.getByText("Hints").click();
     await quiet.getByRole("button", { name: "Pick up" }).click();
     await expect(quiet.getByRole("status")).toHaveText("Your turn");
+    await expect(page.getByText("Hello? You there?")).toBeVisible({ timeout: 14_000 });
+    await expect(quiet.getByText("Hello? You there?")).toBeVisible({ timeout: 14_000 });
     await expect(page.getByText("Should I check what's taking up the space?")).toBeVisible({ timeout: 40_000 });
     await expect(quiet.getByText("Should I check what's taking up the space?")).toHaveCount(0);
     await player.yourTurn();

@@ -5,6 +5,6 @@ export { lineIsTrue, numbersMatchState } from "./line";
 export { namedIn } from "./names";
 export { momentsIn, reviewCall } from "./review";
 export { countPoints, countStars, hasWon } from "./score";
-export { giveHint, hangUp, isStrayYes, takeTurn } from "./turn";
+export { giveHint, giveNudge, hangUp, isStrayYes, takeTurn } from "./turn";
 export { MOST_SPEAKERS } from "./team";
 export type { Said, Stars, Told, TurnInput, TurnResult } from "./types";

@@ -39,6 +39,7 @@ describe("engine", () => {
   });
 
   test("the first call's opening does not give away the cause", () => {
-    for (const opening of Object.values(level1.lines.opening_first)) expect(opening).not.toMatch(/log|debug|release|disk/i);
+    const { karthik, divya } = level1.team;
+    for (const opening of [karthik.opening_first, ...Object.values(divya.opening_first)]) expect(opening).not.toMatch(/log|debug|release|disk/i);
   });
 });

@@ -68,7 +68,7 @@ export function Ringing({ view, session, startsAt }: NightProps & { readonly sta
     <main className="relative grid min-h-dvh place-content-center justify-items-center px-5 py-8 text-center">
       <Room light={pickUp} />
       <h1 className="text-[clamp(72px,13vw,152px)] font-bold leading-none tabular-nums">{clockFrom(startsAt, view.ringsAtSeconds)}</h1>
-      <p className="mt-6 text-[48px] font-bold leading-none text-lit">Selvam</p>
+      <p className="mt-6 text-[48px] font-bold leading-none text-lit">Karthik</p>
       <p className="calling mt-1 text-[24px] text-soft">{isSecond ? "calling again" : "calling"}</p>
       {isSecond ? null : <Choices view={view} session={session} />}
       <button

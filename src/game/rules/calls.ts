@@ -1,5 +1,6 @@
 import type { GameState, Language } from "@/game/shapes";
 import { sayLine } from "./facts";
+import { sayDivya, sayKarthik } from "./team";
 import { minutesUntilSecondCall, passMinutes } from "./disk";
 import type { Now } from "./types";
 
@@ -31,7 +32,8 @@ export function startCall({ level, callId, language, hints }: StartInput): GameS
     scoreEvents: [],
     rewoundFrom: null,
   };
-  return { ...state, talk: [sayLine({ level, state }, "opening_first")] };
+  const now = { level, state };
+  return { ...state, talk: [sayKarthik(now, "opening_first"), sayDivya(now, "opening_first")] };
 }
 
 export function startSecondCall({ level, state }: Now): GameState {
@@ -44,6 +46,6 @@ export function startSecondCall({ level, state }: Now): GameState {
     pendingYes: [],
     offered: null,
   };
-  const opening = sayLine({ level, state: second }, "opening_second");
-  return { ...second, talk: [...state.talk, opening] };
+  const now = { level, state: second };
+  return { ...second, talk: [...state.talk, sayKarthik(now, "opening_second"), sayLine(now, "disk_climbing")] };
 }

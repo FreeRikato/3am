@@ -18,7 +18,7 @@ const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
   z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
-  z.strictObject({ do: z.literal("hint"), callId, turn, free }),
+  z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
   z.strictObject({ do: z.literal("hang_up"), callId, turn }),
   z.strictObject({ do: z.literal("rewind"), from: z.strictObject({ callId, turn }), free }),

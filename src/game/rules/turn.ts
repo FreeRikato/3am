@@ -6,7 +6,7 @@ import { keepOffLimits } from "./off-limits";
 import { namedIn } from "./names";
 import { addOrdersAfterCall, countPoints, countStars, hasWon } from "./score";
 import { settleDebug } from "./settings";
-import { askNamed, inTurns, isForTeam, sayDivya } from "./team";
+import { askNamed, inTurns, isForTeam, sayDivya, sayKarthik } from "./team";
 import type { Now, Said, TurnInput, TurnResult } from "./types";
 
 type Step = { readonly action: Action; readonly confirmed: boolean };
@@ -201,6 +201,7 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
   if (outcome) {
     state = { ...(outcome === "won" ? addOrdersAfterCall({ level, state }) : state), outcome };
     if (outcome === "won") facts.push(sayLine({ level, state }, "won"));
+    if (outcome === "won" && state.part === 2) facts.push(sayKarthik({ level, state }, "not_telling"));
     events.push(endedEvent({ level, state }, outcome));
   }
   return { state, events, told: { facts: inTurns({ level, state }, { named, facts }), ran, asked, detail: shown.join("\n") } };
@@ -212,6 +213,11 @@ export function giveHint({ level, state, turn }: Now & { readonly turn: number }
   const line = sayLine({ level, state }, first ? "hint_first" : "hint_second");
   const offered: Action = { do: first ? "find_big" : "find_log_writer" };
   return { state: { ...state, turn, offered }, events: [], told: { facts: [line], ran: [], asked: true, detail: "" } };
+}
+
+export function giveNudge({ level, state, turn }: Now & { readonly turn: number }): TurnResult {
+  if (hasEnded({ state, turn }) || state.pendingYes.length > 0) return { state, events: [] };
+  return { state: { ...state, turn }, events: [], told: { facts: [sayKarthik({ level, state }, "nudge")], ran: [], asked: true, detail: "" } };
 }
 
 export function hangUp({ level, state, turn }: Now & { readonly turn: number }): TurnResult {

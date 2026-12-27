@@ -1,6 +1,6 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, sayLine, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
+import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, reviewCall, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import { languageOf, type BrainForm, type GameEvent, type GameState, type Language, type LevelFacts, type SpokenLine, type Teammate } from "@/game/shapes";
 import type { Store } from "@/game/store";
@@ -35,6 +35,13 @@ const lineEvent = (state: GameState, line: Said): GameEvent => ({
   ...line,
 });
 const stateEvent = (state: GameState): GameEvent => ({ ...ids(state), type: "state", state });
+
+function lastSaid(state: GameState): Events {
+  const sinceThePlayer = state.talk.slice(state.talk.findLastIndex(({ who }) => who === "player") + 1);
+  return sinceThePlayer
+    .slice(-MOST_SPEAKERS)
+    .flatMap(({ who, text, subtitle = text }) => (who === "player" ? [] : [lineEvent(state, { who, text, subtitle })]));
+}
 
 export function createGame({ level, brain, server, store, onLine }: GameParts) {
   async function linesFor(state: GameState, told: Told, order: Say): Promise<readonly Said[]> {
@@ -86,10 +93,19 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     return [...sent, { ...ids(state), type: "review", ...reviewCall({ level, saves, state }) }, ...ended];
   }
 
+  async function breakSilence({ callId, turn }: CallTurn, speak: typeof giveHint): Promise<Events> {
+    const before = await store.load({ callId });
+    if (!before) return [];
+    const { state, told } = speak({ level, state: before, turn });
+    if (!told) return [];
+    const next: GameState = { ...state, talk: [...state.talk, ...told.facts] };
+    return saveAndSend(next, [...told.facts.map((line) => lineEvent(next, line)), stateEvent(next)]);
+  }
+
   return {
     async start({ callId, language, hints = true }: Start): Promise<Events> {
       const state = startCall({ level, callId, language, hints });
-      return saveAndSend(state, [lineEvent(state, sayLine({ level, state }, "opening_first")), stateEvent(state)]);
+      return saveAndSend(state, [...lastSaid(state), stateEvent(state)]);
     },
 
     async say(order: Say): Promise<Events> {
@@ -111,17 +127,11 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       const before = await store.load({ callId });
       if (before?.outcome !== "second_call") return [];
       const state = startSecondCall({ level, state: before });
-      return saveAndSend(state, [lineEvent(state, sayLine({ level, state }, "opening_second")), stateEvent(state)]);
+      return saveAndSend(state, [...lastSaid(state), stateEvent(state)]);
     },
 
-    async hint({ callId, turn }: CallTurn): Promise<Events> {
-      const before = await store.load({ callId });
-      if (!before) return [];
-      const { state, told } = giveHint({ level, state: before, turn });
-      if (!told) return [];
-      const next: GameState = { ...state, talk: [...state.talk, ...told.facts] };
-      return saveAndSend(next, [...told.facts.map((line) => lineEvent(next, line)), stateEvent(next)]);
-    },
+    hint: (at: CallTurn) => breakSilence(at, giveHint),
+    nudge: (at: CallTurn) => breakSilence(at, giveNudge),
 
     async hangUp({ callId, turn }: CallTurn): Promise<Events> {
       const before = await store.load({ callId });
@@ -137,9 +147,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
       for (const save of kept) await store.save(save);
       const state = kept.at(-1);
       if (!state) return [];
-      const lastSaid = state.talk.slice(state.talk.findLastIndex(({ who }) => who === "player") + 1).slice(-MOST_SPEAKERS);
-      const lines = lastSaid.flatMap(({ who, text, subtitle = text }) => (who === "player" ? [] : [{ who, text, subtitle }]));
-      return [stateEvent(state), ...lines.map((line) => lineEvent(state, line))];
+      return [stateEvent(state), ...lastSaid(state)];
     },
   };
 }

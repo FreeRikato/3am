@@ -45,6 +45,19 @@ export const waitingLines: Record<Language, readonly SpokenLine[]> = {
   ],
 };
 
+const TEAM_WAITING_LINES: readonly (SpokenLine & { readonly who: Teammate })[] = [
+  { who: "karthik", text: "Hmm, one second.", subtitle: "Hmm, one second." },
+  { who: "karthik", text: "Right, hold on.", subtitle: "Right, hold on." },
+  { who: "divya", text: "हाँ, एक second.", subtitle: "Yeah, one second." },
+  { who: "divya", text: "अच्छा, रुको।", subtitle: "Okay, wait." },
+];
+
+export const waitingLinesIn = (language: Language) =>
+  [...waitingLines[language].map((line) => ({ ...line, who: "selvam" as const })), ...TEAM_WAITING_LINES].map((line) => ({
+    ...line,
+    spokenIn: languageOf({ who: line.who, language }),
+  }));
+
 export function createSarvamVoice(sarvam: Pick<Sarvam, "hear" | "speak" | "savedLine">): Voice {
   const lineFor = ({ who, text, language, signal }: Speaking) => ({ text, signal, language: LANGUAGE_CODES[languageOf({ who, language })], ...VOICES[who] });
   return {

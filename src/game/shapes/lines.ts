@@ -88,8 +88,6 @@ export const lineIdSchema = z.enum([
   "unclear",
   "hand_over",
   "won",
-  "opening_first",
-  "opening_second",
   "hint_first",
   "hint_second",
 ]);
@@ -97,10 +95,22 @@ export type LineId = z.infer<typeof lineIdSchema>;
 
 export const levelLinesSchema = z.record(lineIdSchema, z.record(languageSchema, words));
 
-const karthikLineSchema = z.enum(["here", "hand_over", "fix_first", "how_long", "client_down", "client_up"]);
+const karthikLineSchema = z.enum([
+  "opening_first",
+  "opening_second",
+  "nudge",
+  "not_telling",
+  "here",
+  "hand_over",
+  "fix_first",
+  "how_long",
+  "client_down",
+  "client_up",
+]);
 export type KarthikLineId = z.infer<typeof karthikLineSchema>;
 
 const divyaLineSchema = z.enum([
+  "opening_first",
   "here",
   "hand_over",
   "fix_first",

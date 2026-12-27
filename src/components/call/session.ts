@@ -1,10 +1,11 @@
-import type { GameEvent, GameState, Language, Outcome, Page, Sound } from "@/game/shapes";
+import type { GameEvent, GameState, Language, Outcome, Page } from "@/game/shapes";
 import { openMicrophone, type Microphone } from "./microphone";
 import { askServer, type Ask } from "./server";
 import { createSpeaker, type Speaker } from "./sound";
 
 const WAKE_MS = 1500;
 const QUIET_BEFORE_SECOND_CALL_MS = 4000;
+const QUIET_BEFORE_NUDGE_MS = 10_000;
 const QUIET_BEFORE_HINT_MS = 30_000;
 const PAUSE_BEFORE_END_MS = 900;
 const SHORTEST_SECONDS = 0.35;
@@ -62,7 +63,7 @@ const asleep: CallView = {
 };
 
 type OnScreen = Pick<CallView, "screens" | "page" | "messages" | "front">;
-type WaitingLine = { readonly text: string; readonly subtitle: string; readonly sound: Sound | null };
+type WaitingLine = Extract<GameEvent, { type: "waiting_lines" }>["lines"][number];
 const wait = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
 export function createCallSession() {
@@ -77,7 +78,8 @@ export function createCallSession() {
   let quietTimer: ReturnType<typeof setTimeout> | undefined;
   let longestTimer: ReturnType<typeof setTimeout> | undefined;
   let waitingLines: readonly WaitingLine[] = [];
-  let lastWaiting = -1;
+  let lastWaiting: WaitingLine | null = null;
+  let silence: "none" | "nudged" | "hinted" = "none";
   let releasedAt = 0;
   let closing: { readonly ending: Ending; readonly review: CallReview | null } | null = null;
   let onScreen = new Map<number, OnScreen>();
@@ -107,8 +109,9 @@ export function createCallSession() {
   function yourTurn() {
     show({ status: "yourTurn" });
     clearTimeout(quietTimer);
-    const canHint = view.hints && view.caption && !view.problem && view.state?.pendingYes.length === 0;
-    if (canHint) quietTimer = setTimeout(() => void sendTurn("hint"), QUIET_BEFORE_HINT_MS);
+    if (!view.caption || view.problem || view.state?.pendingYes.length !== 0) return;
+    if (silence === "none") quietTimer = setTimeout(() => void sendTurn("nudge"), QUIET_BEFORE_NUDGE_MS);
+    if (silence === "nudged" && view.hints) quietTimer = setTimeout(() => void sendTurn("hint"), QUIET_BEFORE_HINT_MS - QUIET_BEFORE_NUDGE_MS);
   }
 
   function startRinging(part: 1 | 2, ringsAtSeconds = 0) {
@@ -151,12 +154,12 @@ export function createCallSession() {
   }
 
   function sayWaitingLine(): Promise<void> {
-    if (waitingLines.length === 0) return Promise.resolve();
-    const choices = waitingLines.map((_, index) => index).filter((index) => index !== lastWaiting);
-    lastWaiting = choices[Math.floor(Math.random() * choices.length)] ?? 0;
-    const line = waitingLines[lastWaiting];
+    const asker = view.caption?.text.endsWith("?") ? view.caption.who : "selvam";
+    const choices = waitingLines.filter((line) => line.who === asker && line !== lastWaiting);
+    const line = choices[Math.floor(Math.random() * choices.length)];
     if (!line) return Promise.resolve();
-    show({ before: null, caption: { who: "selvam", spokenIn: view.language, text: line.text, subtitle: line.subtitle, isWaiting: true } });
+    lastWaiting = line;
+    show({ before: null, caption: { who: line.who, spokenIn: line.spokenIn, text: line.text, subtitle: line.subtitle, isWaiting: true } });
     if (!line.sound || !speaker) return Promise.resolve();
     return speaker.play(line.sound, () => measure("first sound")).catch(() => {});
   }
@@ -221,7 +224,7 @@ export function createCallSession() {
             break;
         }
       }
-      if (!answered && !ending && ask.do !== "hint") show({ problem: "The line broke up. Say that again, or type it." });
+      if (!answered && !ending && ask.do !== "hint" && ask.do !== "nudge") show({ problem: "The line broke up. Say that again, or type it." });
     } catch {
       if (isLate()) return;
       show({ problem: "Can't reach the game. Check that it is still running, then try again." });
@@ -253,13 +256,18 @@ export function createCallSession() {
     if (mine === current) startRinging(2, ending.ringsAgainAtSeconds ?? 0);
   }
 
-  async function sendTurn(what: "hint" | { readonly text: string } | { readonly wav: Uint8Array<ArrayBuffer> }) {
+  async function sendTurn(what: "hint" | "nudge" | { readonly text: string } | { readonly wav: Uint8Array<ArrayBuffer> }) {
     if (!view.state) return;
     const { callId, turn } = view.state;
     const next = { callId, turn: turn + 1 };
     cancelAll();
-    releasedAt = what === "hint" ? 0 : performance.now();
-    if (what === "hint") return follow({ do: "hint", ...next, free: view.free });
+    if (what === "hint" || what === "nudge") {
+      silence = what === "hint" ? "hinted" : "nudged";
+      releasedAt = 0;
+      return follow({ do: what, ...next, free: view.free });
+    }
+    silence = "none";
+    releasedAt = performance.now();
     show({ status: "thinking", problem: null, canGoFree: false, heard: null });
     const waiting = sayWaitingLine();
     if ("text" in what) return follow({ do: "say", ...next, text: what.text, free: view.free }, waiting);
@@ -297,6 +305,7 @@ export function createCallSession() {
       void openMic();
       const { language, hints, state, free, part } = view;
       releasedAt = 0;
+      silence = "none";
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
       onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", free: false, state: null });
@@ -326,6 +335,10 @@ export function createCallSession() {
 
     type(text: string) {
       if (canTalk() && !cutToEnding()) void sendTurn({ text });
+    },
+
+    stillHere() {
+      clearTimeout(quietTimer);
     },
 
     goFree() {

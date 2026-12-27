@@ -11,7 +11,7 @@ import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
 import { gameEventSchema, languageOf, languageSchema, teammateSchema, type GameEvent } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
-import { createSarvamVoice, waitingLines, type Voice } from "@/game/voice";
+import { createSarvamVoice, waitingLines, waitingLinesIn, type Voice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
 import { readWav, writeWav } from "@/game/voice/wav";
 import { level1 } from "@/levels/level-1";
@@ -52,8 +52,10 @@ describe("engine", () => {
   test("the call opens in the chosen language with waiting lines ready", async () => {
     const { ask } = setUp();
     const events = await ask(start);
-    expect(events.find((event) => event.type === "line")).toMatchObject({ who: "selvam", text: level1.lines.opening_first.tamil });
-    expect(events.find((event) => event.type === "waiting_lines")).toMatchObject({ lines: { length: waitingLines.tamil.length } });
+    expect(events.find((event) => event.type === "line")).toMatchObject({ who: "karthik", text: level1.team.karthik.opening_first });
+    const waiting = events.flatMap((event) => (event.type === "waiting_lines" ? event.lines : []));
+    expect(waiting.filter(({ who }) => who === "selvam").map(({ text }) => text)).toEqual(waitingLines.tamil.map(({ text }) => text));
+    for (const who of ["karthik", "divya"]) expect(waiting.filter((line) => line.who === who).length).toBeGreaterThanOrEqual(2);
   });
 
   test("silence and a long clip are never sent to Sarvam", async () => {
@@ -161,7 +163,7 @@ describe("engine", () => {
       const lines = waitingLines[language];
       expect(lines.length).toBeGreaterThanOrEqual(3);
       expect(new Set(lines.map((line) => line.text)).size).toBe(lines.length);
-      for (const { text, subtitle } of lines) {
+      for (const { text, subtitle } of waitingLinesIn(language)) {
         expect(`${text} ${subtitle}`).not.toMatch(/\d|disk|logs?|orders?|delete|debug|done|fixed|found|full|error/i);
       }
     }

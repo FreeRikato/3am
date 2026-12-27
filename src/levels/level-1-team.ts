@@ -2,6 +2,10 @@ import type { LevelFacts } from "@/game/shapes";
 
 export const level1Team: LevelFacts["team"] = {
   karthik: {
+    opening_first: "Hey, sorry, were you sleeping? Nobody's able to place an order. Selvam and Divya are here too.",
+    opening_second: "Hey... you're not going to like this. I just told the client it's fixed.",
+    nudge: "Hello? You there?",
+    not_telling: "I'm not telling the client anything for ten minutes.",
     here: "Yeah, I'm here.",
     hand_over: "{name} is on that.",
     fix_first: "Sorry, can we fix this first?",
@@ -10,6 +14,7 @@ export const level1Team: LevelFacts["team"] = {
     client_up: "They can see orders coming in. They're asking if it'll stay.",
   },
   divya: {
+    opening_first: { hindi: "Hi. हाँ, बहुत complaints आ रही हैं।", english: "Hi. Yeah, it's a lot of complaints." },
     here: { hindi: "हाँ, बोलो।", english: "Yeah, tell me." },
     hand_over: { hindi: "वो {name} देख रहे हैं।", english: "{name} is on that." },
     fix_first: { hindi: "पहले ये ठीक कर लें?", english: "Can we fix this first?" },

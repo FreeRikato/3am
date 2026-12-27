@@ -143,7 +143,7 @@ function Captions({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
   const isTranslated = caption && caption.text !== caption.subtitle;
   const words = caption ? (
     <>
-      <p className="text-[17px] font-semibold leading-tight text-lit">{NAMES[caption.who]}</p>
+      <p className="mt-0.5 text-[17px] font-semibold leading-tight text-lit">{NAMES[caption.who]}</p>
       <p lang={LANGUAGE_CODES[caption.spokenIn]} className={`text-balance font-bold leading-[1.28] ${caption.text.length > LONG_CAPTION ? "text-[clamp(18px,1.9vw,28px)]" : "text-[clamp(22px,2.5vw,36px)]"} ${caption.isWaiting ? "text-soft" : ""}`}>
         {caption.text}
       </p>
@@ -254,7 +254,10 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
         >
           <input
             value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+            onChange={(event) => {
+              session.stillHere();
+              setTyped(event.target.value);
+            }}
             aria-label="Or type it"
             placeholder="Or type it"
             autoComplete="off"

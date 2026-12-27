@@ -421,16 +421,6 @@ export const level1Lines: LevelFacts["lines"] = {
     tamil: "இப்போ ஏறல, அப்படியே நிக்குது. இது தான் real fix.",
     hindi: "अब नहीं बढ़ रही, वहीं रुकी है। यही असली fix है।",
   },
-  opening_first: {
-    english: "Sorry, I woke you up. The app is down, nobody can place an order. I'm on the server. What should I look at?",
-    tamil: "Sorry, எழுப்பிட்டேன். App down. யாராலயும் order போட முடியல. நான் server-ல இருக்கேன். என்ன பாக்கட்டும்?",
-    hindi: "Sorry, जगा दिया। App down है, कोई order नहीं कर पा रहा। मैं server पर हूँ। क्या देखूँ?",
-  },
-  opening_second: {
-    english: "Sorry, me again. The disk is at {percent} percent and climbing, faster than before. Everyone's app is retrying the failed orders.",
-    tamil: "Sorry, மறுபடியும் நான் தான். Disk {percent} percent, முன்னாடிய விட வேகமா ஏறுது. எல்லாரோட app-உம் fail ஆன orders-ஐ retry பண்ணுது.",
-    hindi: "Sorry, फिर से मैं। Disk {percent} percent पर है, और पहले से तेज़ भर रही है। सबके app, fail हुए orders retry कर रहे हैं।",
-  },
   hint_first: {
     english: "Should I check what's taking up the space?",
     tamil: "எது இடம் எடுக்குதுன்னு பாக்கட்டுமா?",

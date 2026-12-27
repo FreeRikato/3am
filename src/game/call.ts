@@ -5,7 +5,7 @@ import { SarvamProblem } from "@/game/sarvam/client";
 import type { PretendServer } from "@/game/server";
 import type { GameEvent, Language, LevelFacts, Problem } from "@/game/shapes";
 import type { Store } from "@/game/store";
-import { waitingLines, type Voice } from "@/game/voice";
+import { waitingLinesIn, type Voice } from "@/game/voice";
 import { readWav } from "@/game/voice/wav";
 
 const LONGEST_SECONDS = 29;
@@ -16,7 +16,7 @@ export type CallOrder =
   | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean }
   | ({ readonly do: "say"; readonly text: string } & InCall)
   | ({ readonly do: "speak"; readonly audio: Uint8Array<ArrayBuffer>; readonly pretendText?: string } & InCall)
-  | ({ readonly do: "hint" } & InCall)
+  | ({ readonly do: "hint" | "nudge" } & InCall)
   | ({ readonly do: "hang_up" } & InCall)
   | { readonly do: "pick_up_again"; readonly callId: string }
   | { readonly do: "rewind"; readonly callId: string; readonly from: InCall };
@@ -103,7 +103,7 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
   async function* route(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
     if (order.do === "start") {
       const { callId, language, hints } = order;
-      const lines = waitingLines[language].map((line) => ({ ...line, sound: voice.saved({ who: "selvam", text: line.text, language }) }));
+      const lines = waitingLinesIn(language).map((line) => ({ ...line, sound: voice.saved({ who: line.who, text: line.text, language }) }));
       yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
       if (notice) yield problemEvent(order, notice);
       return yield* withVoice(await game.start({ callId, language, hints }), language, order, signal);
@@ -123,6 +123,8 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
         return yield* hearAndSay(order, state.language, signal);
       case "hint":
         return yield* withVoice(await game.hint(order), state.language, order, signal);
+      case "nudge":
+        return yield* withVoice(await game.nudge(order), state.language, order, signal);
       case "pick_up_again":
         return yield* withVoice(await game.pickUpAgain(order), state.language, order, signal);
       case "hang_up":
