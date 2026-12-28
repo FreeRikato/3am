@@ -5,6 +5,8 @@ import type { Language } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { DeskFilm } from "./desk-film";
 import { LaptopIcon } from "./icons";
+import { loadFace } from "@/components/faces/face";
+import { TEAM } from "@/components/faces/feelings";
 import type { CallSession, CallView } from "./session";
 
 const LANGUAGES: readonly { readonly id: Language; readonly name: string; readonly code: string }[] = [
@@ -81,6 +83,9 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
 
 export function Night({ view, session, startsAt }: NightProps & { readonly startsAt: string }) {
   const isAsleep = view.phase === "asleep" || view.phase === "waking";
+  useEffect(() => {
+    void Promise.allSettled(TEAM.map(loadFace));
+  }, []);
   return (
     <main className="night" onClick={isAsleep ? () => void session.wake() : undefined}>
       <DeskFilm phase={view.phase} part={view.part} />

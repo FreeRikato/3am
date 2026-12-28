@@ -7,7 +7,16 @@ import { drawFace, HEIGHT, WIDTH, type Parts } from "./draw";
 
 const FRAME_MS = 1000 / 30;
 
-async function loadParts(who: Teammate): Promise<Parts> {
+const loading = new Map<Teammate, Promise<Parts>>();
+
+export function loadFace(who: Teammate): Promise<Parts> {
+  const parts = loading.get(who) ?? fetchParts(who);
+  loading.set(who, parts);
+  parts.catch(() => loading.delete(who));
+  return parts;
+}
+
+async function fetchParts(who: Teammate): Promise<Parts> {
   const load = async (part: keyof Parts) => {
     const image = new Image();
     image.src = `/faces/${who}/${part}.webp`;
@@ -34,7 +43,7 @@ export function Face({ who, mood, isSpeaking, loudness }: FaceProps) {
     let next = 0;
     let drawnAt = 0;
     let isGone = false;
-    void loadParts(who).then((parts) => {
+    void loadFace(who).then((parts) => {
       const frame = (at: number) => {
         if (isGone) return;
         next = requestAnimationFrame(frame);
