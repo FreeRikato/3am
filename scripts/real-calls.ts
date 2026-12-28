@@ -72,9 +72,9 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
   const yourTurn = () => status.filter({ hasText: "Your turn" }).waitFor({ timeout: 40_000 });
   await page.goto(HOME);
   await page.getByRole("heading", { level: 1 }).click();
-  await page.getByRole("button", { name: "Pick up" }).waitFor();
+  await page.getByRole("button", { name: "Open the laptop" }).waitFor();
   await page.locator(`input[name=language]`).nth(["tamil", "hindi", "english"].indexOf(language)).check({ force: true });
-  await page.getByRole("button", { name: "Pick up" }).click();
+  await page.getByRole("button", { name: "Open the laptop" }).click();
   await yourTurn();
   const takeLines = () => page.evaluate<string[]>("takeLines()");
   console.log(`\n${language}, picking up\n  ${(await takeLines()).join("\n  ")}`);
@@ -100,7 +100,7 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
     turns.push({ said: text, heard, answer: said, problem, ...times });
     console.log(`\n${language}: ${text}\n  ${heard}\n  ${said.replaceAll("\n", "\n  ")}${problem ? `\n  ! ${problem}` : ""}\n  first sound ${Math.round(times.firstSound ?? 0)} ms, real answer ${Math.round(times.realAnswer ?? 0)} ms`);
     if (await page.getByText("calling again").isVisible()) {
-      await page.getByRole("button", { name: "Pick up" }).click();
+      await page.getByRole("button", { name: "Open the laptop" }).click();
       await yourTurn();
       console.log(`\n${language}, second call\n  ${(await takeLines()).join("\n  ")}`);
     }

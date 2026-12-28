@@ -122,7 +122,7 @@ test.describe("engine", () => {
     await page.getByRole("button", { name: "Play again" }).click();
     letGo();
     await page.waitForTimeout(1000);
-    await expect(page.getByRole("button", { name: "Pick up" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open the laptop" })).toBeVisible();
     await expect(page.getByText("You will speak")).toBeVisible();
   });
 
@@ -139,6 +139,6 @@ test.describe("engine", () => {
     await page.getByRole("button", { name: /You hung up/ }).click();
     await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
     await page.getByRole("button", { name: "Play again" }).click();
-    await expect(page.getByRole("button", { name: "Pick up" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open the laptop" })).toBeVisible();
   });
 });

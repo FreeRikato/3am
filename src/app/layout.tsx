@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Mukta, Mukta_Malar } from "next/font/google";
+import { Anek_Devanagari, Anek_Latin, Anek_Tamil, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const mukta = Mukta({ weight: ["400", "600", "700"], subsets: ["latin", "devanagari"], variable: "--font-mukta" });
-const muktaMalar = Mukta_Malar({ weight: ["400", "600", "700"], subsets: ["tamil"], variable: "--font-mukta-malar" });
+const anek = Anek_Latin({ subsets: ["latin"], variable: "--font-anek" });
+const anekTamil = Anek_Tamil({ subsets: ["tamil"], variable: "--font-anek-tamil" });
+const anekDevanagari = Anek_Devanagari({ subsets: ["devanagari"], variable: "--font-anek-devanagari" });
 const plexMono = IBM_Plex_Mono({ weight: ["400", "600"], subsets: ["latin"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${mukta.variable} ${muktaMalar.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${anek.variable} ${anekTamil.variable} ${anekDevanagari.variable} ${plexMono.variable}`}>
       <body className="bg-sleep font-sans text-cream">{children}</body>
     </html>
   );

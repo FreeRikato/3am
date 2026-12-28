@@ -17,8 +17,8 @@ const watchLayout = (page: Page) =>
     Object.assign(window, { layoutProblems: problems });
     const parts = {
       laptop: ".laptop",
-      drawing: "main > canvas",
-      phone: "aside",
+      people: "aside",
+      sure: "[role=group]",
       header: "main > header",
       captions: "[data-slot=captions]",
       footer: "main > footer",
@@ -27,7 +27,7 @@ const watchLayout = (page: Page) =>
       form: "main > footer form",
       speaker: "[data-slot=speaker]",
     };
-    const apart = [["laptop", "captions"], ["phone", "captions"], ["captions", "footer"], ["header", "laptop"], ["laptop", "phone"]] as const;
+    const apart = ["people", "captions", "footer", "header", "sure"].flatMap((one, index, all) => [["laptop", one], ...all.slice(index + 1).map((other) => [one, other])]);
     const look = () => {
       if (!document.querySelector(".laptop")) return first.clear();
       const words = (document.querySelector("[data-slot=captions]")?.textContent ?? "").slice(0, 60);
@@ -42,17 +42,13 @@ const watchLayout = (page: Page) =>
         for (const side of sides) if (Math.abs(before[side] - box[side]) > 1) problems.add(`${name} ${side} went from ${Math.round(before[side])} to ${Math.round(box[side])}: ${words}`);
       }
       for (const [one, other] of apart) {
-        const [a, b] = [now.get(one), now.get(other)];
+        const [a, b] = [now.get(one ?? ""), now.get(other ?? "")];
         if (a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) problems.add(`${one} covers ${other}: ${words}`);
       }
-      const sure = document.querySelector("[role=group]")?.getBoundingClientRect();
-      const said = document.querySelector("[data-slot=words]")?.getBoundingClientRect();
-      if (sure && said && sure.left < said.right - 1 && said.left < sure.right - 1 && sure.top < said.bottom - 1 && said.top < sure.bottom - 1) problems.add(`Sure? covers the caption: ${words}`);
       for (const slot of document.querySelectorAll("[data-slot=captions], [data-slot=words], [role=group], [data-slot=notice]")) {
         if (slot.scrollHeight > slot.clientHeight + 1 || slot.scrollWidth > slot.clientWidth + 1) problems.add(`text does not fit its ${slot.getAttribute("data-slot") ?? "Sure? box"}, ${slot.scrollHeight} in ${slot.clientHeight}: ${words}`);
       }
-      const area = document.querySelector("[data-slot=captions]")?.getBoundingClientRect();
-      if (area && sure && (sure.bottom > area.bottom + 1 || sure.top < area.top - 1)) problems.add(`Sure? leaves the caption area: ${words}`);
+      for (const [name, box] of now) if (box.top < -1 || box.left < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) problems.add(`${name} leaves the window: ${words}`);
       for (const text of document.querySelectorAll("[data-slot=captions] p, [data-slot=notice]")) {
         if (parseFloat(getComputedStyle(text).fontSize) < 16) problems.add(`text under 16 px: ${words}`);
       }

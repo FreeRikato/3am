@@ -44,10 +44,10 @@ export const test = base.extend<{ errors: string[]; player: Player }>({
       async ring() {
         await page.goto("/");
         await page.getByRole("heading", { name: "2:46 AM" }).click();
-        await expect(page.getByRole("button", { name: "Pick up" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Open the laptop" })).toBeVisible();
       },
       async pickUp() {
-        await page.getByRole("button", { name: "Pick up" }).click();
+        await page.getByRole("button", { name: "Open the laptop" }).click();
         await yourTurn();
         await expect(page.getByRole("button", { name: "Hold to talk" })).toBeVisible();
       },

@@ -11,7 +11,8 @@ import { readAhead } from "./read-ahead";
 import { askServer, type Ask } from "./server";
 import { createSpeaker, type Speaker, type Tap } from "./sound";
 
-const WAKE_MS = 1500;
+const WAKE_MS = 1250;
+const LID_OPENS_MS = 3900;
 const QUIET_BEFORE_SECOND_CALL_MS = 4000;
 const QUIET_BEFORE_NUDGE_MS = 10_000;
 const QUIET_BEFORE_HINT_MS = 30_000;
@@ -105,6 +106,7 @@ export function createCallSession(startsAt: string) {
   let teamLinesSaid = new Set<WaitingLine>();
   let random = randomFrom(1);
   let movedAt = 0;
+  let lidOpenAt = 0;
 
   function show(change: Partial<CallView>) {
     view = { ...view, ...change };
@@ -382,8 +384,8 @@ export function createCallSession(startsAt: string) {
             if (!leads || hasSpoken) await hands;
             await waitUntil(speaksFrom);
             await murmur;
+            if (view.phase === "connecting") await waitUntil(lidOpenAt);
             if (isLate()) return;
-            stopRinging();
             if (view.phase === "rewinding") void openMic();
             show({
               phase: "call",
@@ -427,11 +429,7 @@ export function createCallSession(startsAt: string) {
     } finally {
       isOver = true;
     }
-    if (view.phase === "connecting") {
-      stopRinging();
-      show({ phase: "ringing" });
-      return;
-    }
+    if (view.phase === "connecting") return show({ phase: "ringing" });
     if (view.phase === "rewinding") return show({ phase: "ended" });
     if (ending) return finish(ending, review);
     if (view.caption?.isWaiting) show({ caption: null });
@@ -506,6 +504,9 @@ export function createCallSession(startsAt: string) {
 
     async pickUp() {
       if (view.phase !== "ringing") return;
+      stopRinging();
+      stopRinging = () => {};
+      lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
       show({ phase: "connecting", problem: null });
       void openMic();
       const { language, hints, state, free, part } = view;

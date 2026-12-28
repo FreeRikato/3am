@@ -9,20 +9,20 @@ test.describe("engine", () => {
       await player.ring();
       await player.pickUp();
       const caption = page.locator("[aria-live=polite]");
-      const here = name === "laptop" ? page.getByRole("complementary", { name: "Also on the call" }) : page.locator("header");
+      const here = page.getByRole("complementary", { name: "On the call" });
       await player.speak("Divya, how full is the disk?");
       await expect(page.getByRole("status")).toHaveText("Divya is speaking");
       await expect(caption).toContainText("Divya");
       await expect(caption).toContainText("Selvam is on that.");
       await expect(caption.locator("[lang=hi]")).toBeVisible();
-      await expect(here).toContainText(name === "laptop" ? "Divyaspeaking" : "Divya is speaking. Karthik is on mute");
+      await expect(here).toContainText("Selvamon muteKarthikon muteDivyaspeaking");
       await player.shoot(`${name}-23-divya-speaking`);
       await expect(page.getByRole("status")).toHaveText("Selvam is speaking");
       await expect(caption).toContainText("The disk is full. 100 percent.");
       await expect(caption).toHaveAttribute("aria-atomic", "true");
       await expect(page.getByText("Divya: Selvam is on that.")).toBeVisible();
       await player.yourTurn();
-      await expect(here).toContainText(name === "laptop" ? "Karthikon mute" : "Karthik and Divya are on mute");
+      await expect(here).toContainText("Selvamon muteKarthikon muteDivyaon mute");
       await player.shoot(`${name}-24-two-spoke`);
     });
   }
@@ -120,7 +120,7 @@ test.describe("engine", () => {
       await expect(caption).toContainText("A customer, in Telugu");
       await expect(caption.locator("[lang=te]")).toBeVisible();
       await expect(page.getByRole("status")).toHaveText("A customer is speaking");
-      await expect(page.getByText(name === "laptop" ? "playing a note" : "Divya is playing a voice note. Karthik is on mute")).toBeVisible();
+      await expect(page.getByText("playing a note")).toBeVisible();
       await player.shoot(`${name}-27-voice-note`);
       await expect(caption).toContainText("So Pay started failing at about 2:27.", { timeout: 15_000 });
       await player.yourTurn();

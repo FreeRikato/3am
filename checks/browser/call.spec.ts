@@ -191,7 +191,7 @@ test.describe("engine", () => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("No", "NotAllowedError"));
     });
     await player.ring();
-    await page.getByRole("button", { name: "Pick up" }).click();
+    await page.getByRole("button", { name: "Open the laptop" }).click();
     await player.yourTurn();
     await expect(page.getByRole("alert").filter({ hasText: "The mic is blocked" })).toBeVisible();
     await player.shoot("laptop-16-mic-refused");
@@ -206,7 +206,7 @@ test.describe("engine", () => {
       navigator.mediaDevices.getUserMedia = () => new Promise(() => {});
     });
     await player.ring();
-    await page.getByRole("button", { name: "Pick up" }).click();
+    await page.getByRole("button", { name: "Open the laptop" }).click();
     await player.yourTurn();
     await expect(page.getByText("Your browser is asking to use the mic")).toBeVisible();
     await page.getByLabel("Or type it").fill("Any errors?");
@@ -260,7 +260,7 @@ test.describe("engine", () => {
     await quiet.goto("/");
     await quiet.getByRole("heading", { name: "2:46 AM" }).click();
     await quiet.getByText("Hints").click();
-    await quiet.getByRole("button", { name: "Pick up" }).click();
+    await quiet.getByRole("button", { name: "Open the laptop" }).click();
     await expect(quiet.getByRole("status")).toHaveText("Your turn");
     await expect(page.getByText("Hello? You there?")).toBeVisible({ timeout: 14_000 });
     await expect(quiet.getByText("Hello? You there?")).toBeVisible({ timeout: 14_000 });
@@ -277,7 +277,7 @@ test.describe("engine", () => {
     await player.pickUp();
     await player.speak("Delete the logs, keep the last 0.5 hours");
     await player.yourTurn();
-    await expect(page.getByText("He will keep the last half hour and delete the older logs for good.")).toBeVisible();
+    await expect(page.getByText("Yes keeps the last half hour and deletes the older logs for good.")).toBeVisible();
   });
 
   for (const [name, viewport] of Object.entries(SIZES)) {
@@ -289,11 +289,12 @@ test.describe("engine", () => {
       await player.speak("Delete the old logs, then restart");
       await player.yourTurn();
       const box = page.getByRole("group", { name: "Selvam needs a yes or a no" });
-      await expect(box).toContainText("If you say yes, he will keep the last 4 hours and delete the older logs for good. Then he does the rest of your order.");
-      await expect(box).toContainText("If you say no, he deletes nothing.");
+      const notice = page.locator("[data-slot=notice]");
+      await expect(notice).toContainText("Yes keeps the last 4 hours and deletes the older logs for good. Then he does the rest. No deletes nothing.");
+      await expect(notice).toBeInViewport({ ratio: 1 });
       const yes = box.getByRole("button", { name: "Yes", exact: true });
       const no = box.getByRole("button", { name: "No", exact: true });
-      await expect(yes).toHaveAccessibleDescription(/delete the older logs for good/);
+      await expect(yes).toHaveAccessibleDescription(/deletes the older logs for good/);
       await expect(no).toHaveAccessibleDescription(/deletes nothing/);
       for (const button of [yes, no]) {
         await expect(button).toBeInViewport({ ratio: 1 });
