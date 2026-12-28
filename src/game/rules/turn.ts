@@ -85,7 +85,7 @@ const eventFor = (state: GameState, body: EventBody): GameEvent => ({
   ...body,
 });
 
-const endedEvent = (now: Now, outcome: Outcome): GameEvent =>
+export const endedEvent = (now: Now, outcome: Outcome): GameEvent =>
   eventFor(now.state, { type: "ended", outcome, stars: countStars(now), points: countPoints(now), ringsAgainAtSeconds: ringsAgainAt(now, outcome) });
 
 function ringsAgainAt(now: Now, outcome: Outcome): number | null {
@@ -237,8 +237,9 @@ export async function takeTurn(input: TurnInput): Promise<TurnResult> {
 export function giveHint({ level, state, turn }: Now & { readonly turn: number }): TurnResult {
   if (hasEnded({ state, turn }) || !state.hints || state.pendingYes.length > 0) return { state, events: [] };
   const first = state.part === 1;
-  const line = sayLine({ level, state }, first ? "hint_first" : "hint_second");
   const offered: Action = { do: first ? "find_big" : "find_log_writer" };
+  if (state.done.some((one) => one.do === offered.do)) return { state, events: [] };
+  const line = sayLine({ level, state }, first ? "hint_first" : "hint_second");
   return { state: { ...state, turn, offered }, events: [], told: { facts: [line], ran: [], asked: true, detail: "" } };
 }
 

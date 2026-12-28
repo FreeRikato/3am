@@ -84,6 +84,8 @@
 
 .controls { grid-area: controls; min-width: 0; }
 .notice { height: 66px; font-size: 17px; line-height: 21px; font-weight: 500; }
+.hint { display: inline; animation: join .4s 2s ease-out backwards; }
+.hint b { color: #9be8bd; font-weight: 800; }
 .buttons { position: relative; margin-top: 8px; height: 62px; display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px; gap: 12px; }
 .buttons > * { border-radius: 40px; height: 62px; }
 .talk { display: flex; align-items: center; justify-content: center; gap: 10px; background: #dd3d27; font-size: 26px; font-weight: 800; white-space: nowrap; transition: background .15s; }

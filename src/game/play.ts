@@ -1,9 +1,9 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
-import { giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, passMinutes, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
+import { endedEvent, giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, passMinutes, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import { diskWhileClearing } from "@/game/server/files";
-import type { BrainForm, GameEvent, GameState, Language, LevelFacts, SpokenLine, Teammate } from "@/game/shapes";
+import type { BrainForm, GameEvent, GameState, Language, LevelFacts, Outcome, SpokenLine, Teammate } from "@/game/shapes";
 import type { Store } from "@/game/store";
 
 type GameParts = {
@@ -89,6 +89,13 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     return [...sent, { ...ids(state), type: "review", ...reviewCall({ level, saves, state }) }, ...ended];
   }
 
+  async function endedAlready(state: GameState, outcome: Outcome): Promise<Events> {
+    const ended = [stateEvent(state), endedEvent({ level, state }, outcome)];
+    if (outcome === "second_call") return ended;
+    const saves = await store.history({ callId: state.callId });
+    return [{ ...ids(state), type: "review", ...reviewCall({ level, saves, state }) }, ...ended];
+  }
+
   async function breakSilence({ callId, turn }: CallTurn, speak: typeof giveHint): Promise<Events> {
     const before = await store.load({ callId });
     if (!before) return [];
@@ -125,6 +132,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
 
     async pickUpAgain({ callId }: Pick<CallTurn, "callId">): Promise<Events> {
       const before = await store.load({ callId });
+      if (before?.part === 2 && before.outcome === null) return [...lastSaid(before), stateEvent(before)];
       if (before?.outcome !== "second_call") return [];
       const state = startSecondCall({ level, state: before });
       return saveAndSend(state, [...lastSaid(state), stateEvent(state)]);
@@ -136,6 +144,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
     async hangUp({ callId, turn }: CallTurn): Promise<Events> {
       const before = await store.load({ callId });
       if (!before) return [];
+      if (before.outcome !== null) return endedAlready(before, before.outcome);
       const { state, events } = hangUp({ level, state: before, turn: Math.max(turn, before.turn + 1) });
       return events.length === 0 ? [] : saveAndEnd(state, [stateEvent(state)], events);
     },

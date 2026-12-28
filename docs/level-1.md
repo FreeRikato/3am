@@ -125,4 +125,4 @@ It changes with how the player did, with [stars and a score](game-features.md#st
 - **What you missed:** you cleared the space without asking why it filled up.
 - **Next time:** set an alert at 80%, and delete old logs automatically.
 
-The nudge and the hint each come once for each silence. A yes to the hint runs that look.
+The nudge and the hint each come once for each silence. A yes to the hint runs that look. The hint is skipped once that look is done.

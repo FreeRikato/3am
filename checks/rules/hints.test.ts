@@ -26,6 +26,11 @@ describe("engine", () => {
     expect(told?.facts[0]?.subtitle).toBe(level.lines.nothing_waiting.english);
   });
 
+  test("no hint offers a look that is already done", async () => {
+    const { state } = await order(stateWith(), { do: "find_big" });
+    expect(giveHint({ level, state, turn: 9 })).toEqual({ state, events: [] });
+  });
+
   test("no hint when hints are off, a question is waiting, or the call is over", () => {
     for (const state of [
       stateWith({ hints: false }),

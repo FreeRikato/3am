@@ -30,7 +30,10 @@ function resample(chunks: readonly Float32Array[], from: number): Float32Array {
 export async function openMicrophone(audio: AudioContext): Promise<Microphone> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const address = URL.createObjectURL(new Blob([LISTENER], { type: "text/javascript" }));
-  await audio.audioWorklet.addModule(address);
+  await audio.audioWorklet.addModule(address).catch((error: unknown) => {
+    for (const track of stream.getTracks()) track.stop();
+    throw error;
+  });
   URL.revokeObjectURL(address);
   const source = audio.createMediaStreamSource(stream);
   const listener = new AudioWorkletNode(audio, "listener", { numberOfOutputs: 0 });

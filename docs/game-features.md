@@ -4,7 +4,7 @@
 
 One setting for the whole team.
 
-- **On:** after about 30 quiet seconds, a teammate suggests a next step.
+- **On:** on every turn, a line beside "Your turn" says in plain words what is going on, and gives one sentence to say next, in the player's language. Saying only those sentences wins the call. After about 30 quiet seconds, a teammate also suggests a next step.
 - **Off:** they answer only when asked, and the player earns a bonus.
 
 ## Stars and score

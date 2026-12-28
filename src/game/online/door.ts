@@ -53,6 +53,9 @@ export function createDoor({ redis, purse, now = Date.now }: DoorOptions) {
         await leave(callId);
         return "busy";
       }
+      const lastCall = `last:${visitor}`;
+      const [left] = await redis.run(["GET", lastCall], ["SET", lastCall, callId, "EX", KEEP_SECONDS]);
+      if (typeof left === "string") await leave(left);
       const calls = `calls:${dayIn(now())}:${visitor}`;
       const [made] = await redis.run(["INCR", calls], ["EXPIRE", calls, KEEP_SECONDS]);
       if (count.parse(made) > CALLS_PER_PERSON) {

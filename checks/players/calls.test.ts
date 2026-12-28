@@ -63,6 +63,27 @@ describe("engine", () => {
     expect(outcomes(await game.hangUp({ callId, turn: 2 }))).toEqual(["lost"]);
   });
 
+  test("hanging up on a call that is already won or lost still gives its report, and changes nothing", async () => {
+    for (const [said, outcome] of [
+      [["Turn off debug logging, then delete the old logs", "Yes"], "won"],
+      [["Delete the old logs", "Yes", ...Array.from({ length: 13 }, () => "Any errors?")], "lost"],
+    ] as const) {
+      const { game, events, state } = await playAll([...said]);
+      const again = await game.hangUp({ callId, turn: 1 });
+      expect(outcomes(again)).toEqual([outcome]);
+      expect(again.find(({ type }) => type === "review")).toEqual(events.findLast(({ type }) => type === "review"));
+      expect(again.find(({ type }) => type === "state")).toMatchObject({ state });
+    }
+  });
+
+  test("picking up the second call twice opens the same call, with no time lost", async () => {
+    const { game } = await playAll(["Delete the old logs", "Yes"]);
+    const state = (events: readonly GameEvent[]) => events.find(({ type }) => type === "state");
+    const first = state(await game.pickUpAgain({ callId }));
+    expect(first).toBeDefined();
+    expect(state(await game.pickUpAgain({ callId }))).toEqual(first);
+  });
+
   test("every event fits the shape and carries the call and turn", async () => {
     const { events } = await playAll(["Show me the graph", "run cat /etc/shop/shop.conf", "Delete everything", "Yes"]);
     for (const event of events) expect(gameEventSchema.parse(event)).toEqual(event);

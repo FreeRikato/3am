@@ -99,6 +99,8 @@ export function createCallSession(startsAt: string) {
   let lastWaiting: WaitingLine | null = null;
   let silence: "none" | "nudged" | "hinted" = "none";
   let releasedAt = 0;
+  let micAsk = 0;
+  let lastSent = { callId: "", turn: 0 };
   let closing: { readonly ending: Ending; readonly review: CallReview | null } | null = null;
   let onScreen = new Map<number, OnScreen>();
   let unplayed: { readonly screens: readonly ScreenEvent[]; readonly state: GameState | null } = { screens: [], state: null };
@@ -160,16 +162,19 @@ export function createCallSession(startsAt: string) {
   async function openMic() {
     if (!audio || view.mic === "ready" || view.mic === "asking") return;
     show({ mic: "asking" });
+    const mine = ++micAsk;
     try {
-      microphone = await openMicrophone(audio);
-      if (view.phase === "ended") closeMic();
-      else show({ mic: "ready" });
+      const opened = await openMicrophone(audio);
+      if (mine !== micAsk) return opened.close();
+      microphone = opened;
+      show({ mic: "ready" });
     } catch {
-      show({ mic: "refused" });
+      if (mine === micAsk) show({ mic: "refused" });
     }
   }
 
   function closeMic() {
+    micAsk += 1;
     microphone?.close();
     microphone = null;
     show({ mic: "unasked" });
@@ -429,7 +434,10 @@ export function createCallSession(startsAt: string) {
     } finally {
       isOver = true;
     }
-    if (view.phase === "connecting") return show({ phase: "ringing" });
+    if (view.phase === "connecting") {
+      closeMic();
+      return show({ phase: "ringing" });
+    }
     if (view.phase === "rewinding") return show({ phase: "ended" });
     if (ending) return finish(ending, review);
     if (view.caption?.isWaiting) show({ caption: null });
@@ -444,10 +452,11 @@ export function createCallSession(startsAt: string) {
   }
 
   async function finish(ending: Ending, review: CallReview | null) {
-    closing = null;
+    closing = { ending, review };
     const mine = current;
     await wait(PAUSE_BEFORE_END_MS);
     if (mine !== current) return;
+    closing = null;
     if (ending.outcome !== "second_call") {
       cancelAll();
       closeMic();
@@ -459,12 +468,16 @@ export function createCallSession(startsAt: string) {
     if (mine === current) startRinging(2, ending.ringsAgainAtSeconds ?? 0);
   }
 
+  function nextTurn({ callId, turn }: GameState) {
+    lastSent = { callId, turn: Math.max(turn, lastSent.callId === callId ? lastSent.turn : 0) + 1 };
+    return lastSent;
+  }
+
   async function sendTurn(what: "hint" | "nudge" | { readonly text: string } | { readonly wav: Uint8Array<ArrayBuffer> }) {
     cancelAll();
     if (!view.state) return;
-    const { callId, turn } = view.state;
-    const next = { callId, turn: turn + 1 };
-    random = randomFrom(seedOf(`${callId}:${next.turn}`));
+    const next = nextTurn(view.state);
+    random = randomFrom(seedOf(`${next.callId}:${next.turn}`));
     if (what === "hint" || what === "nudge") {
       silence = what === "hint" ? "hinted" : "nudged";
       releasedAt = 0;
@@ -566,8 +579,8 @@ export function createCallSession(startsAt: string) {
       if (phase !== "call" || cutToEnding()) return;
       cancelAll();
       closeMic();
-      show({ phase: "ended", status: "yourTurn", ending: null, review: null });
-      if (state) await follow({ do: "hang_up", callId: state.callId, turn: state.turn + 1 });
+      show({ phase: "ended", status: "yourTurn", problem: null, ending: null, review: null });
+      if (state) await follow({ do: "hang_up", ...nextTurn(state) });
     },
 
     rewind(turn: number) {

@@ -58,6 +58,10 @@ describe("engine", () => {
     expect(await door.startCall({ visitor: "late", callId: "late-again" })).toBe("open");
   });
 
+  test("one person who keeps reloading does not fill the line", async () => {
+    for (let index = 0; index < CALLS_PER_PERSON; index += 1) expect(await door.startCall({ visitor: "asha", callId: `call-${index}` })).toBe("open");
+  });
+
   test("money stops at the day's cap, however many ask at once", async () => {
     const asked = await Promise.allSettled(Array.from({ length: 200 }, () => spend(1)));
     const paid = asked.filter(({ status }) => status === "fulfilled").length;

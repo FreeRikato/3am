@@ -192,6 +192,100 @@ test.describe("engine", () => {
     await expect(page.getByText("Too late")).toHaveCount(0);
   });
 
+  for (const next of ["a new order", "hanging up"] as const) {
+    test(`${next} before the last answer arrives is not lost`, async ({ player }) => {
+      const { page } = player;
+      await player.ring();
+      await player.pickUp();
+      const type = async (words: string) => {
+        await page.getByLabel("Or type it").fill(words);
+        await page.getByLabel("Or type it").press("Enter");
+      };
+      let saved = () => {};
+      const isSaved = new Promise<void>((done) => {
+        saved = done;
+      });
+      await page.route("**/api/turn", async (route) => {
+        await route.fetch();
+        saved();
+      }, { times: 1 });
+      await type("How full is the disk?");
+      await isSaved;
+      if (next === "hanging up") {
+        await page.getByRole("button", { name: "Hang up" }).click();
+        await expect(page.getByRole("heading", { name: "Morning report" })).toBeVisible();
+      } else {
+        await type("Any errors?");
+        await expect(page.getByText('Every line says "No space left on device".')).toBeVisible();
+      }
+      await expect(page.getByText("The line broke up")).toHaveCount(0);
+    });
+  }
+
+  test("hanging up in the quiet moment after winning still shows the win", async ({ player }) => {
+    const { page } = player;
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        const isOver = document.querySelector("[role=status]")?.textContent === "Your turn" && document.body.textContent?.includes("Orders are coming in");
+        if (isOver) document.querySelector<HTMLButtonElement>("[aria-label='Hang up']")?.click();
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
+    await player.ring();
+    await player.pickUp();
+    await player.speak("Turn off debug logging, then clear the logs");
+    await player.yourTurn();
+    await player.speak("Yes");
+    await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole("heading", { name: "Morning report" })).toBeVisible();
+  });
+
+  test("a mic allowed too late, after the call is over, is switched off", async ({ player }) => {
+    const { page } = player;
+    await page.addInitScript(() => {
+      const tracks: MediaStreamTrack[] = [];
+      const allow: (() => void)[] = [];
+      const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (wanted) => {
+        await new Promise<void>((done) => allow.push(done));
+        const stream = await ask(wanted);
+        tracks.push(...stream.getTracks());
+        return stream;
+      };
+      Object.assign(window, { lateMic: { allow, live: () => tracks.map(({ readyState }) => readyState) } });
+    });
+    await player.ring();
+    await page.getByRole("button", { name: "Open the laptop" }).click();
+    await player.yourTurn();
+    await page.getByRole("button", { name: "Hang up" }).click();
+    await page.getByRole("button", { name: "Play again" }).click();
+    await page.evaluate(() => (window as unknown as { lateMic: { allow: (() => void)[] } }).lateMic.allow.forEach((yes) => yes()));
+    await expect.poll(() => page.evaluate(() => (window as unknown as { lateMic: { live(): string[] } }).lateMic.live())).toEqual(["ended"]);
+  });
+
+  test("with hints on, the screen says what to say next, and saying only that wins", async ({ player }) => {
+    test.setTimeout(150_000);
+    const { page } = player;
+    await player.ring();
+    await page.getByText("English", { exact: true }).click();
+    await player.pickUp();
+    for (const says of ["Selvam, how full is the disk?", "What is taking up the space?", "What is writing so many logs?", "Turn off debug logging", "Delete the old logs"]) {
+      await expect(page.locator("[data-slot=hint] b")).toHaveText(`“${says}”`);
+      await player.speak(says);
+      await player.yourTurn();
+    }
+    await expect(page.locator("[data-slot=hint]")).toHaveCount(0);
+    await player.speak("Yes");
+    await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible({ timeout: 25_000 });
+  });
+
+  test("with hints off, no hint shows", async ({ player }) => {
+    const { page } = player;
+    await player.ring();
+    await page.getByText("Hints").click();
+    await player.pickUp();
+    await expect(page.locator("[data-slot=hint]")).toHaveCount(0);
+  });
+
   test("a refused mic gets a plain message, and typing still works", async ({ player }) => {
     const { page } = player;
     await page.addInitScript(() => {

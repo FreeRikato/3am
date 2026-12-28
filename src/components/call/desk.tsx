@@ -9,6 +9,7 @@ import type { GameState, Speaker, Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
 import { TalkIcon, HangUpIcon, KeyboardIcon } from "./icons";
+import { nextStep } from "./next-step";
 import type { CallSession, CallView, Caption } from "./session";
 
 type DeskProps = {
@@ -246,8 +247,20 @@ function talkLabel({ mic, status, free }: CallView): string {
 function micAdvice({ mic, free }: CallView): string | null {
   if (free) return null;
   if (mic === "asking") return "Your browser is asking to use the mic. You can type while you decide.";
-  if (mic === "refused") return "The mic is blocked. Allow it in the browser, or type below.";
+  if (mic === "refused") return "The mic is blocked or not plugged in. Allow it in the browser, or type below.";
   return null;
+}
+
+function WhatToSay({ view }: Pick<DeskProps, "view">) {
+  const { state, status, hints, free, language } = view;
+  if (!state || !hints || status !== "yourTurn" || state.pendingYes.length > 0) return null;
+  const { why, say } = nextStep(state);
+  const spoken = free ? "english" : language;
+  return (
+    <p key={why} data-slot="hint" className="hint">
+      {why} {free ? "Type" : "Say"}: <b lang={LANGUAGE_CODES[spoken]}>“{say[spoken]}”</b>
+    </p>
+  );
 }
 
 function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
@@ -267,6 +280,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
           </button>
         ) : null}
         {deletion ? <div className={problem ? "sr-only" : "inline"}><WhatYesMeans {...deletion} /></div> : null}
+        {problem ? null : <WhatToSay view={view} />}
       </div>
       <div className="buttons" data-free={view.free || undefined}>
         <button

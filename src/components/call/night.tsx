@@ -69,7 +69,7 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
       <h1 className="text-[clamp(56px,6.4vw,96px)] font-extrabold leading-[.9] tabular-nums">{clockFrom(startsAt, view.ringsAtSeconds)}</h1>
       <div className="caller">
         <p className="text-[34px] font-bold leading-tight">{isSecond ? "Karthik is calling again" : "Karthik is calling"}</p>
-        <p className="text-[24px] font-medium leading-snug">{isSecond ? "Orders have stopped again." : "The shop’s app is down."}</p>
+        <p className="text-[24px] font-medium leading-snug">{isSecond ? "The problem is coming back." : "The shop’s app is down."}</p>
       </div>
       {isSecond ? null : <Choices view={view} session={session} />}
       <button ref={open} type="button" onClick={() => void session.pickUp()} aria-disabled={view.phase === "connecting"} className="lid">
