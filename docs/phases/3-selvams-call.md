@@ -16,7 +16,7 @@ flowchart LR
 ## How
 
 1. Move the ringing, dark room and hold to talk into React, keeping how they feel.
-2. Bring in the Mac preview with both licence files, and place it in [his desk scene](../screens.md#look-his-desk).
+2. Bring in the Mac preview with both licence files, and place it in [his desk scene](../screens.md#look-the-call).
 3. Make the Mac play the engine's events. Remove its own copy of the rules.
 4. Add the browser pages: shop, server graphs, release history.
 5. Record the waiting lines ahead of time.

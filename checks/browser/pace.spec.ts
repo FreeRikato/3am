@@ -15,7 +15,7 @@ async function whenOnScreen(page: Page, isIt: string, act: "hold" | "hang up") {
           const text = (selector: string) => document.querySelector(selector)?.textContent ?? "";
           if (!isThere(text(".mac pre"), document.querySelector("[aria-live=polite]")?.parentElement?.textContent ?? "", text("[role=status]"))) return setTimeout(look, 4);
           if (what === "hold") dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " " }));
-          else [...document.querySelectorAll("button")].find((button) => button.textContent === "Hang up")?.click();
+          else [...document.querySelectorAll("button")].find((button) => button.ariaLabel === "Hang up")?.click();
           Object.assign(window, { cutAt: performance.now() });
           done();
         };

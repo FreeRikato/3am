@@ -6,12 +6,7 @@
 }
 
 @theme {
-  --color-sky: #1b2347;
-  --color-night: #0e1330;
-  --color-lit: #efb65f;
   --color-cream: #f6eed6;
-  --color-soft: #c9c6da;
-  --color-alert: #ffb09c;
   --color-sleep: #05070f;
 }
 
@@ -81,6 +76,10 @@
 [data-size="16"] .caption-text { font-size: 16px; }
 :is([data-size="25"], [data-size="21"]) .caption-subtitle { font-size: 18px; }
 :is([data-size="18"], [data-size="16"]) .caption-subtitle { font-size: 16px; line-height: 1.12; }
+:is([data-size="18"], [data-size="16"]) .caption-who { float: left; margin: 0 9px -4px 0; max-width: none; }
+.captions:has([data-size="18"], [data-size="16"]) .caption-before { visibility: hidden; }
+[data-size="16"] :is(.caption-text, .caption-subtitle) { letter-spacing: -.02em; line-height: 1.1; }
+[data-size="16"] .caption-text { font-weight: 700; }
 
 .controls { grid-area: controls; min-width: 0; }
 .notice { height: 66px; font-size: 17px; line-height: 21px; font-weight: 500; }
@@ -101,6 +100,14 @@
 .orders b { display: block; font-size: 29px; font-weight: 800; }
 .sure { grid-area: sure; align-self: end; display: grid; gap: 9px; text-align: center; }
 
+.ended { position: relative; isolation: isolate; min-height: 100dvh; padding: clamp(36px, 8vh, 88px) max(24px, (100vw - 1180px) / 2) 48px; color: #fff; animation: join .35s ease-out; }
+.ended::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0f0a0980, #0f0a0980), url(/desk/room.jpg) center / cover; }
+.verdict { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; }
+.score { text-align: right; }
+.review { display: grid; grid-template-columns: 3fr 2fr; gap: 18px; margin-top: 28px; }
+.panel { min-width: 0; padding: 26px 28px 20px; border-radius: 14px; background: #14100fd9; box-shadow: 0 0 0 1px #ffffff24; }
+.panel-wide { grid-column: 1 / -1; }
+
 .night { position: relative; isolation: isolate; height: 100dvh; min-height: 560px; overflow: hidden; background: #0b0a0a; color: #fff; user-select: none; }
 .film { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; background: #0b0a0a; }
 .film[hidden] { display: block; visibility: hidden; }
@@ -112,6 +119,10 @@
 .lid[aria-disabled="true"] { animation: none; opacity: .6; }
 @keyframes lid { 0%, 62%, 100% { transform: none; } 8%, 24%, 40% { transform: rotate(-.9deg) scale(1.02); } 16%, 32%, 48% { transform: rotate(.9deg) scale(1.02); } }
 
+@media (80rem <= width < 90rem) {
+  .call { column-gap: 20px; grid-template-columns: minmax(0, 1fr) 340px 180px; }
+  .talk { font-size: 22px; gap: 8px; }
+}
 @media (width < 80rem) {
   .call {
     --bar: 262px;
@@ -120,19 +131,26 @@
   .captions { height: 114px; }
 }
 @media (width < 48rem) {
+  .ended { padding-inline: 14px; }
+  .verdict, .review { grid-template-columns: minmax(0, 1fr); }
+  .score { text-align: left; }
+  .panel { padding-inline: 18px; }
   .film { object-position: 47% 50%; }
   .ringing { inset: auto 0 0; width: auto; padding: 130px 20px 26px; justify-items: center; text-align: center; gap: 12px; background: linear-gradient(#0000, #0b0706e6 42%); }
   .ringing > :is(h1, .caller) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @keyframes arrive { from { opacity: 0; transform: translateY(40px); } }
-  .call { --face: 0; --share: 100vw; min-height: 660px; padding: 0 14px 10px; grid-template: "stage" auto "facts" 25px "words" minmax(0, 1fr) "sure" 48px "controls" 134px / minmax(0, 1fr); row-gap: 6px; align-content: stretch; }
+  .call { --face: 0; --share: 100vw; min-height: 660px; padding: 0 14px 8px; grid-template: "stage stage" auto "words words" minmax(0, 1fr) "facts sure" 44px "controls controls" 126px / minmax(0, 1fr) 136px; column-gap: 8px; row-gap: 5px; align-content: stretch; }
   .stage { flex-direction: column; gap: 9px; margin-inline: -14px; }
   .laptop { border-radius: 0; }
-  .people { width: 100%; height: 92px; padding-inline: 14px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+  .people { width: 100%; height: 68px; padding-inline: 14px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .person figcaption { font-size: 17px; }
   .person img { object-position: 50% 26%; }
-  .facts { text-align: left; }
-  .orders, .orders b { display: inline; font-size: 19px; line-height: 25px; }
+  .facts { align-self: center; text-align: left; }
+  .orders, .orders b { display: inline; font-size: 18px; line-height: 25px; white-space: nowrap; }
   .captions { height: 100%; }
+  .notice { height: 58px; font-size: 16px; line-height: 19px; }
+  .buttons { margin-top: 6px; }
   .caption-text { font-size: 30px; }
-  .sure { grid-template-columns: auto 1fr; align-items: center; height: 48px; text-align: left; }
+  .sure { display: block; height: 44px; }
+  .sure strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

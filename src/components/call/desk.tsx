@@ -220,7 +220,7 @@ function useTalkKeys(session: CallSession) {
 function talkLabel({ mic, status, free }: CallView): string {
   if (free) return "Typing only";
   if (mic === "asking") return "Allow the mic";
-  if (mic !== "ready") return "Try the mic again";
+  if (mic !== "ready") return "Try the mic";
   return status === "listening" ? "Let go to send" : "Hold to talk";
 }
 

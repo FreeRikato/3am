@@ -1,39 +1,44 @@
 # Screens
 
-There are three. The layout follows [the first sketch](../checkpoint-1-final.png).
+There are three: the desk, the call and the ending.
 
 ```mermaid
 flowchart LR
-    A["1. Phone ringing<br/>2:47 AM"] -->|"pick up"| B["2. On the call"]
+    Z["Your desk, asleep<br/>2:46 AM"] -->|"click"| A["1. Phone ringing<br/>2:47 AM"]
+    A -->|"open the laptop"| B["2. On the call"]
     B -->|"disk cleared"| C["Black screen<br/>a few seconds of quiet"]
     C -->|"3:34 AM, rings again"| A
-    B -->|"real cause fixed"| D["3. Fixed"]
+    B -->|"real cause fixed"| D["3. The ending"]
     D -->|"play again"| A
     D -->|"rewind"| B
 ```
 
-1. **Phone ringing.** The time, "Karthik calling" and a button to pick up. No home page or login. The browser asks for the mic on pick up.
-2. **On the call.** Who is speaking, captions with English subtitles, how long orders have been down, a box to type in, and hang up. While he waits for a yes, a box says what a yes and a no will do, with a button for each.
-3. **The ending.** Stars and score, "Play again", the morning report, the skill card and [Rewind](game-features.md#rewind). It shows after a win, a loss or a hang up. Focus starts on the title, and each moment in the timeline is a button.
+1. **The desk.** A dark desk at 2:46 AM. Click anywhere and the phone lights up and buzzes. It shows the time, "Karthik is calling", the language, the hints switch and "Open the laptop". Opening it flies the camera into the call. No home page or login. The browser asks for the mic when the laptop opens.
+2. **On the call.** Selvam's screen, the three people, the subtitles, the controls and how long orders have been down. While he waits for a yes, a line says what a yes and a no will do, with a button for each.
+3. **The ending.** Stars and score, "Play again", the morning report, the skill card and [Rewind](game-features.md#rewind). It shows after a win, a loss or a hang up. Focus starts on the title, and each moment in the timeline is a button. It sits on the same blurred room as the call.
 
 The second call reuses screens 1 and 2. Finding the real cause in the first call skips it.
 
 ## Small extras
 
-- **Connecting:** the phone keeps ringing
+- **Connecting:** the laptop opens while the call connects
 - **Mic blocked:** type instead
 - **Call dropped:** call back
 
-## Look: his desk
+## Look: the desk film
 
-Selvam sits in his dark room beside his laptop, and you watch his screen. Karthik and Divya are on a phone to the right. The phone shows who is on mute and who is speaking. On small screens a line at the top says the same. Captions are large and centred, with the speaker's name above and the controls at the bottom.
+Four short silent clips in `public/desk`, as VP9 and H.264: `wake`, `ring`, `ring-again` and `open`. The two rings loop. `asleep.jpg` is the first frame, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
 
-Nothing moves but the words. The laptop, Selvam, the phone, the header and the controls are sized from the window, never from the text:
+## Look: the call
 
-- The caption area has a fixed height. The name and the first line always start at the same place.
-- What was said before sits on the left of a wide window, and above the name on a smaller one.
-- A long line gets a smaller size from a short list, never under 16 px.
-- "Sure?" has its own place: on the right of a wide window, and in a strip under the caption on a smaller one. On a phone the strip shows only the question and the buttons, because the caption above says what will be lost.
+Selvam's screen is large and nothing sits on top of it. Selvam, Karthik and Divya are tiles to its right, and whoever is speaking gets a yellow outline and moving bars. They are dark outlines until the cartoons are chosen. Subtitles are at the bottom left. Hold to talk, the keyboard and hang up are beside them, and the order counter is at the bottom right. On a phone the people sit in a row under the screen.
+
+Nothing moves but the words. Everything is sized from the window, never from the text:
+
+- The subtitle area has a fixed height. The name and the first line always start at the same place.
+- What was said before sits to the right of the name. It gives up its place when a line is very long.
+- A long line gets a smaller size from a short list, never under 16 px. At the two smallest sizes the name moves into the first line.
+- "Say yes or no" and its buttons have their own place under the order counter. On a phone only the buttons show, beside the counter, because the subtitles already ask.
 - Problems have their own line above the controls.
 
 ## Selvam's Mac

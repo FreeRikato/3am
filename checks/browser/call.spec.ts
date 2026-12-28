@@ -13,7 +13,7 @@ test.describe("engine", () => {
         await page.getByText("हिन्दी").click();
         await page.getByText("தமிழ்").click();
         await player.shoot(`${name}-2-ringing`);
-        await expect(page.getByText("Karthik", { exact: true })).toBeVisible();
+        await expect(page.getByText("Karthik is calling", { exact: true })).toBeVisible();
         await player.pickUp();
         await expect(page.getByText("Karthik: Hey, sorry, were you sleeping?")).toBeVisible();
         await expect(page.getByText("Yeah, it's a lot of complaints.")).toBeVisible();
@@ -40,7 +40,7 @@ test.describe("engine", () => {
         await player.speak("Turn off debug logging, then clear the logs");
         await player.yourTurn();
         await expect(page.getByText("Say yes or no.")).toBeVisible();
-        await expect(page.getByText("keep the last 4 hours and delete the older logs for good")).toBeVisible();
+        await expect(page.getByText("keeps the last 4 hours and deletes the older logs for good")).toBeVisible();
         await player.shoot(`${name}-9-sure`);
         await player.speak("Yes");
         await expect(page.getByText("Orders are coming in", { exact: true })).toBeVisible();
@@ -134,7 +134,7 @@ test.describe("engine", () => {
           const look = () => {
             if (document.querySelector("[role=status]")?.textContent !== "Selvam is speaking") return requestAnimationFrame(look);
             setTimeout(() => {
-              [...document.querySelectorAll("button")].find((button) => button.textContent === "Hang up")?.click();
+              [...document.querySelectorAll("button")].find((button) => button.ariaLabel === "Hang up")?.click();
               done();
             }, 80);
           };

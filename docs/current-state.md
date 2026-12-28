@@ -6,8 +6,8 @@ What exists, and what has to change before it becomes the game in [the phases](p
 
 Level 1 can be played by voice, start to finish, with Karthik, Selvam and Divya on the call.
 
-- **The call:** the phone rings, you pick Tamil, Hindi or English and hints on or off, then pick up. Hold the button, Space or Enter to talk, or type.
-- **His desk:** Selvam sits beside his laptop. The terminal, the browser pages and the team chat play the game's events and hold no rules.
+- **The call:** the phone rings on your desk, you pick Tamil, Hindi or English and hints on or off, then open the laptop. Hold the button, Space or Enter to talk, or type.
+- **The call screen:** your desk opens into the call. Selvam's screen is large, with the three people beside it. The terminal, the browser pages and the team chat play the game's events and hold no rules.
 - **His pace:** he takes a moment, moves the pointer, types, waits for the command and reads it before he answers. See [pace.md](pace.md).
 - **The team:** Karthik calls you, speaks English and talks to the client. Divya speaks Hindi mixed with English, hears from customers and sees the orders. Selvam speaks the language you picked. Code decides who answers, two people at most in a turn, and holding to talk cuts off everyone. See [who answers](characters.md#who-answers).
 - **Karthik's question:** once in a game he asks what to tell the client, and code compares your answer with the real state.
