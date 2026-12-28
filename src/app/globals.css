@@ -42,7 +42,7 @@
   position: relative; isolation: isolate; display: grid; height: 100dvh; min-height: 560px; overflow: hidden; color: #fff;
   padding: 18px max(24px, min((100vw - var(--share) * (1 + var(--face)) - var(--gap)) / 2, (100vw - 1300px) / 2)) 14px;
   grid-template: "stage stage stage" auto ". . ." 14px "words controls facts" 50px "words controls sure" calc(var(--bar) - 50px) / minmax(0, 1fr) 384px 196px;
-  column-gap: 24px; align-content: center; animation: join .35s ease-out;
+  column-gap: 24px; align-content: center;
 }
 .call::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#0f0a0980, #0f0a0980), url(/desk/room.jpg) center / cover; }
 @keyframes join { from { opacity: 0; } }
@@ -50,10 +50,11 @@
 .laptop { width: var(--share); flex: none; overflow: hidden; border-radius: 14px; box-shadow: 0 20px 60px #0009, 0 0 0 1px #ffffff24; }
 .people { width: calc(var(--share) * var(--face)); flex: none; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--gap); }
 .person { position: relative; min-width: 0; border-radius: 14px; background: #14100f; }
-.person img { object-fit: cover; object-position: 50% 30%; border-radius: inherit; filter: brightness(.8); transition: filter .25s; }
+.person { overflow: hidden; }
+.face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; filter: brightness(.88); transition: filter .25s; }
 .person figcaption { position: absolute; inset: auto 8px 7px 11px; font-size: 19px; line-height: 1.1; font-weight: 700; text-shadow: 0 2px 8px #000; }
 .person[data-live] { outline: 3px solid #ffd76a; outline-offset: 2px; }
-.person[data-live] img { filter: none; }
+.person[data-live] .face { filter: none; }
 .voice { position: absolute; right: 10px; bottom: 11px; display: none; align-items: center; gap: 3px; height: 20px; }
 .person[data-live] .voice { display: flex; }
 .voice i { width: 4px; height: 100%; border-radius: 2px; background: #ffd76a; animation: voice .7s ease-in-out infinite alternate; }
@@ -110,6 +111,8 @@
 
 .night { position: relative; isolation: isolate; height: 100dvh; min-height: 560px; overflow: hidden; background: #0b0a0a; color: #fff; user-select: none; }
 .film { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; background: #0b0a0a; }
+.landed { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: 48% 50% / cover; animation: land .45s ease-out; }
+@keyframes land { from { opacity: 1; } }
 .film[hidden] { display: block; visibility: hidden; }
 .asleep { position: absolute; inset: auto 0 0; padding: 120px 24px 44px; text-align: center; background: linear-gradient(#0000, #0b0706e0 62%); }
 .ringing { position: absolute; inset: 0 0 0 auto; width: min(47vw, 560px); padding: 24px 44px 24px 90px; display: grid; align-content: center; justify-items: start; gap: 20px; background: linear-gradient(90deg, #0000, #0b0706e6 34%); animation: arrive .5s .15s ease-out both; }
@@ -136,6 +139,7 @@
   .score { text-align: left; }
   .panel { padding-inline: 18px; }
   .film { object-position: 47% 50%; }
+  .landed { background-position: 47% 50%; }
   .ringing { inset: auto 0 0; width: auto; padding: 130px 20px 26px; justify-items: center; text-align: center; gap: 12px; background: linear-gradient(#0000, #0b0706e6 42%); }
   .ringing > :is(h1, .caller) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @keyframes arrive { from { opacity: 0; transform: translateY(40px); } }
@@ -144,7 +148,7 @@
   .laptop { border-radius: 0; }
   .people { width: 100%; height: 68px; padding-inline: 14px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .person figcaption { font-size: 17px; }
-  .person img { object-position: 50% 26%; }
+  .face { object-position: 50% 42%; }
   .facts { align-self: center; text-align: left; }
   .orders, .orders b { display: inline; font-size: 18px; line-height: 25px; white-space: nowrap; }
   .captions { height: 100%; }

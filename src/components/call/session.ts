@@ -588,6 +588,8 @@ export function createCallSession(startsAt: string) {
       startRinging(1);
     },
 
+    loudness: () => speaker?.loudness() ?? 0,
+
     leave() {
       cancelAll();
       closeMic();

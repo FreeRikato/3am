@@ -27,11 +27,11 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 
 ## Look: the desk film
 
-Four short silent clips in `public/desk`, as VP9 and H.264: `wake`, `ring`, `ring-again` and `open`. The two rings loop. `asleep.jpg` is the first frame, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
+Four short silent clips in `public/desk`, as VP9 and H.264: `wake`, `ring`, `ring-again` and `open`. The two rings loop. `asleep.jpg` is the first frame, `landed.jpg` is the last one and fades into the call, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
 
 ## Look: the call
 
-Selvam's screen is large and nothing sits on top of it. Selvam, Karthik and Divya are tiles to its right, and whoever is speaking gets a yellow outline and moving bars. They are dark outlines until the cartoons are chosen. Subtitles are at the bottom left. Hold to talk, the keyboard and hang up are beside them, and the order counter is at the bottom right. On a phone the people sit in a row under the screen.
+Selvam's screen is large and nothing sits on top of it. Selvam, Karthik and Divya are tiles to its right, and whoever is speaking gets a yellow outline and moving bars. They are cartoons drawn live, and they react to the call. Subtitles are at the bottom left. Hold to talk, the keyboard and hang up are beside them, and the order counter is at the bottom right. On a phone the people sit in a row under the screen.
 
 Nothing moves but the words. Everything is sized from the window, never from the text:
 

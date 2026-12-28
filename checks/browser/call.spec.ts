@@ -27,16 +27,6 @@ test.describe("engine", () => {
         const words = page.getByRole("region", { name: "Selvam's screen, in words" });
         await expect(words).toContainText("100%");
         await expect(page.getByText("The disk is full. 100 percent.")).toBeVisible();
-        await player.speak("Show me the graph", "Enter");
-        await player.yourTurn();
-        await expect(words).toContainText("The disk graph is at 100 percent.");
-        await player.shoot(`${name}-6-graph`);
-        await player.speak("Show the release history");
-        await player.yourTurn();
-        await player.shoot(`${name}-7-releases`);
-        await player.speak("Tell the team we are on it");
-        await player.yourTurn();
-        await player.shoot(`${name}-8-chat`);
         await player.speak("Turn off debug logging, then clear the logs");
         await player.yourTurn();
         await expect(page.getByText("Say yes or no.")).toBeVisible();
@@ -48,6 +38,23 @@ test.describe("engine", () => {
         await expect(page.getByRole("heading", { name: "Fixed for good" })).toBeVisible();
         await expect(page.getByText("3 of 3 stars")).toBeAttached();
         await player.shoot(`${name}-11-won`);
+      });
+
+      test(`the graph, the releases and the team chat open by voice, on a ${name}`, async ({ player }) => {
+        const { page } = player;
+        const words = page.getByRole("region", { name: "Selvam's screen, in words" });
+        await player.ring();
+        await player.pickUp();
+        await player.speak("Show me the graph", "Enter");
+        await player.yourTurn();
+        await expect(words).toContainText("The disk graph is at 100 percent.");
+        await player.shoot(`${name}-6-graph`);
+        await player.speak("Show the release history");
+        await player.yourTurn();
+        await player.shoot(`${name}-7-releases`);
+        await player.speak("Tell the team we are on it");
+        await player.yourTurn();
+        await player.shoot(`${name}-8-chat`);
       });
 
       test(`the second call, on a ${name}`, async ({ player }) => {

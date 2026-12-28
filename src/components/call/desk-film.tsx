@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import type { CallView } from "./session";
 
 type Clip = "wake" | "ring" | "ring-again" | "open";
 const CLIPS: readonly Clip[] = ["wake", "ring", "ring-again", "open"];
 const LOOPS: ReadonlySet<Clip> = new Set(["ring", "ring-again"]);
 
+const LAST_FRAME = "/desk/landed.jpg";
+
+export const LastFrame = () => <div aria-hidden className="landed" style={{ backgroundImage: `url(${LAST_FRAME})` }} />;
+
 type DeskFilmProps = Pick<CallView, "phase" | "part">;
 
 export function DeskFilm({ phase, part }: DeskFilmProps) {
+  preload(LAST_FRAME, { as: "image" });
   const films = useRef(new Map<Clip, HTMLVideoElement>());
   const [hasWoken, setHasWoken] = useState(part === 2);
   const [shown, setShown] = useState<Clip>(part === 2 ? "ring-again" : "wake");
