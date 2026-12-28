@@ -1,11 +1,16 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { startCall } from "@/game/rules";
 import { sayDivya, sayKarthik } from "@/game/rules/team";
+import { SHIPPED } from "@/game/sarvam/saved";
 import { languageSchema, type DivyaLineId, type KarthikLineId } from "@/game/shapes";
 import { createSarvamVoice, waitingLinesIn } from "@/game/voice";
 import { level1 } from "@/levels/level-1";
 import { openSarvam, spendReport } from "./sarvam";
 
-const voice = createSarvamVoice(openSarvam({ paceMs: 600 }));
+mkdirSync(SHIPPED, { recursive: true });
+const ship = (name: string, answer: unknown) => writeFileSync(join(SHIPPED, `${name}.json`), JSON.stringify(answer));
+const voice = createSarvamVoice(openSarvam({ paceMs: 600, onSaved: ship }));
 
 async function record(line: Parameters<typeof voice.saved>[0]) {
   const isSaved = voice.saved(line) !== null;

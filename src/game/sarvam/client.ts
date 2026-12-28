@@ -1,7 +1,5 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { z } from "zod";
 import { CapReachedError, costOfHearing, costOfSpeaking, costOfThinking, type Kind, type Purse, type VoiceModel } from "./purse";
 
@@ -89,7 +87,7 @@ const hashOf = (...parts: readonly (string | Uint8Array)[]): string => {
 const mayTakeTokens = (text: string): number => Math.ceil(Buffer.byteLength(text) / 2.5);
 
 export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch, paceMs = 0, onLatency, onFailure }: SarvamOptions) {
-  const saved = join(purse.folder, "saved");
+  const { saved } = purse;
   let nextStart = 0;
 
   async function takeTurn() {
@@ -98,9 +96,9 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     if (start > Date.now()) await new Promise((done) => setTimeout(done, start - Date.now()));
   }
 
-  function reserve(kind: Kind, estimate: number) {
+  async function reserve(kind: Kind, estimate: number) {
     try {
-      return purse.reserve(kind, estimate);
+      return await purse.reserve(kind, estimate);
     } catch (error: unknown) {
       if (error instanceof CapReachedError) throw new SarvamProblem("cap");
       throw error;
@@ -122,7 +120,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
   async function askOnce<T>({ kind, path, body, estimate, answer, cost, signal }: Request<T>): Promise<T> {
     await takeTurn();
     signal?.throwIfAborted();
-    const reservation = reserve(kind, estimate);
+    const reservation = await reserve(kind, estimate);
     const from = performance.now();
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
     const response = await send(`${baseUrl}${path}`, {
@@ -131,36 +129,32 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       redirect: "error",
       body,
-    }).catch((error: unknown) => {
+    }).catch(async (error: unknown) => {
       const seconds = ((performance.now() - from) / 1000).toFixed(1);
       if (!signal?.aborted) onFailure?.(`${path}: ${error instanceof Error ? error.name : "failed"} after ${seconds} s`);
       if (wasNeverSent(error)) {
-        reservation.settle(0);
+        await reservation.settle(0);
         throw new NeverSentError(PROBLEMS.down);
       }
       throw new SarvamProblem("down");
     });
     if (!response.ok) {
-      reservation.settle(0);
+      await reservation.settle(0);
       onFailure?.(`${path}: status ${response.status}`);
       throw new SarvamProblem(response.status === 401 || response.status === 403 ? "key" : "down");
     }
     const parsed = answer.safeParse(await response.json().catch(() => null));
     onLatency?.(kind, performance.now() - from);
     if (!parsed.success) throw new SarvamProblem("answer");
-    if (cost) reservation.settle(cost(parsed.data));
+    if (cost) await reservation.settle(cost(parsed.data));
     return parsed.data;
   }
 
   async function once<T>(name: string, shape: z.ZodType<T>, pay: () => Promise<T>): Promise<T> {
-    const path = join(saved, `${name}.json`);
-    if (existsSync(path)) {
-      const before = shape.safeParse(JSON.parse(readFileSync(path, "utf8")));
-      if (before.success) return before.data;
-    }
+    const before = shape.safeParse(saved.read(name));
+    if (before.success) return before.data;
     const fresh = await pay();
-    mkdirSync(saved, { recursive: true });
-    writeFileSync(path, JSON.stringify(fresh));
+    saved.write(name, fresh);
     return fresh;
   }
 
@@ -222,9 +216,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     },
 
     savedLine(line: Line): Sound | null {
-      const path = join(saved, `${lineName(line)}.json`);
-      if (!existsSync(path)) return null;
-      const before = spokenAnswer.safeParse(JSON.parse(readFileSync(path, "utf8")));
+      const before = spokenAnswer.safeParse(saved.read(lineName(line)));
       return before.success ? soundFrom(before.data) : null;
     },
   };

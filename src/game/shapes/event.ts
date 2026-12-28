@@ -9,7 +9,7 @@ const ids = {
   turn: z.int().nonnegative(),
 };
 
-export const problemSchema = z.enum(["no_key", "key", "cap", "down", "answer", "unheard", "too_long", "no_voice", "call_lost", "no_save"]);
+export const problemSchema = z.enum(["no_key", "key", "cap", "down", "answer", "unheard", "too_long", "no_voice", "call_lost", "no_save", "busy", "no_calls", "day_over", "call_limit"]);
 export type Problem = z.infer<typeof problemSchema>;
 
 export const soundSchema = z.strictObject({ audio: z.string().min(1), mimeType: z.string().min(1) });

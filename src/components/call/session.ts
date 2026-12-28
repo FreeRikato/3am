@@ -2,7 +2,7 @@ import { isFull } from "@/game/rules/disk";
 import { MOST_SPEAKERS } from "@/game/rules/team";
 import { sinceThePlayer } from "@/game/rules/talk";
 import { graphsPage } from "@/game/server/files";
-import type { GameEvent, GameState, Language, Outcome, Page, Teammate } from "@/game/shapes";
+import type { GameEvent, GameState, Language, Outcome, Page, Problem, Teammate } from "@/game/shapes";
 import { appOf, isRestart, planHands, restingHands, type Hands, type Move, type Plan, type Screen, type ScreenEvent, type Spot } from "./hands";
 import { openMicrophone, type Microphone } from "./microphone";
 import { PACE, pick } from "./pace";
@@ -18,6 +18,7 @@ const QUIET_BEFORE_HINT_MS = 30_000;
 const PAUSE_BEFORE_END_MS = 900;
 const SHORTEST_SECONDS = 0.35;
 const LONGEST_MS = 28_000;
+const TYPED_ONLY: ReadonlySet<Problem> = new Set(["no_key", "no_calls", "day_over", "call_limit"]);
 
 export type Caption = Pick<Extract<GameEvent, { type: "line" }>, "who" | "spokenIn" | "text" | "subtitle"> & { readonly isWaiting: boolean };
 export type Ending = { readonly outcome: Outcome; readonly stars: number; readonly points: number; readonly ringsAgainAtSeconds: number | null };
@@ -407,7 +408,7 @@ export function createCallSession(startsAt: string) {
             answered = true;
             show({
               problem: event.message,
-              free: view.free || event.problem === "no_key",
+              free: view.free || TYPED_ONLY.has(event.problem),
               canGoFree: event.problem === "cap" || event.problem === "key" || event.problem === "down",
             });
             break;

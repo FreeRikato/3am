@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { savedIn, type Saved } from "./saved";
 
 export const RUPEE_CAP = 100;
 export type Kind = "think" | "hear" | "speak";
@@ -25,9 +26,12 @@ export class CapReachedError extends Error {
 }
 
 type Spent = Record<Kind | "total" | "requests", number>;
-export type Reservation = { settle(rupees: number): void };
+export type Reservation = { settle(rupees: number): void | Promise<void> };
 export type Purse = {
-  readonly folder: string;
+  readonly saved: Saved;
+  reserve(kind: Kind, rupees: number): Reservation | Promise<Reservation>;
+};
+export type FilePurse = Omit<Purse, "reserve"> & {
   readonly cap: number;
   spent(): Spent;
   reserve(kind: Kind, rupees: number): Reservation;
@@ -35,7 +39,7 @@ export type Purse = {
 
 type PurseOptions = { readonly folder?: string; readonly cap?: number };
 
-export function openPurse({ folder = join(homedir(), ".3am"), cap = RUPEE_CAP }: PurseOptions = {}): Purse {
+export function openPurse({ folder = join(homedir(), ".3am"), cap = RUPEE_CAP }: PurseOptions = {}): FilePurse {
   const book = join(folder, "purse.txt");
   mkdirSync(folder, { recursive: true });
 
@@ -55,7 +59,7 @@ export function openPurse({ folder = join(homedir(), ".3am"), cap = RUPEE_CAP }:
   }
 
   return {
-    folder,
+    saved: savedIn(join(folder, "saved")),
     cap,
     spent,
     reserve(kind, rupees) {
@@ -69,7 +73,7 @@ export function openPurse({ folder = join(homedir(), ".3am"), cap = RUPEE_CAP }:
   };
 }
 
-export function purseReport(purse: Purse): string {
+export function purseReport(purse: FilePurse): string {
   const { think, hear, speak, total, requests } = purse.spent();
   const show = (rupees: number) => `₹${rupees.toFixed(2)}`;
   return `Sarvam spend: ${show(total)} of ${show(purse.cap)} (thinking ${show(think)}, hearing ${show(hear)}, speaking ${show(speak)}, ${requests} requests)`;

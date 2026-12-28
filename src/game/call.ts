@@ -1,5 +1,6 @@
 import "server-only";
 import type { Brain } from "@/game/brain";
+import { CALLS_PER_PERSON } from "@/game/online/limits";
 import { createGame } from "@/game/play";
 import { SarvamProblem } from "@/game/sarvam/client";
 import type { PretendServer } from "@/game/server";
@@ -34,6 +35,10 @@ const messages: Record<Problem, string> = {
   no_voice: "The voice did not come through. Read the line and keep going.",
   call_lost: "The call dropped. Hang up and start again.",
   no_save: "That moment is gone. You can still play again.",
+  busy: "The line is busy. Try again in a minute.",
+  no_calls: `You have used your ${CALLS_PER_PERSON} free calls for today. ${FREE_WAY}`,
+  day_over: `Today's free calls are all used up. New ones open at midnight, India time. ${FREE_WAY}`,
+  call_limit: `This call has used all its free turns. ${FREE_WAY}`,
 };
 
 type DeskParts = {
@@ -134,6 +139,7 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
   }
 
   return {
+    refuse: problemEvent,
     async *answer(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
       try {
         yield* route(order, signal);
@@ -145,3 +151,5 @@ export function createCallDesk({ level, brain, voice, server, store, notice }: D
     },
   };
 }
+
+export type CallDesk = ReturnType<typeof createCallDesk>;

@@ -6,26 +6,46 @@
 
 ```mermaid
 flowchart LR
-    Visitor --> Limit{"Free call left?"}
-    Limit -->|"Yes"| Mine["Our Sarvam key"]
-    Limit -->|"No"| Own["Their own key, never saved"]
-    Mine --> Play["Play"]
-    Own --> Play
+    Visitor --> Money{"Money left today?"}
+    Money -->|"No"| Typed["Typed play, costs nothing"]
+    Money -->|"Yes"| Line{"Line free?"}
+    Line -->|"No"| Busy["Try again in a minute"]
+    Line -->|"Yes"| Calls{"Under 5 calls today?"}
+    Calls -->|"No"| Typed
+    Calls -->|"Yes"| Play["Play on our Sarvam key"]
 ```
+
+## Limits
+
+They all sit in `src/game/online/limits.ts`.
+
+| Limit | Value |
+|---|---|
+| Calls per person a day | 5 |
+| Money a day, for everyone together | ₹50 |
+| Money in total | ₹500 |
+| Players at once | 4 |
+| Turns in one call, going back included | 40 |
+| Turns a minute in one call | 12 |
+
+A person is a random cookie. Clearing it gives five more calls, so the money caps are what protect the credits. No network address is read or stored.
 
 ## How
 
-1. Move saves to Upstash, and accept a turn only if its number is the next one.
-2. Count calls per visitor, per network and for everyone together. The total cap is the one that protects the credits.
-3. Limit recording length, message size and call length.
-4. Pass a visitor's own key through for that call only, and strip keys from error messages.
-5. Show a kind message when the free calls run out.
+1. The online parts switch on when `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and `PUBLIC_HOST` are set. Without them, only this machine can use the route.
+2. Saves and spending live in Upstash. Saves are dropped after a day.
+3. The cost is reserved before each Sarvam request, so many at once can't pass the cap.
+4. Players' recordings are heard and never kept.
+5. The lines everyone hears are already recorded in `src/levels/voices`. `bun run record:lines` refreshes them.
+6. Only the game's own page can use the route.
+
+Playing with your own key is left out: nobody needs it to play, and it means handling strangers' keys.
 
 ## Done when
 
-- The public link checks pass in a private window with no key.
-- Extra calls are refused at the cap, including many at once.
-- A call survives a server restart.
-- A search of logs, saves and pages finds no key.
+- The public link checks pass in a private window with no key. Not run yet.
+- Extra calls are refused at the cap, including many at once. Checked against a pretend database.
+- A call survives a server restart. Checked against a pretend database.
+- A search of answers, logs and saves finds no key. Checked with a pretend key.
 
 Before: [4. Team and ending](4-team-and-ending.md). Next: [6. Reasons to return](6-reasons-to-return.md)

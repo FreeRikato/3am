@@ -8,6 +8,7 @@ import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
 import { languageSchema } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
+import { openOnline } from "@/game/online";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
 import { level1 } from "@/levels/level-1";
@@ -28,7 +29,8 @@ const MAX_AUDIO_BYTES = 1_100_000;
 
 const pretend = process.env.PRETEND_SARVAM === "1";
 const key = process.env.SARVAM_API_KEY;
-const parts = { level: level1, server: pretendServer, store: createMemoryStore() };
+const online = openOnline(process.env);
+const parts = { level: level1, server: pretendServer, store: online?.store ?? createMemoryStore() };
 
 function openDesks() {
   if (pretend) {
@@ -39,7 +41,7 @@ function openDesks() {
     const desk = createCallDesk({ ...parts, brain: keywordBrain, voice: silentVoice, notice: "no_key" });
     return { desk, freeDesk: desk };
   }
-  const sarvam = createSarvam({ key, purse: openPurse(), baseUrl: process.env.SARVAM_BASE_URL, onFailure: (what) => console.warn(`Sarvam ${what}`) });
+  const sarvam = createSarvam({ key, purse: online?.purse ?? openPurse(), baseUrl: process.env.SARVAM_BASE_URL, onFailure: (what) => console.warn(`Sarvam ${what}`) });
   const voice = createSarvamVoice(sarvam);
   const savedOnly = { ...silentVoice, saved: voice.saved, speak: async (line: Parameters<typeof voice.saved>[0]) => voice.saved(line) };
   return {
@@ -49,6 +51,8 @@ function openDesks() {
 }
 
 const { desk, freeDesk } = openDesks();
+
+const answer = ({ order, free: isFree }: Ask, signal: AbortSignal) => (isFree ? freeDesk : desk).answer(order, signal);
 
 const isLocal = (request: Request): boolean => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(request.headers.get("host") ?? "");
 
@@ -76,12 +80,13 @@ async function readTyped(request: Request): Promise<Ask | null> {
 export async function POST(request: Request) {
   const type = request.headers.get("content-type") ?? "";
   const isWav = type === "audio/wav";
-  if (!isLocal(request) || !(isWav || type.startsWith("application/json"))) {
-    return Response.json({ message: "Only on this machine for now" }, { status: 403 });
+  if (!(online ? online.isOurs(request) : isLocal(request)) || !(isWav || type.startsWith("application/json"))) {
+    return Response.json({ message: "Only from the game itself" }, { status: 403 });
   }
   const ask = isWav ? await readSpoken(request) : await readTyped(request);
   if (!ask) return Response.json({ message: "That is not a turn" }, { status: 400 });
-  const events = (ask.free ? freeDesk : desk).answer(ask.order, request.signal);
+  const visit = online?.visitOf(request);
+  const events = online && visit ? online.answer({ ...ask, visitor: visit.visitor, desk, freeDesk, signal: request.signal }) : answer(ask, request.signal);
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -93,5 +98,5 @@ export async function POST(request: Request) {
       await events.return(undefined);
     },
   });
-  return new Response(body, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
+  return new Response(body, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", ...(visit ? { "set-cookie": visit.cookie } : {}) } });
 }

@@ -27,10 +27,8 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 ## Not built, or only partly
 
-- Saves are in memory only, so a restart ends every call and empties Rewind.
-- `bun run dev` and `bun run start` listen on 127.0.0.1, so nobody else on the network can open the game. The route still trusts the Host header, and it has no limit per visitor, so it must not go online as it is. The purse still stops the spending.
+- The [public link](phases/5-public-link.md) is built but not online. On this machine, saves are in memory only, so a restart ends every call and empties Rewind.
 - The skill card covers one call. Nothing is kept between calls.
-- The customer notes are read from `src/levels/notes` while the game runs, so [phase 5](phases/5-public-link.md) has to include that folder when it goes online.
 - There is no leaderboard.
 
 ## Scores

@@ -97,6 +97,6 @@ To rewind, the browser sends the old call and the turn. The server copies the sa
 - A yes typed before his question was shown is not sent.
 - Game time passes only when code is given a number of minutes. Waiting for the AI is not counted.
 - Scores are worked out on our server. The browser never sends one.
-- A visitor's own key is passed through for that call, and never saved or logged.
+- Players' recordings are never kept online.
 
-The engine was built in [phase 2](phases/2-engine.md). Voice and the Mac came in [phase 3](phases/3-selvams-call.md). Limits for each visitor and visitors' own keys come later. It is tested by [the checks](verification.md).
+The engine was built in [phase 2](phases/2-engine.md). Voice and the Mac came in [phase 3](phases/3-selvams-call.md). Online saves and limits came in [phase 5](phases/5-public-link.md). It is tested by [the checks](verification.md).
