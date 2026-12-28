@@ -10,7 +10,7 @@ import { createRedisStore } from "./store";
 
 const COOKIE = "visitor";
 const COOKIE_RULES = `Path=/; Max-Age=${365 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Strict`;
-const settingsSchema = z.object({ UPSTASH_REDIS_REST_URL: z.url(), UPSTASH_REDIS_REST_TOKEN: z.string().min(1), PUBLIC_HOST: z.string().min(1) });
+const settingsSchema = z.object({ KV_REST_API_URL: z.url(), KV_REST_API_TOKEN: z.string().min(1), PUBLIC_HOST: z.string().min(1) });
 
 type Visiting = {
   readonly order: CallOrder;
@@ -22,8 +22,8 @@ type Visiting = {
 };
 
 export function openOnline(env: Readonly<Record<string, string | undefined>>) {
-  if (!env.UPSTASH_REDIS_REST_URL) return null;
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token, PUBLIC_HOST: publicHost } = settingsSchema.parse(env);
+  if (!env.KV_REST_API_URL) return null;
+  const { KV_REST_API_URL: url, KV_REST_API_TOKEN: token, PUBLIC_HOST: publicHost } = settingsSchema.parse(env);
   const redis = openRedis({ url, token });
   const purse = createSharedPurse({ redis });
   const door = createDoor({ redis, purse });

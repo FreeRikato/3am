@@ -99,7 +99,7 @@ Each one becomes a [check](verification.md) before it is fixed. They describe th
 
 ## Not tested yet
 
-- Running just-bash on Vercel
+- A call with real Sarvam on Vercel
 - A real person's voice, a real phone, Safari and noisy rooms
 - The Tamil and Hindi, by a native speaker
 - How Karthik's and Divya's voices sound to a person. They were picked by measuring pitch, not by ear

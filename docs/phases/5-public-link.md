@@ -32,7 +32,7 @@ A person is a random cookie. Clearing it gives five more calls, so the money cap
 
 ## How
 
-1. The online parts switch on when `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and `PUBLIC_HOST` are set. Without them, only this machine can use the route.
+1. The online parts switch on when `KV_REST_API_URL`, `KV_REST_API_TOKEN` and `PUBLIC_HOST` are set. Without them, only this machine can use the route.
 2. Saves and spending live in Upstash. Saves are dropped after a day.
 3. The cost is reserved before each Sarvam request, so many at once can't pass the cap.
 4. Players' recordings are heard and never kept.
@@ -44,8 +44,9 @@ Playing with your own key is left out: nobody needs it to play, and it means han
 ## Done when
 
 - The public link checks pass in a private window with no key. Not run yet.
-- Extra calls are refused at the cap, including many at once. Checked against a pretend database.
+- Extra calls are refused at the cap, including many at once. Checked on Vercel with the real database.
 - A call survives a server restart. Checked against a pretend database.
+- just-bash runs on Vercel. A whole game was won there with pretend voices.
 - A search of answers, logs and saves finds no key. Checked with a pretend key.
 
 Before: [4. Team and ending](4-team-and-ending.md). Next: [6. Reasons to return](6-reasons-to-return.md)

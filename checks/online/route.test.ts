@@ -28,8 +28,8 @@ beforeEach(() => {
   sentToSarvam = [];
   home = mkdtempSync(join(tmpdir(), "home-"));
   vi.stubEnv("HOME", home);
-  vi.stubEnv("UPSTASH_REDIS_REST_URL", database.url);
-  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", database.token);
+  vi.stubEnv("KV_REST_API_URL", database.url);
+  vi.stubEnv("KV_REST_API_TOKEN", database.token);
   vi.stubEnv("PUBLIC_HOST", HOST);
   vi.stubEnv("SARVAM_API_KEY", KEY);
   vi.stubEnv("SARVAM_BASE_URL", `http://127.0.0.1:${(sarvam.address() as AddressInfo).port}`);
@@ -120,7 +120,7 @@ describe("engine", () => {
   });
 
   test("without the database settings, only this machine gets in", async () => {
-    vi.stubEnv("UPSTASH_REDIS_REST_URL", undefined);
+    vi.stubEnv("KV_REST_API_URL", undefined);
     const { post } = await openBrowser();
     expect((await post(JSON.stringify(START))).status).toBe(403);
   });
