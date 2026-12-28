@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { Mac } from "@/components/mac/mac";
+import { Face } from "@/components/faces/face";
+import { moodOf, reactionTo, TEAM, type Moment, type Reaction } from "@/components/faces/feelings";
 import { hoursText } from "@/game/rules/hours";
 import type { GameState, Speaker, Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
@@ -20,7 +21,6 @@ type DeskProps = {
 const CAPTION_SIZES = ["36", "30", "25", "21", "18", "16"] as const;
 const NAMES: Record<Speaker, string> = { karthik: "Karthik", selvam: "Selvam", divya: "Divya", customer: "A customer" };
 const NOTE_LANGUAGES: Partial<Record<Caption["spokenIn"], string>> = { telugu: "Telugu", bengali: "Bengali", marathi: "Marathi" };
-const TEAM = ["selvam", "karthik", "divya"] as const;
 
 const speakerIn = ({ status, caption }: CallView): Speaker | null => (status === "speaking" && caption ? caption.who : null);
 
@@ -44,14 +44,33 @@ function doing(who: Teammate, speaker: Speaker | null): "speaking" | "playing a 
   return who === "divya" && speaker === "customer" ? "playing a note" : "on mute";
 }
 
-function People({ speaker }: { readonly speaker: Speaker | null }) {
+function useReaction(view: CallView): Reaction | null {
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const before = useRef<Moment>(view);
+  useEffect(() => {
+    const next = reactionTo(before.current, view);
+    before.current = view;
+    if (next) setReaction(next);
+  }, [view]);
+  useEffect(() => {
+    if (!reaction) return;
+    const timer = setTimeout(() => setReaction(null), reaction.milliseconds);
+    return () => clearTimeout(timer);
+  }, [reaction]);
+  return reaction;
+}
+
+function People({ view, session }: Pick<DeskProps, "view" | "session">) {
+  const speaker = view.teammateWaiting ?? speakerIn(view);
+  const reaction = useReaction(view);
   return (
     <aside aria-label="On the call" className="people">
       {TEAM.map((who) => {
         const now = doing(who, speaker);
+        const isSpeaking = now === "speaking";
         return (
           <figure key={who} data-who={who} data-live={now === "on mute" ? undefined : true} className="person">
-            <Image src={`/people/${who}.jpg`} alt="" fill sizes="210px" unoptimized priority draggable={false} />
+            <Face who={who} mood={reaction?.moods[who] ?? moodOf(who, view, speaker)} isSpeaking={isSpeaking} loudness={session.loudness} />
             <figcaption>
               {NAMES[who]}
               <span className={now === "playing a note" ? "block text-[15px] font-medium leading-none" : "sr-only"}>{now}</span>
@@ -313,7 +332,7 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
         <div className="laptop">
           <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} hands={view.hands} time={time} />
         </div>
-        <People speaker={view.teammateWaiting ?? speakerIn(view)} />
+        <People view={view} session={session} />
       </div>
       <ScreenInWords view={view} />
       <Captions view={view} />

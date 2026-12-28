@@ -55,10 +55,11 @@
 .laptop { width: var(--share); flex: none; overflow: hidden; border-radius: 14px; box-shadow: 0 20px 60px #0009, 0 0 0 1px #ffffff24; }
 .people { width: calc(var(--share) * var(--face)); flex: none; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--gap); }
 .person { position: relative; min-width: 0; border-radius: 14px; background: #14100f; }
-.person img { object-fit: cover; object-position: 50% 30%; border-radius: inherit; filter: brightness(.8); transition: filter .25s; }
+.person { overflow: hidden; }
+.face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; filter: brightness(.88); transition: filter .25s; }
 .person figcaption { position: absolute; inset: auto 8px 7px 11px; font-size: 19px; line-height: 1.1; font-weight: 700; text-shadow: 0 2px 8px #000; }
 .person[data-live] { outline: 3px solid #ffd76a; outline-offset: 2px; }
-.person[data-live] img { filter: none; }
+.person[data-live] .face { filter: none; }
 .voice { position: absolute; right: 10px; bottom: 11px; display: none; align-items: center; gap: 3px; height: 20px; }
 .person[data-live] .voice { display: flex; }
 .voice i { width: 4px; height: 100%; border-radius: 2px; background: #ffd76a; animation: voice .7s ease-in-out infinite alternate; }
@@ -129,7 +130,7 @@
   .laptop { border-radius: 0; }
   .people { width: 100%; height: 92px; padding-inline: 14px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .person figcaption { font-size: 17px; }
-  .person img { object-position: 50% 26%; }
+  .face { object-position: 50% 42%; }
   .facts { text-align: left; }
   .orders, .orders b { display: inline; font-size: 19px; line-height: 25px; }
   .captions { height: 100%; }

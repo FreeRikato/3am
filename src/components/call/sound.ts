@@ -8,6 +8,7 @@ export type Speaker = {
   isPlaying(): boolean;
   tap(kind: Tap, touch: number): void;
   ring(): () => void;
+  loudness(): number;
   stop(): void;
 };
 
@@ -18,6 +19,7 @@ const TAPS: Record<Tap, { readonly hertz: number; readonly seconds: number; read
   click: { hertz: 2700, seconds: 0.014, volume: 0.7 },
 };
 const NOISE_SECONDS = 0.1;
+const LOUDEST = 4;
 
 function noiseFor(audio: AudioContext): AudioBuffer {
   const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * NOISE_SECONDS), audio.sampleRate);
@@ -28,6 +30,10 @@ function noiseFor(audio: AudioContext): AudioBuffer {
 
 export function createSpeaker(audio: AudioContext): Speaker {
   const noise = noiseFor(audio);
+  const voice = audio.createAnalyser();
+  voice.fftSize = 512;
+  voice.connect(audio.destination);
+  const wave = new Float32Array(voice.fftSize);
   const taps = new Set<AudioBufferSourceNode>();
   let playing: { readonly source: AudioBufferSourceNode; readonly finish: () => void } | null = null;
   let asked = 0;
@@ -60,6 +66,10 @@ export function createSpeaker(audio: AudioContext): Speaker {
   return {
     stop,
     isPlaying: () => playing !== null,
+    loudness() {
+      voice.getFloatTimeDomainData(wave);
+      return Math.min(1, Math.sqrt(wave.reduce((sum, level) => sum + level * level, 0) / wave.length) * LOUDEST);
+    },
     tap(kind, touch) {
       const { hertz, seconds, volume } = TAPS[kind];
       const now = audio.currentTime;
@@ -86,7 +96,7 @@ export function createSpeaker(audio: AudioContext): Speaker {
       await new Promise<void>((finish) => {
         const source = audio.createBufferSource();
         source.buffer = buffer;
-        source.connect(audio.destination);
+        source.connect(voice);
         source.onended = () => {
           if (playing?.source === source) playing = null;
           finish();
