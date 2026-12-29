@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
-import { choiceOf, type StoryBrain, type StoryOrder } from "./brain";
+import { choiceOf, plainWords, type StoryBrain, type StoryOrder } from "./brain";
 import { genericChoices, type GenericChoice, type Story } from "./form";
 import { stepNamed, storyOf } from "./facts";
 
@@ -24,13 +24,30 @@ const MEANINGS: Record<GenericChoice, string> = {
   unclear: "words that make no sense",
 };
 
-const formFor = (story: Story) => z.strictObject({ steps: z.array(z.enum([...genericChoices, ...story.steps.map(({ id }) => id)])).min(1).max(3) });
+const MOST_ORDERS = 3;
+const formFor = (story: Story) =>
+  z.strictObject({ orders: z.array(z.strictObject({ words: z.string(), name: z.enum([...genericChoices, ...story.steps.map(({ id }) => id)]) })).min(1).max(MOST_ORDERS) });
+type Order = z.infer<ReturnType<typeof formFor>>["orders"][number];
+
+export function onlyWhatWasSaid(heard: string, orders: readonly Order[]): readonly Order[] {
+  let left = ` ${plainWords(heard)} `;
+  const said = orders.filter(({ words, name }, index) => {
+    const quote = ` ${plainWords(words)} `;
+    const at = quote.trim() === "" ? -1 : left.indexOf(quote);
+    if (at === -1 || orders.findIndex((other) => other.name === name) !== index) return false;
+    left = `${left.slice(0, at)} | ${left.slice(at + quote.length)}`;
+    return true;
+  });
+  return said.length > 0 ? said : orders.slice(0, 1);
+}
 
 const promptFor = (story: Story): string => `A player is on a phone call at 3 AM, helping three teammates fix a shop's app. The problem: ${story.title}. The player speaks Tamil, Hindi, English or a mix, and speech to text can misspell words.
-Pick what the player means from this list, as 1 to 3 names in the order they were said. Use one name for one order. Never add a step the player did not say.
+Pick what the player means from this list. Almost always the player says one thing, so write one order. Write a second only when the player clearly says two different things, such as "stop the retries and refund everyone". Never add an order for what should happen next.
+"words" is the exact part of the player's sentence that the name stands for, copied letter by letter. Two orders never share words.
 ${story.steps.map(({ id, about }) => `${id}: ${about}`).join("\n")}
 ${genericChoices.map((id) => `${id}: ${MEANINGS[id]}`).join("\n")}
-"Don't do it" is no, never the step. A question about a step is not an order to do it.`;
+"Don't do it" is no, never the step. A question about a step is not an order to do it.
+Answer as JSON on one line. If the player says "yes, do it", that is {"orders":[{"words":"yes, do it","name":"yes"}]}.`;
 
 function requestFor({ story, state, heard }: StoryOrder): string {
   const [first] = storyOf(state).waiting;
@@ -64,7 +81,7 @@ export function createSarvamStoryBrain({ sarvam }: { readonly sarvam: Pick<Sarva
     });
     const parsed = form.safeParse(parseJson(content));
     if (!parsed.success) throw new SarvamProblem("answer");
-    return [...new Set(parsed.data.steps)].map((id) => choiceOf(order.story, id));
+    return onlyWhatWasSaid(order.heard, parsed.data.orders).map(({ name }) => choiceOf(order.story, name));
   }
 
   return {

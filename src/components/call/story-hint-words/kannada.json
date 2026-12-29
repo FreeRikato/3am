@@ -1,10 +1,10 @@
 {
-  "Selvam, what is the app waiting for?": "Selvam, app ಯಾವುದಕ್ಕೋ wait ಮಾಡ್ತಿದೆ?",
+  "Selvam, what is the app waiting for?": "Selvam, app ಯಾವುದಕ್ಕೆ wait ಮಾಡ್ತಿದೆ?",
   "How many connections are in use?": "ಎಷ್ಟು connections use-ನಲ್ಲಿ ಇವೆ?",
   "What changed tonight?": "ಇವತ್ತು night ಏನು ಬದಲಾಯ್ತು?",
   "Undo the release": "ಆ release-ನ undo ಮಾಡು.",
   "Show me the payments": "Payments-ನ ನನಗೆ ತೋರಿಸು.",
   "Stop the retries": "Retries-ನ ನಿಲ್ಲಿಸು.",
-  "Make each payment count only once": "ಪ್ರತಿಯೊಂದು payment-ಉ ಒಂದು ಸಲ ಮಾತ್ರ count ಆಗಬೇಕು.",
+  "Make each payment count only once": "ಪ್ರತಿ payment ಒಂದೇ ಸಲ count ಆಗೋ ಹಾಗೆ ಮಾಡು",
   "When does the app try again?": "app ಯಾವಾಗ ಮತ್ತೆ try ಮಾಡುತ್ತೆ?"
 }

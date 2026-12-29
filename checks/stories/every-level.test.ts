@@ -2,8 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 import { choiceOf, keywordStoryBrain, stepIn } from "@/game/stories/brain";
 import { nextHint } from "@/game/stories/facts";
 import { storySchema, type Story } from "@/game/stories/form";
-import { createSarvamStoryBrain } from "@/game/stories/sarvam";
-import { agrees, startStory } from "@/game/stories/turn";
+import { createSarvamStoryBrain, onlyWhatWasSaid } from "@/game/stories/sarvam";
+import { agrees, startStory, takeStoryTurn } from "@/game/stories/turn";
 import { stories } from "@/levels/stories";
 import { HANG_UP, setUp } from "./helpers";
 
@@ -154,9 +154,9 @@ test("the paid brain may only pick names from the level's own list, and a bad an
   for (const story of all) {
     const state = startStory({ story, callId: "call-1", language: "tamil", hints: true });
     const [step] = story.steps;
-    const chat = vi.fn(async () => JSON.stringify({ steps: [step?.id] }));
+    const chat = vi.fn(async () => JSON.stringify({ orders: [{ words: "?", name: step?.id }] }));
     expect(await createSarvamStoryBrain({ sarvam: { chat } }).choose({ story, state, heard: "?" })).toEqual([{ kind: "step", step }]);
-    const bad = vi.fn(async () => JSON.stringify({ steps: ["drop_everything"] }));
+    const bad = vi.fn(async () => JSON.stringify({ orders: [{ words: "?", name: "drop_everything" }] }));
     expect(await createSarvamStoryBrain({ sarvam: { chat: bad } }).choose({ story, state, heard: "?" })).toEqual([{ kind: "generic", id: "unclear" }]);
     expect(bad).toHaveBeenCalledTimes(2);
   }
@@ -178,4 +178,23 @@ test("the free brain understands the small questions", async () => {
     expect(await idsFor("Are orders coming in?")).toEqual(["customers"]);
     expect(await idsFor("blorp")).toEqual(["unclear"]);
   }
+});
+
+test("a step the player never said is dropped, and two real orders both stay", () => {
+  const yes = { words: "हाँ, कर दो", name: "yes" } as const;
+  expect(onlyWhatWasSaid("हाँ, कर दो।", [yes, { words: "हाँ, कर दो", name: "count_once" }, { words: "", name: "problem" }])).toEqual([yes]);
+  const both = [{ words: "Stop the retries", name: "stop_retries" }, { words: "refund everyone", name: "refund_everyone" }];
+  expect(onlyWhatWasSaid("Stop the retries and refund everyone", both)).toEqual(both);
+  const misheard = { words: "retries band karo", name: "stop_retries" };
+  expect(onlyWhatWasSaid("retry बंद करो।", [misheard, { words: "yes", name: "yes" }])).toEqual([misheard]);
+});
+
+test.each(all)("$id: a fix that just ran is not asked about again in the same breath", (story) => {
+  const fix = story.steps.find(({ kind, results }) => kind === "real_fix" && results.some(({ asks }) => asks !== null));
+  if (!fix) throw new Error("No real fix");
+  const started = startStory({ story, callId: "call-1", language: "english", hints: true });
+  const asked = takeStoryTurn({ story, state: started, turn: 1, heard: "do the fix", choices: [{ kind: "step", step: fix }] });
+  expect(asked.state.pendingYes).toHaveLength(1);
+  const done = takeStoryTurn({ story, state: asked.state, turn: 2, heard: "yes", choices: [{ kind: "generic", id: "yes" }, { kind: "step", step: fix }, { kind: "generic", id: "yes" }] });
+  expect(done.state.pendingYes).toHaveLength(0);
 });
