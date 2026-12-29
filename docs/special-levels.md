@@ -25,6 +25,14 @@ flowchart LR
 
 ## Bring your own outage
 
-Paste a write-up of a real crash, and it becomes a level through the same form and the same check. Link to public write-ups instead of copying their text.
+Paste up to 1,500 characters about a real crash, and it becomes a level through the same form and the same check. The pasted text goes to the AI as data and is not kept. The screen says not to paste secrets.
+
+## How a level is made
+
+- The AI (Sarvam 105B) fills a small form: the cause, three looks, a tempting fix and a real fix. Code turns it into a level, and picks every command.
+- The level is used only if its own hints win it, in the first call and after a second call.
+- After two bad forms, the player gets a handmade level and is told so.
+- Made levels speak Tamil, Hindi or English. They have no leaderboard, challenge link or share button.
+- Online, each person can make one a day, and the cost comes out of the shared daily money.
 
 See [the level check](verification.md#5-level-check) for what "passes" means.

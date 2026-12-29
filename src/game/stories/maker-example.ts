@@ -5,7 +5,7 @@ import type { LevelMaker } from "./maker";
 
 type Three = Readonly<Record<MainLanguage, string>>;
 
-export function pretendDraft(language: MainLanguage): Omit<MadeForm, "language"> {
+export function exampleDraft(language: MainLanguage): Omit<MadeForm, "language"> {
   const say = (words: Three) => ({ english: words.english, spoken: words[language] });
   return {
     title: "Payments fail after midnight",
@@ -49,4 +49,4 @@ export function pretendDraft(language: MainLanguage): Omit<MadeForm, "language">
   };
 }
 
-export const pretendMaker: LevelMaker = { make: async ({ language }) => ({ language, ...pretendDraft(language) }) };
+export const pretendMaker: LevelMaker = { make: async ({ language }) => ({ language, ...exampleDraft(language) }) };

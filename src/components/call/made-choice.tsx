@@ -29,7 +29,7 @@ function OwnOutage({ view, session }: { readonly view: CallView; readonly sessio
           <h2 id="own-outage" className="text-[29px] font-extrabold leading-none">Bring your own outage</h2>
           <label className="grid gap-1 text-[17px] font-medium">
             What broke, and what fixed it?
-            <textarea name="outage" required minLength={SHORTEST_OUTAGE} maxLength={LONGEST_OUTAGE} rows={7} autoComplete="off" className="resize-none rounded-[12px] bg-white px-4 pb-2 pt-3 text-[18px] font-medium leading-snug text-[#17201f]" />
+            <textarea name="outage" required minLength={SHORTEST_OUTAGE} maxLength={LONGEST_OUTAGE} rows={7} autoComplete="off" className="w-full min-w-0 resize-none rounded-[12px] bg-white px-4 pb-2 pt-3 text-[18px] font-medium leading-snug text-[#17201f]" />
           </label>
           <p className="text-[17px] font-semibold leading-snug text-[#ffd76a]">Don’t paste passwords, keys, names or private data. The text goes to Sarvam AI to make the level, and we don’t keep it.</p>
           <div className="flex gap-3">
@@ -55,7 +55,7 @@ export function MadeChoice({ view, session }: { readonly view: CallView; readonl
         <OwnOutage view={view} session={session} />
       </div>
       <p role="status" className="mt-2 max-w-md text-[17px] font-semibold leading-tight text-[#ffd76a] empty:hidden">
-        {view.making ? "Making a new level. This can take half a minute." : view.note}
+        {view.making ? "Making a new level. This can take a few seconds." : view.note}
       </p>
     </div>
   );
