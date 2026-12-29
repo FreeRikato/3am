@@ -12,6 +12,7 @@ const PAUSE_BEFORE_RETRY_MS = 400;
 const NEVER_SENT = new Set(["EADDRNOTAVAIL", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"]);
 const causeSchema = z.object({ cause: z.object({ code: z.string() }) });
 const KEYTERMS = ["Karthik", "Selvam", "Divya", "client", "customers", "disk", "logs", "debug logging", "release", "restart", "server", "orders", "delete", "GB"];
+const isNewTerm = (name: string): boolean => !KEYTERMS.some((term) => term.toLowerCase() === name.toLowerCase());
 
 type ProblemKind = "cap" | "key" | "down" | "answer";
 const PROBLEMS: Record<ProblemKind, string> = {
@@ -192,7 +193,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
         body.append("model", HEARING_MODEL);
         body.append("mode", "codemix");
         body.append("language_code", language);
-        body.append("keyterms", JSON.stringify([...KEYTERMS, ...names]));
+        body.append("keyterms", JSON.stringify([...KEYTERMS, ...names.filter(isNewTerm)]));
         return ask({ kind: "hear", path: "/speech-to-text", body, signal, estimate: costOfHearing(seconds), answer: heardAnswer });
       });
       return (transcript ?? "").trim();

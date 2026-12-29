@@ -142,6 +142,19 @@ describe("engine", () => {
     });
   });
 
+  test("a renamed team never sends a word to expect twice", async () => {
+    const sent: unknown[] = [];
+    const hears = async (_: string, { body }: RequestInit) => {
+      if (body instanceof FormData) sent.push(JSON.parse(String(body.get("keyterms"))));
+      return Response.json({ transcript: "ok" });
+    };
+    const voice = createSarvamVoice(createSarvam({ key: "k", purse: newPurse(), fetch: hears }));
+    await voice.hear({ audio: tone(1), seconds: 1, language: "tamil", names: ["Karthik", "selvam", "Meena"] });
+    const words = z.array(z.string()).parse(sent[0]).map((word) => word.toLowerCase());
+    expect(words).toContain("meena");
+    expect(new Set(words).size).toBe(words.length);
+  });
+
   test("Karthik always speaks English and Divya always Hindi, each in their own voice", async () => {
     const sent: unknown[] = [];
     const sarvam = createSarvam({ key: "k", purse: newPurse(), fetch: async (_, init) => (sent.push(JSON.parse(String(init.body))), Response.json({ audios: ["AAAA"] })) });
