@@ -43,7 +43,7 @@ Playing with your own key is left out: nobody needs it to play, and it means han
 
 ## Done when
 
-- The public link checks pass in a private window with no key. Not run yet.
+- The public link checks pass in a private window with no key. Checked on the live link: whole calls on levels 1 and 2, and a made level.
 - Extra calls are refused at the cap, including many at once. Checked on Vercel with the real database.
 - A call survives a server restart. Checked against a pretend database.
 - just-bash runs on Vercel. A whole game was won there with pretend voices.
