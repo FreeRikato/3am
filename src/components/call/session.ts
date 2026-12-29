@@ -9,6 +9,7 @@ import { PACE, pick } from "./pace";
 import { randomFrom, seedOf } from "./random";
 import { readAhead } from "./read-ahead";
 import { askServer, type Ask } from "./server";
+import { askForLevel } from "./made-server";
 import { keepNames, keptNames } from "./team-names";
 import { createSpeaker, type Speaker, type Tap } from "./sound";
 
@@ -34,6 +35,9 @@ export type CallView = {
   readonly names: TeamNames;
   readonly hints: boolean;
   readonly levelId: string | undefined;
+  readonly madeId: string | null;
+  readonly making: boolean;
+  readonly note: string | null;
   readonly part: 1 | 2;
   readonly ringsAtSeconds: number;
   readonly free: boolean;
@@ -61,6 +65,9 @@ const asleep: CallView = {
   names: OUR_NAMES,
   hints: true,
   levelId: undefined,
+  madeId: null,
+  making: false,
+  note: null,
   part: 1,
   ringsAtSeconds: 0,
   free: false,
@@ -97,6 +104,7 @@ export function createCallSession(startsAt: string) {
   let microphone: Microphone | null = null;
   let stopRinging = () => {};
   let request = new AbortController();
+  let makeRequest = new AbortController();
   let current = 0;
   let quietTimer: ReturnType<typeof setTimeout> | undefined;
   let longestTimer: ReturnType<typeof setTimeout> | undefined;
@@ -508,7 +516,19 @@ export function createCallSession(startsAt: string) {
   const actions = {
     choose(change: Partial<Pick<CallView, "language" | "hints" | "names" | "levelId">>) {
       if (change.names) keepNames(change.names);
-      show(change);
+      if (change.levelId === undefined) return show(change);
+      makeRequest.abort();
+      show({ ...change, madeId: null, making: false, note: null });
+    },
+
+    async make(outage?: string) {
+      if (view.phase !== "ringing" || view.part === 2 || view.making) return;
+      makeRequest = new AbortController();
+      const { signal } = makeRequest;
+      show({ making: true, note: null, problem: null });
+      const answer = await askForLevel({ language: view.language, outage }, signal);
+      if (signal.aborted) return;
+      show({ making: false, ...answer });
     },
 
     async wake() {
@@ -522,20 +542,20 @@ export function createCallSession(startsAt: string) {
     },
 
     async pickUp() {
-      if (view.phase !== "ringing") return;
+      if (view.phase !== "ringing" || view.making) return;
       stopRinging();
       stopRinging = () => {};
       lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
       show({ phase: "connecting", problem: null });
       void openMic();
-      const { language, hints, names, levelId, state, free, part } = view;
+      const { language, hints, names, levelId, madeId, state, free, part } = view;
       releasedAt = 0;
       silence = "none";
       teamLinesSaid = new Set();
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
       onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", hands: restingHands, free: false, state: null });
-      return follow({ do: "start", language, hints, levelId, ...(names === OUR_NAMES ? {} : { names }) });
+      return follow({ do: "start", language, hints, ...(madeId === null ? { levelId } : { madeId }), ...(names === OUR_NAMES ? {} : { names }) });
     },
 
     startTalking() {
@@ -601,9 +621,9 @@ export function createCallSession(startsAt: string) {
     },
 
     playAgain() {
-      const { language, hints, names, levelId } = view;
+      const { language, hints, names, levelId, madeId } = view;
       cancelAll();
-      show({ ...asleep, language, hints, names, levelId });
+      show({ ...asleep, language, hints, names, levelId, madeId });
       startRinging(1);
     },
 
@@ -611,6 +631,7 @@ export function createCallSession(startsAt: string) {
 
     leave() {
       cancelAll();
+      makeRequest.abort();
       closeMic();
     },
   };

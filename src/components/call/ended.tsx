@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Board } from "./board";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
-import { storyEnding } from "./level-words";
+import { MADE, storyEnding } from "./level-words";
 import { ShareScore } from "./share";
 import type { CallReview, CallSession, CallView, Ending } from "./session";
 
@@ -107,7 +107,7 @@ export function Ended({ view, session, startsAt }: EndedProps) {
             <button type="button" onClick={session.playAgain} className="talk h-[62px] rounded-full px-9 pt-1">
               Play again
             </button>
-            {ending ? <ShareScore language={view.language} ending={ending} /> : null}
+            {ending && view.levelId !== MADE ? <ShareScore language={view.language} ending={ending} /> : null}
           </div>
           <p role="alert" className="mt-3 text-[20px] font-semibold text-[#ffb9a3]">{problem}</p>
           <p role="status" className="text-[20px] font-semibold text-[#ffd76a]">{view.phase === "rewinding" ? "Going back" : ""}</p>
@@ -129,7 +129,7 @@ export function Ended({ view, session, startsAt }: EndedProps) {
         <div className="review">
           <Report report={review.report} />
           <SkillCard skills={review.skills} />
-          <Board key={review.callId} callId={review.callId} />
+          {view.levelId === MADE ? null : <Board key={review.callId} callId={review.callId} />}
           <Timeline moments={review.moments} view={view} session={session} startsAt={startsAt} />
         </div>
       ) : null}

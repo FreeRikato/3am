@@ -5,6 +5,7 @@ import type { GameEvent } from "@/game/shapes";
 import { createBoard, createCallMarks } from "./board";
 import { createDoor } from "./door";
 import { LEVELS } from "./levels";
+import { createMadeShelf } from "./made";
 import { createSharedPurse } from "./purse";
 import { openRedis } from "./redis";
 import { createRedisStore } from "./store";
@@ -63,6 +64,7 @@ export function openOnline(env: Readonly<Record<string, string | undefined>>) {
     store,
     board: createBoard({ redis, store, levels: LEVELS, owns: door.owns }),
     purse,
+    made: createMadeShelf({ redis }),
     isOurs(request: Request): boolean {
       const origin = request.headers.get("origin");
       return request.headers.get("host") === publicHost && origin !== null && URL.canParse(origin) && new URL(origin).host === publicHost;

@@ -57,6 +57,7 @@ export type ChatInput = Cancel & {
   readonly messages: readonly { readonly role: "system" | "user"; readonly content: string }[];
   readonly temperature: number;
   readonly maxTokens: number;
+  readonly timeoutMs?: number;
   readonly schema?: { readonly name: string; readonly schema: object };
 };
 export type Clip = Cancel & { readonly audio: Uint8Array<ArrayBuffer>; readonly seconds: number; readonly language: string; readonly names?: readonly string[] };
@@ -75,6 +76,7 @@ type Request<T> = Cancel & {
   readonly path: string;
   readonly body: string | FormData;
   readonly estimate: number;
+  readonly timeoutMs?: number;
   readonly answer: z.ZodType<T>;
   readonly cost?: (answer: T) => number;
 };
@@ -118,12 +120,12 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
     });
   }
 
-  async function askOnce<T>({ kind, path, body, estimate, answer, cost, signal }: Request<T>): Promise<T> {
+  async function askOnce<T>({ kind, path, body, estimate, answer, cost, timeoutMs = TIMEOUT_MS, signal }: Request<T>): Promise<T> {
     await takeTurn();
     signal?.throwIfAborted();
     const reservation = await reserve(kind, estimate);
     const from = performance.now();
-    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(timeoutMs);
     const response = await send(`${baseUrl}${path}`, {
       method: "POST",
       headers: { "api-subscription-key": key, ...(typeof body === "string" ? { "content-type": "application/json" } : {}) },
@@ -163,7 +165,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
   const soundFrom = ({ audios }: z.infer<typeof spokenAnswer>): Sound => ({ audio: audios[0] ?? "", mimeType: "audio/mpeg" });
 
   return {
-    async chat({ messages, temperature, maxTokens, schema, signal }: ChatInput): Promise<string> {
+    async chat({ messages, temperature, maxTokens, timeoutMs, schema, signal }: ChatInput): Promise<string> {
       const body = JSON.stringify({
         model: CHAT_MODEL,
         temperature,
@@ -175,6 +177,7 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
         kind: "think",
         path: "/v2/chat/completions",
         body,
+        timeoutMs,
         signal,
         estimate: costOfThinking({ promptTokens: mayTakeTokens(body), completionTokens: maxTokens }),
         answer: chatAnswer,

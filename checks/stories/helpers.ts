@@ -3,6 +3,7 @@ import { keywordBrain } from "@/game/brain/fake";
 import { createCallDesk, type CallOrder } from "@/game/call";
 import { pretendServer } from "@/game/server";
 import { gameEventSchema, type GameEvent, type GameState, type Language } from "@/game/shapes";
+import type { MadeForm } from "@/game/shapes/made";
 import { keywordStoryBrain, type StoryBrain } from "@/game/stories/brain";
 import type { Story } from "@/game/stories/form";
 import { createMemoryStore } from "@/game/store";
@@ -10,12 +11,13 @@ import { pretendVoice } from "@/game/voice/fake";
 import { level1 } from "@/levels/level-1";
 
 export const HANG_UP = "hang up";
+export const MADE_ID = "made-1";
 type Review = Extract<GameEvent, { type: "review" }>;
 type Ended = Extract<GameEvent, { type: "ended" }>;
 
-export function setUp(story: Story, { storyBrain = keywordStoryBrain, language = "english" }: { readonly storyBrain?: StoryBrain; readonly language?: Language } = {}) {
+export function setUp(story: Story, { storyBrain = keywordStoryBrain, language = "english", made }: { readonly made?: MadeForm; readonly storyBrain?: StoryBrain; readonly language?: Language } = {}) {
   const store = createMemoryStore();
-  const desk = createCallDesk({ level: level1, brain: keywordBrain, storyBrain, voice: pretendVoice, server: pretendServer, store });
+  const desk = createCallDesk({ level: level1, brain: keywordBrain, storyBrain, voice: pretendVoice, server: pretendServer, store, readMade: async (madeId) => (madeId === MADE_ID ? (made ?? null) : null) });
   const latest = async (callId = "call-1"): Promise<GameState> => {
     const state = await store.load({ callId });
     if (!state) throw new Error("No save");
@@ -28,7 +30,7 @@ export function setUp(story: Story, { storyBrain = keywordStoryBrain, language =
   };
   async function play(orders: readonly string[], callId = "call-1") {
     const events: GameEvent[] = [];
-    if (!(await store.load({ callId }))) events.push(...(await ask({ do: "start", callId, language, hints: true, levelId: story.id })));
+    if (!(await store.load({ callId }))) events.push(...(await ask({ do: "start", callId, language, hints: true, ...(story.id === "made" ? { madeId: MADE_ID } : { levelId: story.id }) })));
     for (const text of orders) {
       if ((await latest(callId)).outcome === "second_call") events.push(...(await ask({ do: "pick_up_again", callId })));
       const state = await latest(callId);

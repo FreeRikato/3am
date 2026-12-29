@@ -11,6 +11,7 @@ import { createSarvamStoryBrain } from "@/game/stories/sarvam";
 import { openOnline } from "@/game/online";
 import { createCallMarks } from "@/game/online/board";
 import { isLocal, openLocal } from "@/game/online/local";
+import { createMadeShelf } from "@/game/online/made";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
 import { level1 } from "@/levels/level-1";
@@ -19,7 +20,7 @@ const callId = z.uuid();
 const turn = z.int().positive();
 const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional(), levelId: levelIdSchema.optional() }),
+  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional(), levelId: levelIdSchema.optional(), madeId: z.uuid().optional() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
   z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
@@ -34,7 +35,7 @@ const key = process.env.SARVAM_API_KEY;
 const online = openOnline(process.env);
 const local = openLocal();
 const marks = createCallMarks(local);
-const parts = { level: level1, server: pretendServer, store: online?.store ?? local.store };
+const parts = { level: level1, server: pretendServer, store: online?.store ?? local.store, readMade: (online?.made ?? createMadeShelf(local)).read };
 
 function openDesks() {
   if (pretend) {

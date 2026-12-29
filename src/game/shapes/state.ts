@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { actionNames, actionSchema } from "./form";
+import { madeFormSchema } from "./made";
 import { teamNamesSchema } from "./names";
 import { noteSchema } from "./notes";
 import { storyStateSchema } from "./story";
@@ -60,5 +61,6 @@ export const gameStateSchema = z.strictObject({
   }),
   rewoundFrom: z.strictObject({ callId: z.string().min(1), turn }).nullable(),
   story: storyStateSchema.optional(),
+  made: madeFormSchema.optional(),
 });
 export type GameState = z.infer<typeof gameStateSchema>;
