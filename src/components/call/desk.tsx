@@ -5,8 +5,9 @@ import { Mac } from "@/components/mac/mac";
 import { Face } from "@/components/faces/face";
 import { moodOf, reactionTo, TEAM, type Moment, type Reaction } from "@/components/faces/feelings";
 import { hoursText } from "@/game/rules/hours";
-import type { GameState, Speaker, Teammate } from "@/game/shapes";
+import { withTheirNames, type GameState, type Speaker, type Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
+import { hintIn } from "./hint-words";
 import { LANGUAGE_CODES } from "./language";
 import { TalkIcon, HangUpIcon, KeyboardIcon } from "./icons";
 import { nextStep } from "./next-step";
@@ -20,7 +21,7 @@ type DeskProps = {
 };
 
 const CAPTION_SIZES = ["36", "30", "25", "21", "18", "16"] as const;
-const NAMES: Record<Speaker, string> = { karthik: "Karthik", selvam: "Selvam", divya: "Divya", customer: "A customer" };
+const nameOf = ({ names }: Pick<CallView, "names">, speaker: Speaker): string => (speaker === "customer" ? "A customer" : names[speaker]);
 const NOTE_LANGUAGES: Partial<Record<Caption["spokenIn"], string>> = { telugu: "Telugu", bengali: "Bengali", marathi: "Marathi" };
 
 const speakerIn = ({ status, caption }: CallView): Speaker | null => (status === "speaking" && caption ? caption.who : null);
@@ -29,7 +30,7 @@ function statusText(view: CallView): string {
   if (view.status === "yourTurn") return "Your turn";
   if (view.status === "listening") return "Listening";
   const speaker = speakerIn(view);
-  return speaker ? `${NAMES[speaker]} is speaking` : "One moment";
+  return speaker ? `${nameOf(view, speaker)} is speaking` : "One moment";
 }
 
 const isFull = ({ disk }: GameState): boolean => disk.logsGb + disk.otherGb >= disk.sizeGb;
@@ -73,7 +74,7 @@ function People({ view, session }: Pick<DeskProps, "view" | "session">) {
           <figure key={who} data-who={who} data-live={now === "on mute" ? undefined : true} className="person">
             <Face who={who} mood={reaction?.moods[who] ?? moodOf(who, view, speaker)} isSpeaking={isSpeaking} loudness={session.loudness} />
             <figcaption>
-              {NAMES[who]}
+              {nameOf(view, who)}
               <span className={now === "playing a note" ? "block text-[15px] font-medium leading-none" : "sr-only"}>{now}</span>
             </figcaption>
             <span aria-hidden className="voice"><i /><i /><i /><i /><i /><i /></span>
@@ -184,7 +185,7 @@ function Captions({ view }: Pick<DeskProps, "view">) {
   const isTranslated = caption && caption.text !== caption.subtitle;
   const words = caption ? (
     <div key={caption.text} className="caption-words">
-      <p data-slot="speaker" className="caption-who">{caption.who === "customer" ? `${NAMES.customer}, in ${NOTE_LANGUAGES[caption.spokenIn]}` : NAMES[caption.who]}</p>
+      <p data-slot="speaker" className="caption-who">{caption.who === "customer" ? `${nameOf(view, "customer")}, in ${NOTE_LANGUAGES[caption.spokenIn]}` : nameOf(view, caption.who)}</p>
       <p lang={LANGUAGE_CODES[caption.spokenIn]} className={`caption-text text-pretty ${caption.isWaiting ? "opacity-70" : ""}`}>
         {caption.text}
       </p>
@@ -195,7 +196,7 @@ function Captions({ view }: Pick<DeskProps, "view">) {
     <div data-slot="captions" className="captions">
       <p className="caption-before">
         {before ? (
-          <><span className="font-semibold">{NAMES[before.who]}:</span> {before.subtitle}</>
+          <><span className="font-semibold">{nameOf(view, before.who)}:</span> {before.subtitle}</>
         ) : heard ? `You: ${heard}` : null}
       </p>
       <div ref={slot} data-slot="words" className="caption-slot">
@@ -258,7 +259,7 @@ function WhatToSay({ view }: Pick<DeskProps, "view">) {
   const spoken = free ? "english" : language;
   return (
     <p key={why} data-slot="hint" className="hint">
-      {why} {free ? "Type" : "Say"}: <b lang={LANGUAGE_CODES[spoken]}>“{say[spoken]}”</b>
+      {why} {free ? "Type" : "Say"}: <b lang={LANGUAGE_CODES[spoken]}>“{withTheirNames(view.names, hintIn(say, spoken))}”</b>
     </p>
   );
 }
@@ -341,7 +342,7 @@ export function Desk({ view, session, startsAt, stoppedMinutesBefore }: DeskProp
   useTalkKeys(session);
   return (
     <main className="call">
-      <h1 className="sr-only">On a call with Karthik, Selvam and Divya</h1>
+      <h1 className="sr-only">On a call with {view.names.karthik}, {view.names.selvam} and {view.names.divya}</h1>
       <div className="stage">
         <div className="laptop">
           <Mac screens={view.screens} page={view.page} messages={view.messages} front={view.front} hands={view.hands} time={time} />

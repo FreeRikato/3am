@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-anek), var(--font-anek-tamil), var(--font-anek-devanagari), sans-serif;
+  --font-sans: var(--font-anek), var(--font-anek-tamil), var(--font-anek-devanagari), var(--font-anek-telugu), var(--font-anek-kannada), var(--font-anek-malayalam), var(--font-anek-bengali), var(--font-anek-gujarati), var(--font-anek-gurmukhi), var(--font-anek-oriya), sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
 }
 
@@ -119,6 +119,9 @@
 .asleep { position: absolute; inset: auto 0 0; padding: 120px 24px 44px; text-align: center; background: linear-gradient(#0000, #0b0706e0 62%); }
 .ringing { position: absolute; inset: 0 0 0 auto; width: min(47vw, 560px); padding: 24px 44px 24px 90px; display: grid; align-content: center; justify-items: start; gap: 20px; background: linear-gradient(90deg, #0000, #0b0706e6 34%); animation: arrive .5s .15s ease-out both; }
 @keyframes arrive { from { opacity: 0; transform: translateX(40px); } }
+.languages { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 24px; background: #00000073; }
+.name-editor { margin: auto; width: min(420px, calc(100vw - 28px)); padding: 28px; border-radius: 18px; background: #14100f; color: #fff; box-shadow: 0 0 0 1px #ffffff24, 0 30px 80px #000; }
+.name-editor::backdrop { background: #000a; }
 .lid { display: flex; align-items: center; gap: 14px; border-radius: 40px; background: #dd3d27; padding: 17px 34px 12px 28px; font-size: 28px; font-weight: 800; line-height: 1.2; white-space: nowrap; animation: lid 1.15s ease-in-out infinite; }
 .lid svg { margin-top: -6px; }
 .lid[aria-disabled="true"] { animation: none; opacity: .6; }

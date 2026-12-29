@@ -1,3 +1,4 @@
+import { SCRIPT_OF } from "@/game/shapes/talk";
 import { languageOf, type Language, type SpokenLine, type Teammate } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
 import { NAME_OF } from "./names";
@@ -107,11 +108,8 @@ const FINISHED = /[.?!।…]["'”’)]*\s*$/;
 const mustBeMentioned = [/debug/i, /release|deploy|version/i, /\b(slow|slowly|slower)\b/i, /crash/i, /\b(memory|cpu|ram)\b/i, /network|internet/i, /database|\bdb\b/i, /traffic|hack|virus|attack/i];
 const teamMustBeMentioned = [/\b(told|promised|called|emailed|refund\w*|discount\w*|lawyer|contract)\b/i, /\b(server|logs?)\b/i];
 
-const scripts: Record<Language, (text: string) => boolean> = {
-  tamil: (text) => /\p{Script=Tamil}/u.test(text) && !/\p{Script=Devanagari}/u.test(text),
-  hindi: (text) => /\p{Script=Devanagari}/u.test(text) && !/\p{Script=Tamil}/u.test(text),
-  english: (text) => !/\p{Script=Tamil}|\p{Script=Devanagari}/u.test(text),
-};
+const isWrittenIn = (language: Language, text: string): boolean =>
+  language === "english" ? !/[^\P{L}\p{Script=Latin}]/u.test(text) : SCRIPT_OF[language].test(text) && !new RegExp(`[^\\P{L}\\p{Script=Latin}${SCRIPT_OF[language].source}]`, "u").test(text);
 
 export function lineIsTrue(input: LineInput): boolean {
   const { level, state, who = "selvam", line, told, heard } = input;
@@ -126,8 +124,8 @@ export function lineIsTrue(input: LineInput): boolean {
     FINISHED.test(line.text) &&
     FINISHED.test(line.subtitle) &&
     !new RegExp(`\\b${NAME_OF[who]}\\b`).test(line.subtitle) &&
-    scripts[languageOf({ who, language: state.language })](line.text) &&
-    scripts.english(line.subtitle) &&
+    isWrittenIn(languageOf({ who, language: state.language }), line.text) &&
+    isWrittenIn("english", line.subtitle) &&
     [line.text, line.subtitle].every((text) => numbersMatchState({ level, state, line: text, facts })) &&
     claims.every(({ words, holds }) => !words.test(said) || holds(input)) &&
     mentions.every((words) => !words.test(said) || words.test(facts) || words.test(inEnglishLetters(heard)))

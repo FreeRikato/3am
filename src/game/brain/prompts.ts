@@ -1,6 +1,7 @@
 import { hoursText } from "@/game/rules/hours";
 import { sinceThePlayer } from "@/game/rules/talk";
 import { languageOf, type GameState, type Language, type LevelFacts, type Teammate } from "@/game/shapes";
+import { isMainLanguage, type MainLanguage } from "@/game/shapes/talk";
 import type { LineInput } from "./index";
 
 export const understandPrompt = (level: LevelFacts): string => `You turn what a player says into a form. The player is on a phone call with Selvam, who has a server open, Divya, who hears from customers and sees the orders, and Karthik, who talks to the client. The shop app is down. The player speaks Tamil, Hindi, English or a mix.
@@ -71,13 +72,13 @@ export const understandRequest = ({ level, state }: { readonly level: LevelFacts
     sinceThePlayer(state).some(({ text }) => text === level.team.karthik.want_update) ? "\n\nKarthik just asked what to tell the client. An answer to him is one step, tell_client, even when it says what we are doing, such as \"we're deleting the logs\". An order for Selvam is still that order." : ""
   }\n\nThe player now says: ${JSON.stringify(heard)}`;
 
-const languageRules: Record<Language, string> = {
+const languageRules: Record<MainLanguage, string> = {
   tamil: "everyday spoken Tamil in Tamil script, never written Tamil. Keep tech words (disk, logs, server, orders, percent, GB, delete, restart, debug) in English letters",
   hindi: "everyday spoken Hindi in Devanagari. Keep tech words (disk, logs, server, orders, percent, GB, delete, restart, debug) in English letters",
   english: "everyday Indian English",
 };
 
-const examples: Record<Language, string> = {
+const examples: Record<MainLanguage, string> = {
   tamil: `Good: "Disk full ஆயிடுச்சு, அதான் orders save ஆகல." "App log-ல 23 errors இருக்கு." Bad, because nobody talks like this: "Logs-அ check பண்ணி orders save ஆகல."`,
   hindi: `Good: "Disk full है, इसलिए orders save नहीं हो रहे।" "App log में 23 errors हैं।" Bad, because nobody talks like this: "Logs check करके orders save नहीं है।"`,
   english: `Good: "The disk is full, so orders can't be saved." "There are 23 errors in the app log."`,
@@ -91,12 +92,16 @@ const people: Record<Teammate, string> = {
 
 type Speaker = { readonly who: Teammate; readonly language: Language };
 
+const ruleFor = (language: Language): string =>
+  isMainLanguage(language) ? languageRules[language] : `everyday spoken ${language} in its own script. Keep tech words (disk, logs, server, orders, percent, GB, delete, restart, debug) in English letters`;
+const exampleFor = (language: Language): string => (isMainLanguage(language) ? examples[language] : examples.english);
+
 export const linePrompt = ({ who, language }: Speaker): string => `You write one short phone line for ${people[who]}. It is the middle of the night and the shop is in trouble.
-${who === "divya" ? "She" : "He"} speaks ${languageRules[languageOf({ who, language })]}.
+${who === "divya" ? "She" : "He"} speaks ${ruleFor(languageOf({ who, language }))}.
 Answer exactly what the player asked, in his own words. One or two short, complete sentences, 25 words at most.
 Use only what you are given. Never add a number, a cause, a result, a suggestion or anything he did. Leave out anything the player did not ask about. Write numbers as digits, followed by percent or GB as given. Never blame anyone.
 When you are given his screen, tell the player what it shows and what that means in plain words. Never say only that it is on the screen. Sum up a long list instead of reading it out.
-${examples[languageOf({ who, language })]}
+${exampleFor(languageOf({ who, language }))}
 "text" is the spoken line. "subtitle" is "text" translated into plain English, always in English. End both with a full stop or a question mark. Never put quotes around a number. To quote words, use single quotes.`;
 
 const MAX_SCREEN = 900;
@@ -106,3 +111,10 @@ export function lineRequest({ who, heard, example, detail = "", fromScreen = fal
   if (fromScreen) return `${question}\nHe ran this, and here is his screen:\n${detail.slice(0, MAX_SCREEN)}\nWhat it shows: ${example.subtitle}\nAnswer the player from this screen.`;
   return `${question}\nWhat ${people[who].split(",")[0]} has to say: ${example.subtitle}\nOne way to say it: ${example.text}`;
 }
+
+export const englishPrompt = (language: Language): string => `You translate what a player says on a phone call from ${language} into plain English. The call is about a shop app that is down: a server, disk, logs, debug logging, a release, orders and customers.
+Translate exactly what was said, word for word where you can. Never add, drop, soften or guess. An order stays an order, a question stays a question, "no" and "don't" stay "no" and "don't", and a short yes or no stays exactly "yes" or "no". Keep numbers as digits and names as they are. If it makes no sense, translate it as it is.
+Answer as JSON on one line, such as {"english":"Delete the old logs"}.`;
+
+export const englishRequest = ({ heard, asked }: { readonly heard: string; readonly asked: string }): string =>
+  `Just before, the player heard: ${JSON.stringify(asked)}\nTranslate only this: ${JSON.stringify(heard)}`;

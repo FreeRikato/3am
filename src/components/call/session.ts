@@ -2,13 +2,14 @@ import { isFull } from "@/game/rules/disk";
 import { MOST_SPEAKERS } from "@/game/rules/team";
 import { sinceThePlayer } from "@/game/rules/talk";
 import { graphsPage } from "@/game/server/files";
-import type { GameEvent, GameState, Language, Outcome, Page, Problem, Teammate } from "@/game/shapes";
+import { OUR_NAMES, type GameEvent, type GameState, type Language, type Outcome, type Page, type Problem, type TeamNames, type Teammate } from "@/game/shapes";
 import { appOf, isRestart, planHands, restingHands, type Hands, type Move, type Plan, type Screen, type ScreenEvent, type Spot } from "./hands";
 import { openMicrophone, type Microphone } from "./microphone";
 import { PACE, pick } from "./pace";
 import { randomFrom, seedOf } from "./random";
 import { readAhead } from "./read-ahead";
 import { askServer, type Ask } from "./server";
+import { keepNames, keptNames } from "./team-names";
 import { createSpeaker, type Speaker, type Tap } from "./sound";
 
 const WAKE_MS = 1250;
@@ -30,6 +31,7 @@ export type CallView = {
   readonly status: "yourTurn" | "listening" | "thinking" | "speaking";
   readonly mic: "unasked" | "asking" | "ready" | "refused";
   readonly language: Language;
+  readonly names: TeamNames;
   readonly hints: boolean;
   readonly part: 1 | 2;
   readonly ringsAtSeconds: number;
@@ -55,6 +57,7 @@ const asleep: CallView = {
   status: "yourTurn",
   mic: "unasked",
   language: "tamil",
+  names: OUR_NAMES,
   hints: true,
   part: 1,
   ringsAtSeconds: 0,
@@ -501,7 +504,8 @@ export function createCallSession(startsAt: string) {
   const canTalk = () => view.phase === "call" && view.status !== "listening";
 
   const actions = {
-    choose(change: Partial<Pick<CallView, "language" | "hints">>) {
+    choose(change: Partial<Pick<CallView, "language" | "hints" | "names">>) {
+      if (change.names) keepNames(change.names);
       show(change);
     },
 
@@ -509,7 +513,7 @@ export function createCallSession(startsAt: string) {
       if (view.phase !== "asleep") return;
       audio = new AudioContext();
       speaker = createSpeaker(audio);
-      show({ phase: "waking" });
+      show({ phase: "waking", names: keptNames() });
       const mine = current;
       await wait(WAKE_MS);
       if (mine === current) startRinging(1);
@@ -522,14 +526,14 @@ export function createCallSession(startsAt: string) {
       lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
       show({ phase: "connecting", problem: null });
       void openMic();
-      const { language, hints, state, free, part } = view;
+      const { language, hints, names, state, free, part } = view;
       releasedAt = 0;
       silence = "none";
       teamLinesSaid = new Set();
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
       onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", hands: restingHands, free: false, state: null });
-      return follow({ do: "start", language, hints });
+      return follow({ do: "start", language, hints, ...(names === OUR_NAMES ? {} : { names }) });
     },
 
     startTalking() {
@@ -595,9 +599,9 @@ export function createCallSession(startsAt: string) {
     },
 
     playAgain() {
-      const { language, hints } = view;
+      const { language, hints, names } = view;
       cancelAll();
-      show({ ...asleep, language, hints });
+      show({ ...asleep, language, hints, names });
       startRinging(1);
     },
 

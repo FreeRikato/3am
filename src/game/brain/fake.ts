@@ -6,6 +6,7 @@ export function createFakeBrain(answers: Readonly<Record<string, BrainForm>>): B
   return {
     understand: async ({ heard }) => known.get(heard) ?? { steps: [{ do: "unclear" }], say: "Say that again?" },
     writeLine: async ({ example }) => example,
+    inEnglish: async ({ heard }) => heard,
   };
 }
 
@@ -68,4 +69,5 @@ export const keywordBrain: Brain = {
     return { steps, say: heard || "unclear" };
   },
   writeLine: async ({ example }) => example,
+  inEnglish: async ({ heard }) => heard,
 };

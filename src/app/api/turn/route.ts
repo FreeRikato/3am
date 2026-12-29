@@ -6,7 +6,7 @@ import { createCallDesk, type CallOrder } from "@/game/call";
 import { createSarvam } from "@/game/sarvam/client";
 import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
-import { languageSchema } from "@/game/shapes";
+import { languageSchema, teamNamesSchema } from "@/game/shapes";
 import { createMemoryStore } from "@/game/store";
 import { openOnline } from "@/game/online";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
@@ -17,7 +17,7 @@ const callId = z.uuid();
 const turn = z.int().positive();
 const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean() }),
+  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
   z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
