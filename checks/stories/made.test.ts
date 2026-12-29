@@ -1,17 +1,18 @@
 import { describe, expect, test, vi } from "vitest";
 import { SarvamProblem } from "@/game/sarvam/client";
-import { MAIN_LANGUAGES } from "@/game/shapes/talk";
+import { MAIN_LANGUAGES, type MainLanguage } from "@/game/shapes/talk";
 import { FIXES, looksIn, madeFormSchema, PLACES, type MadeForm } from "@/game/shapes/made";
 import { nextHint } from "@/game/stories/facts";
 import { checkForm, createLevelMaker } from "@/game/stories/maker";
-import { pretendDraft } from "@/game/stories/maker-pretend";
+import { exampleDraft } from "@/game/stories/maker-example";
 import { winsOnHints } from "@/game/stories/win";
 import { storyFromForm } from "@/levels/made";
 import { stories, storyIn } from "@/levels/stories";
 import { HANG_UP, MADE_ID, setUp } from "./helpers";
 
-const draft = pretendDraft("english");
-const formIn = (language: MadeForm["language"]): MadeForm => ({ language, ...pretendDraft(language) });
+const draftIn = (language: MainLanguage) => ({ ...exampleDraft(language), cause: "The certificate of the shop ran out, so the bank refused every payment." });
+const draft = draftIn("english");
+const formIn = (language: MadeForm["language"]): MadeForm => ({ language, ...draftIn(language) });
 const said = (english: string) => ({ english, spoken: english });
 
 const open = (language: MadeForm["language"] = "english") => {
@@ -99,6 +100,8 @@ const BROKEN: Record<string, unknown> = {
   "the same fix twice": { ...draft, real: { ...draft.real, how: draft.tempting.how } },
   "the same order twice": { ...draft, looks: { ...draft.looks, second: { ...draft.looks.second, order: draft.looks.first.order } } },
   "an unknown fix": { ...draft, real: { ...draft.real, how: "delete_everything" } },
+  "a line that names a teammate": { ...draft, problem: said("Selvam says that every payment fails") },
+  "a copy of the example": exampleDraft("english"),
   "a fix that nobody could order": { ...draft, real: { ...draft.real, order: said("Yes") } },
 };
 const answerFrom = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
@@ -112,7 +115,7 @@ describe("what the AI may return", () => {
 
   test("English letters in a Tamil level are refused", async () => {
     expect(await checkForm(JSON.stringify(draft), "tamil")).toMatchObject({ success: false });
-    expect(await checkForm(JSON.stringify(pretendDraft("tamil")), "tamil")).toMatchObject({ success: true });
+    expect(await checkForm(JSON.stringify(draftIn("tamil")), "tamil")).toMatchObject({ success: true });
   });
 
   test("the second try is told why the first was refused, and can still win", async () => {

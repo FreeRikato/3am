@@ -10,7 +10,7 @@ import { openPurse } from "@/game/sarvam/purse";
 import { LONGEST_OUTAGE, SHORTEST_OUTAGE, type MadeAnswer } from "@/game/shapes/made";
 import { MAIN_LANGUAGES } from "@/game/shapes/talk";
 import { createLevelMaker } from "@/game/stories/maker";
-import { pretendMaker } from "@/game/stories/maker-pretend";
+import { pretendMaker } from "@/game/stories/maker-example";
 
 export const maxDuration = 60;
 const LONGEST_WAIT_MS = 40_000;
