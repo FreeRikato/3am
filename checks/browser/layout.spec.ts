@@ -28,13 +28,20 @@ const watchLayout = (page: Page) =>
       speaker: "[data-slot=speaker]",
     };
     const apart = ["people", "captions", "footer", "header", "sure"].flatMap((one, index, all) => [["laptop", one], ...all.slice(index + 1).map((other) => [one, other])]);
+    const beforePush = (seen: DOMRect) => {
+      const desk = document.querySelector("[data-slot=desk]");
+      if (!desk) return seen;
+      const push = new DOMMatrix(getComputedStyle(desk).transform);
+      return new DOMRect((seen.x - push.e) / push.a, (seen.y - push.f) / push.d, seen.width / push.a, seen.height / push.d);
+    };
     const look = () => {
       if (!document.querySelector(".laptop")) return first.clear();
       const words = (document.querySelector("[data-slot=captions]")?.textContent ?? "").slice(0, 60);
       const now = new Map<string, DOMRect>();
       for (const [name, selector] of Object.entries(parts)) {
-        const box = document.querySelector(selector)?.getBoundingClientRect();
-        if (!box || box.width === 0) continue;
+        const seen = document.querySelector(selector)?.getBoundingClientRect();
+        if (!seen || seen.width === 0) continue;
+        const box = beforePush(seen);
         now.set(name, box);
         const before = first.get(name) ?? box;
         first.set(name, before);

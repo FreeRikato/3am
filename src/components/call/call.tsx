@@ -33,7 +33,7 @@ export function Call({ startsAt, stoppedMinutesBefore }: CallProps) {
         <>
           {view.phase !== "call" || isLanding ? <Night ref={night} view={view} session={session} startsAt={startsAt} /> : null}
           {view.phase === "call" ? (
-            <div ref={call} className="origin-top-left">
+            <div ref={call} data-slot="desk" className="origin-top-left">
               <Desk view={view} session={session} startsAt={startsAt} stoppedMinutesBefore={stoppedMinutesBefore} />
             </div>
           ) : null}
