@@ -190,11 +190,17 @@ test("a step the player never said is dropped, and two real orders both stay", (
 });
 
 test.each(all)("$id: a fix that just ran is not asked about again in the same breath", (story) => {
-  const fix = story.steps.find(({ kind, results }) => kind === "real_fix" && results.some(({ asks }) => asks !== null));
-  if (!fix) throw new Error("No real fix");
-  const started = startStory({ story, callId: "call-1", language: "english", hints: true });
-  const asked = takeStoryTurn({ story, state: started, turn: 1, heard: "do the fix", choices: [{ kind: "step", step: fix }] });
-  expect(asked.state.pendingYes).toHaveLength(1);
-  const done = takeStoryTurn({ story, state: asked.state, turn: 2, heard: "yes", choices: [{ kind: "generic", id: "yes" }, { kind: "step", step: fix }, { kind: "generic", id: "yes" }] });
-  expect(done.state.pendingYes).toHaveLength(0);
+  let state = startStory({ story, callId: "call-1", language: "english", hints: true });
+  let questions = 0;
+  for (const step of story.steps.filter(({ kind }) => kind === "real_fix")) {
+    const fix = { kind: "step", step } as const;
+    state = takeStoryTurn({ story, state, turn: state.turn + 1, heard: "do the fix", choices: [fix] }).state;
+    if (state.pendingYes.length === 0) continue;
+    questions += 1;
+    const yes = { kind: "generic", id: "yes" } as const;
+    state = takeStoryTurn({ story, state, turn: state.turn + 1, heard: "yes", choices: [yes, fix, yes] }).state;
+    expect(state.pendingYes).toHaveLength(0);
+  }
+  expect(questions).toBeGreaterThan(0);
+  expect(state.outcome).toBe("won");
 });
