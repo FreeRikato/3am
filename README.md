@@ -110,7 +110,6 @@ All three are open from the start. In each, the quick fix works for a while, and
 - Levels 2 and 3 are checked by our free tests, but not yet with real voices.
 - No native speaker has checked the eight translated languages.
 - It is not tested on Safari or on a real phone.
-- The drawing of the phone always says Karthik, even if you rename him.
 - Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.
 - In our last test with AI players on Sarvam, 6 of 9 sensible ones won. Our target is 8 in 10.
 
