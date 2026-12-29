@@ -14,7 +14,8 @@ import { keepSettings, keptSettings, OUR_SETTINGS } from "./kept-settings";
 import { createSpeaker, type Speaker, type Tap } from "./sound";
 
 const WAKE_MS = 1250;
-const LID_OPENS_MS = 3900;
+const LONGEST_LID_MS = 2900;
+const LONGEST_LANDING_MS = 1500;
 const QUIET_BEFORE_SECOND_CALL_MS = 4000;
 const QUIET_BEFORE_NUDGE_MS = 10_000;
 const QUIET_BEFORE_HINT_MS = 30_000;
@@ -119,7 +120,9 @@ export function createCallSession(startsAt: string) {
   let teamLinesSaid = new Set<WaitingLine>();
   let random = randomFrom(1);
   let movedAt = 0;
-  let lidOpenAt = 0;
+  let lidIsOpen = () => {};
+  let deskHasLanded = () => {};
+  let lidOpens: Promise<unknown> = Promise.resolve();
 
   function show(change: Partial<CallView>) {
     view = { ...view, ...change };
@@ -400,7 +403,13 @@ export function createCallSession(startsAt: string) {
             if (!leads || hasSpoken) await hands;
             await waitUntil(speaksFrom);
             await murmur;
-            if (view.phase === "connecting") await waitUntil(lidOpenAt);
+            if (view.phase === "connecting") {
+              await lidOpens;
+              if (isLate()) return;
+              const landing = new Promise<void>((resolve) => (deskHasLanded = resolve));
+              show({ phase: "call", status: "thinking" });
+              await Promise.race([landing, wait(LONGEST_LANDING_MS)]);
+            }
             if (isLate()) return;
             if (view.phase === "rewinding") void openMic();
             show({
@@ -545,7 +554,8 @@ export function createCallSession(startsAt: string) {
       if (view.phase !== "ringing" || view.making) return;
       stopRinging();
       stopRinging = () => {};
-      lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
+      const opened = new Promise<void>((resolve) => (lidIsOpen = resolve));
+      lidOpens = Promise.race([opened, wait(isStill() ? 0 : LONGEST_LID_MS)]);
       show({ phase: "connecting", problem: null });
       void openMic();
       const { language, hints, names, levelId, madeId, state, free, part } = view;
@@ -557,6 +567,10 @@ export function createCallSession(startsAt: string) {
       show({ screens: [], page: null, messages: [], front: "desktop", hands: restingHands, free: false, state: null });
       return follow({ do: "start", language, hints, ...(madeId === null ? { levelId } : { madeId }), ...(names === OUR_NAMES ? {} : { names }) });
     },
+
+    lidIsOpen: () => lidIsOpen(),
+
+    deskHasLanded: () => deskHasLanded(),
 
     startTalking() {
       if (canTalk() && cutToEnding()) return;

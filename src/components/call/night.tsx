@@ -61,13 +61,14 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
   );
 }
 
-export function Night({ view, session, startsAt }: NightProps & { readonly startsAt: string }) {
+export function Night({ view, session, startsAt, ref }: NightProps & { readonly startsAt: string; readonly ref: React.Ref<HTMLElement> }) {
   const isAsleep = view.phase === "asleep" || view.phase === "waking";
+  const isLanding = view.phase === "call";
   return (
-    <main className="night" onClick={isAsleep ? () => void session.wake() : undefined}>
-      <DeskFilm phase={view.phase} part={view.part} />
-      {view.part === 1 ? <Invite session={session} /> : null}
-      {isAsleep ? <Asleep view={view} session={session} /> : <Ringing view={view} session={session} startsAt={startsAt} />}
+    <main ref={ref} aria-hidden={isLanding || undefined} className="night" style={isLanding ? { position: "fixed", inset: 0 } : undefined} onClick={isAsleep ? () => void session.wake() : undefined}>
+      <DeskFilm phase={view.phase} part={view.part} lidIsOpen={session.lidIsOpen} />
+      {view.part === 1 && !isLanding ? <Invite session={session} /> : null}
+      {isAsleep ? <Asleep view={view} session={session} /> : isLanding ? null : <Ringing view={view} session={session} startsAt={startsAt} />}
     </main>
   );
 }

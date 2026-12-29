@@ -16,7 +16,7 @@ test("the first clip loads alone, then the rest follow", async ({ page }) => {
   await page.waitForTimeout(1500);
   expect([...new Set(asked)].sort()).toEqual(["/desk/asleep.webp", "/desk/wake-2.av1.mp4"]);
   release();
-  await expect.poll(() => asked).toEqual(expect.arrayContaining(["/desk/ring-2.av1.mp4", "/desk/open-2.av1.mp4", "/desk/landed.webp"]));
+  await expect.poll(() => asked).toEqual(expect.arrayContaining(["/desk/ring-2.av1.mp4", "/desk/open-3.av1.mp4"]));
   await expect.poll(() => asked.some((path) => path.startsWith("/faces/"))).toBe(true);
 });
 

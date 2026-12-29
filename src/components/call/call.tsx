@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Desk } from "./desk";
-import { LastFrame } from "./desk-film";
 import { Ended } from "./ended";
+import { useLanding } from "./landing";
 import { Night, Quiet } from "./night";
 import { createCallSession, firstView } from "./session";
 
@@ -12,20 +12,31 @@ type CallProps = { readonly startsAt: string; readonly stoppedMinutesBefore: num
 export function Call({ startsAt, stoppedMinutesBefore }: CallProps) {
   const [session] = useState(() => createCallSession(startsAt));
   const view = useSyncExternalStore(session.subscribe, session.getView, firstView);
-  const [phases, setPhases] = useState({ now: view.phase, before: view.phase });
-  if (view.phase !== phases.now) setPhases({ now: view.phase, before: phases.now });
+  const [last, setLast] = useState({ phase: view.phase, isLanding: false });
+  const isLanding = view.phase === last.phase ? last.isLanding : last.phase === "connecting" && view.phase === "call";
+  if (view.phase !== last.phase) setLast({ phase: view.phase, isLanding });
+  const night = useRef<HTMLElement>(null);
+  const call = useRef<HTMLDivElement>(null);
+  const onLanded = useCallback(() => {
+    setLast((now) => ({ ...now, isLanding: false }));
+    session.deskHasLanded();
+  }, [session]);
+  useLanding({ night, call, isLanding, onLanded });
   useEffect(() => () => session.leave(), [session]);
   switch (view.phase) {
     case "asleep":
     case "waking":
     case "ringing":
     case "connecting":
-      return <Night view={view} session={session} startsAt={startsAt} />;
     case "call":
       return (
         <>
-          <Desk view={view} session={session} startsAt={startsAt} stoppedMinutesBefore={stoppedMinutesBefore} />
-          {phases.before === "connecting" ? <LastFrame /> : null}
+          {view.phase !== "call" || isLanding ? <Night ref={night} view={view} session={session} startsAt={startsAt} /> : null}
+          {view.phase === "call" ? (
+            <div ref={call} className="origin-top-left">
+              <Desk view={view} session={session} startsAt={startsAt} stoppedMinutesBefore={stoppedMinutesBefore} />
+            </div>
+          ) : null}
         </>
       );
     case "quiet":

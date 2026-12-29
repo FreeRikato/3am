@@ -1,37 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { loadFace } from "@/components/faces/face";
 import { TEAM } from "@/components/faces/feelings";
-import type { CallView } from "./session";
+import type { CallSession, CallView } from "./session";
 
 type Clip = "wake" | "ring" | "ring-again" | "open";
 const CLIPS: readonly Clip[] = ["wake", "ring", "ring-again", "open"];
 const LOOPS: ReadonlySet<Clip> = new Set(["ring", "ring-again"]);
 
-const LAST_FRAME = "/desk/landed.webp";
+const FILES: Readonly<Record<Clip, string>> = { wake: "wake-2", ring: "ring-2", "ring-again": "ring-again-2", open: "open-3" };
 
-export const LastFrame = () => <div aria-hidden className="landed" style={{ backgroundImage: `url(${LAST_FRAME})` }} />;
+type DeskFilmProps = Pick<CallView, "phase" | "part"> & Pick<CallSession, "lidIsOpen">;
 
-type DeskFilmProps = Pick<CallView, "phase" | "part">;
-
-export function DeskFilm({ phase, part }: DeskFilmProps) {
+export function DeskFilm({ phase, part, lidIsOpen }: DeskFilmProps) {
   const films = useRef(new Map<Clip, HTMLVideoElement>());
   const [hasWoken, setHasWoken] = useState(part === 2);
   const [shown, setShown] = useState<Clip>(part === 2 ? "ring-again" : "wake");
   const first: Clip = part === 2 ? "ring-again" : "wake";
   const [isFirstReady, setIsFirstReady] = useState(false);
-  const canLoadRest = isFirstReady || phase === "ringing" || phase === "connecting";
-  if (canLoadRest) preload(LAST_FRAME, { as: "image" });
+  const canLoadRest = isFirstReady || phase === "ringing" || phase === "connecting" || phase === "call";
   useEffect(() => {
     if (canLoadRest) void Promise.allSettled(TEAM.map(loadFace));
   }, [canLoadRest]);
   const ringing = part === 2 ? "ring-again" : hasWoken ? "ring" : "wake";
-  const wanted: Clip = phase === "connecting" ? "open" : ringing;
+  const wanted: Clip = phase === "connecting" || phase === "call" ? "open" : ringing;
   useEffect(() => {
     const film = films.current.get(wanted);
-    if (!film || phase === "asleep") return;
+    if (!film || phase === "asleep" || phase === "call") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (wanted !== "wake") film.currentTime = 0;
     void film.play().catch(() => undefined);
@@ -47,6 +43,7 @@ export function DeskFilm({ phase, part }: DeskFilmProps) {
             return () => void films.current.delete(clip);
           }}
           className="film"
+          data-clip={clip}
           hidden={clip !== shown}
           muted
           playsInline
@@ -58,11 +55,11 @@ export function DeskFilm({ phase, part }: DeskFilmProps) {
             setShown(clip);
             for (const [other, film] of films.current) if (other !== clip) film.pause();
           }}
-          onEnded={clip === "wake" ? () => setHasWoken(true) : undefined}
+          onEnded={clip === "wake" ? () => setHasWoken(true) : clip === "open" ? lidIsOpen : undefined}
         >
-          <source src={`/desk/${clip}-2.av1.mp4`} type={'video/mp4; codecs="av01.0.05M.08"'} />
-          <source src={`/desk/${clip}-2.webm`} type="video/webm" />
-          <source src={`/desk/${clip}-2.mp4`} type="video/mp4" />
+          <source src={`/desk/${FILES[clip]}.av1.mp4`} type={'video/mp4; codecs="av01.0.05M.08"'} />
+          <source src={`/desk/${FILES[clip]}.webm`} type="video/webm" />
+          <source src={`/desk/${FILES[clip]}.mp4`} type="video/mp4" />
         </video>
       ))}
     </div>

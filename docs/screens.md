@@ -27,9 +27,11 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 
 ## Look: the desk film
 
-Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older devices: `wake-2`, `ring-2`, `ring-again-2` and `open-2`. The two rings loop. The phone in them says "Work call" and "It can't wait", because players can rename the caller and each level has its own problem. `asleep.webp` is the first frame, `landed.webp` is the last one and fades into the call, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
+Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older devices: `wake-2`, `ring-2`, `ring-again-2` and `open-3`. The two rings loop. The phone in them says "Work call" and "It can't wait", because players can rename the caller and each level has its own problem. `asleep.webp` is the first frame, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
 
-`wake-2` loads first. The other clips, the last frame and the faces wait until it can play to the end, or until the phone rings. Browsers reuse the files in `public/desk` for a day, so give a changed clip a new name if players must see it at once.
+`open-3` stops on the open laptop, whose screen shows only the blurred room. The real call then appears inside that screen and grows to full size in 0.85 s, while the stopped film grows by the same amount behind it. Karthik starts talking when it lands. On a slow connection the film waits on the open laptop. The place of the screen in the last frame is written in `landing.ts`, so a new `open` clip needs new numbers there.
+
+`wake-2` loads first. The other clips and the faces wait until it can play to the end, or until the phone rings. Browsers reuse the files in `public/desk` for a day, so give a changed clip a new name if players must see it at once.
 
 ## Look: before the call
 
