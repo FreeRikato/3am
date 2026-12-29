@@ -139,18 +139,38 @@
 fieldset:disabled .language { opacity: .55; cursor: default; }
 .teammate { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .teammate-face { position: relative; width: 74px; height: 74px; flex: none; overflow: hidden; border-radius: 14px; }
-.notes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; padding: 4px; }
-.notes li { display: grid; grid-column: span 2; }
-.notes li:nth-child(n + 4) { grid-column: span 3; }
-.note { display: grid; align-content: start; gap: 8px; width: 100%; min-height: 138px; padding: 18px 16px 14px; border-radius: 3px 3px 3px 22px; color: #2b1712; text-align: left; box-shadow: 0 10px 18px -8px #000c; transition: transform .15s; }
-button.note:not(:disabled):hover { transform: translateY(-4px) rotate(-1deg); }
-.note[aria-pressed="true"] { outline: 4px solid #fff; }
-.note:disabled { opacity: .4; }
-.note-peach { background: #f6a98f; }
-.note-mint { background: #9fd9c2; }
-.note-yellow { background: #f7d774; }
-.note-name { font-size: 22px; font-weight: 800; line-height: 1.05; }
-.note-says { font-size: 17px; font-weight: 500; line-height: 1.2; }
+.mat { width: min(760px, calc(100vw - 20px)); padding: 28px 32px 0; background: #a63a22; box-shadow: inset 0 0 0 2px #c65a3c, 0 30px 80px #000; }
+.mat .sheet-actions { background: linear-gradient(#a63a2200, #a63a22 14px); }
+.mat .talk { background: #17110f; }
+.close { display: grid; place-items: center; width: 48px; height: 48px; margin: -6px -10px -6px 0; border-radius: 50%; }
+.close:hover { background: #0003; }
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px -10px 0; }
+.problem { display: grid; justify-items: center; gap: 14px; width: 100%; padding: 12px 8px 14px; border-radius: 20px; text-align: center; }
+.problem-words { display: grid; align-content: center; gap: 3px; }
+.problem-name { font-size: 23px; font-weight: 800; line-height: 1.1; }
+.problem-says { font-size: 17px; font-weight: 500; line-height: 1.2; }
+.phone { display: block; width: 158px; height: 226px; padding: 6px; border-radius: 27px; background: #0c1b1a; box-shadow: 0 16px 20px -10px #3d0f06; transition: transform .2s; }
+.phone-screen { display: flex; flex-direction: column; gap: 9px; height: 100%; padding: 14px 11px 12px; overflow: hidden; border-radius: 21px; background: #fff; color: #17201f; font-size: 14px; font-weight: 600; line-height: 1.15; text-align: left; filter: brightness(.74); transition: filter .2s; }
+.problem:is(:hover, :focus-visible, [aria-pressed="true"]) .phone-screen { filter: none; }
+.problem:hover .phone { transform: translateY(-5px); }
+.problem[aria-pressed="true"] .phone { box-shadow: 0 0 0 4px #ffd76a, 0 0 46px #ffd76a66; }
+.shop-name { padding-bottom: 7px; border-bottom: 2px solid #0f5f57; color: #0f5f57; font-size: 19px; font-weight: 800; }
+.shop-row, .shop-paid { display: flex; justify-content: space-between; gap: 6px; }
+.shop-failed { margin-top: auto; color: #b3261a; font-size: 15px; font-weight: 700; }
+.shop-pay { padding: 9px 8px 6px; border-radius: 10px; background: #0f5f57; color: #fff; font-size: 15px; font-weight: 700; text-align: center; }
+.shop-waiting { display: grid; place-content: center; justify-items: center; gap: 12px; flex: 1; color: #56625f; }
+.shop-spinner { width: 42px; height: 42px; border: 5px solid #d5dedb; border-top-color: #0f5f57; border-radius: 50%; }
+.problem:is(:hover, [aria-pressed="true"]) .shop-spinner { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.shop-paid { padding: 11px 9px 8px; border-radius: 10px; background: #fbd9d2; color: #8c1f13; font-weight: 700; }
+.shop-time { font-weight: 500; }
+.make { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px -32px 0; padding: 18px 32px 26px; background: #6d2213; }
+.make-note { grid-column: 1 / -1; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.make-choice { display: grid; padding: 12px 18px 9px; border-radius: 12px; background: #ffffff1c; font-size: 16px; font-weight: 500; line-height: 1.2; text-align: left; }
+.make-choice:hover:not(:disabled) { background: #ffffff33; }
+.make-choice:disabled { opacity: .55; }
+.make-name { font-size: 20px; font-weight: 700; }
+.own-outage { width: 100%; min-width: 0; resize: none; padding: 16px 18px; border-radius: 14px; background: #fff; color: #17201f; font-size: 19px; font-weight: 500; line-height: 1.35; }
 .lid { display: flex; align-items: center; gap: 14px; border-radius: 40px; background: #dd3d27; padding: 17px 34px 12px 28px; font-size: 28px; font-weight: 800; line-height: 1.2; white-space: nowrap; animation: lid 1.15s ease-in-out infinite; }
 .lid svg { margin-top: -6px; }
 .lid[aria-disabled="true"] { animation: none; opacity: .6; }
@@ -170,11 +190,20 @@ button.note:not(:disabled):hover { transform: translateY(-4px) rotate(-1deg); }
 @media (width < 48rem) {
   .sheet { padding: 22px 16px 0; border-radius: 18px; }
   .sheet-actions { margin-inline: -16px; padding-inline: 16px; }
-  .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .notes li:nth-child(n) { grid-column: auto; }
-  .notes li:last-child { grid-column: 1 / -1; }
-  .notes li:last-child .note { min-height: 0; }
-  .note { min-height: 122px; padding: 14px 13px 12px; }
+  .mat { padding: 20px 16px 0; }
+  .problem { align-items: center; }
+  .phones { grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 12px -8px 0; }
+  .problem { display: flex; gap: 16px; padding: 7px 8px; text-align: left; }
+  .problem-name { font-size: 22px; }
+  .phone { flex: none; width: 132px; height: 128px; padding: 5px 5px 0; border-radius: 22px 22px 0 0; }
+  .phone-screen { gap: 6px; padding: 10px 9px 6px; border-radius: 18px 18px 0 0; font-size: 12px; }
+  .shop-name { padding-bottom: 3px; font-size: 15px; }
+  .shop-failed, .shop-pay { font-size: 12px; }
+  .shop-pay { padding: 6px 6px 3px; }
+  .shop-paid { padding: 6px 7px 3px; }
+  .shop-waiting { gap: 6px; }
+  .shop-spinner { width: 30px; height: 30px; border-width: 4px; }
+  .make { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px -16px 0; padding: 14px 16px 18px; }
   .teammate-face { width: 58px; height: 58px; }
   .language { padding-inline: 9px; }
   .language > span:first-of-type { font-size: 19px; }

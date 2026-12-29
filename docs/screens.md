@@ -33,7 +33,7 @@ Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older d
 
 ## Look: before the call
 
-While the phone rings there are two choices and one big button. **Change problem** opens sticky notes, one for each level, plus Surprise me and Bring your own outage. **Settings** holds the language, hints and the team's names, and the browser keeps them for next time. Picking a note closes the pop-up.
+While the phone rings there are two choices and one big button. **Change problem** shows the broken shop on three phones, one for each level, with Surprise me and Bring your own outage below. **Settings** holds the language, hints and the team's names, and the browser keeps them for next time. Picking a phone closes the pop-up.
 
 ## Look: the call
 

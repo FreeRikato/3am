@@ -131,6 +131,6 @@ test.describe("engine", () => {
     await player.speakIn("తెలుగు");
     await problems(page).click();
     await expect(surprise(page)).toBeDisabled();
-    await expect(page.getByText("New levels can be made in Tamil, Hindi and English for now.")).toBeVisible();
+    await expect(page.getByText("New problems can be made in Tamil, Hindi and English for now.")).toBeVisible();
   });
 });

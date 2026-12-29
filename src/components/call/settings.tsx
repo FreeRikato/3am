@@ -130,7 +130,7 @@ export function SettingsButton({ view, session }: SettingsProps) {
           <span className="pick-more">Settings: language, hints, names</span>
         </span>
       </button>
-      <dialog ref={dialog} aria-labelledby="settings" onClose={() => setIsOpen(false)} className="sheet">
+      <dialog ref={dialog} aria-labelledby="settings" onClose={() => setIsOpen(false)} className="sheet mat">
         {isOpen ? <Sheet view={view} session={session} dialog={dialog} /> : null}
       </dialog>
     </>
