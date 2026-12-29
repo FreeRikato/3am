@@ -1,44 +1,108 @@
 # 3 AM
 
-A voice game about fixing a real outage with your team.
+3 AM is a voice game in the browser: your phone rings at 2:47 AM, a shop's app is down, and you talk your team through fixing it in the language you really speak. It is a safe place to practise handling a live outage, before a real one wakes you up.
 
-Your phone rings at 2:47 AM. The app is down and nobody can place an order. You pick up and talk Karthik, Selvam and Divya through fixing it, in Tamil, Hindi, English or a mix. There is no multiple choice: you say what you would really say, and the team does it.
+Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track.
 
-![Sketch of the three screens: the phone rings, the call, and what you learned](checkpoint-1-final.png)
+<!-- LIVE LINK -->
+
+![The call: Selvam's screen on the left, the three teammates on the right, and what they say below](docs/images/call.jpg)
+
+## How to play
+
+1. Click anywhere. The phone rings.
+2. Pick your language. You can also give your teammates new names, and turn hints on or off.
+3. Open the laptop. Karthik, Selvam and Divya are already on the call.
+4. Hold the button, Space or Enter, say what you want done, and let go. You can also type.
+5. Find out what broke, fix it, and make sure it stays fixed. If you only patch it, the phone rings again.
+
+There are no commands to type and no choices to pick from. Ask questions, give orders, or say you don't know. With hints on, the game suggests a sentence for every turn.
+
+At the end you get up to three stars, a morning report and a skill card. Pick any earlier turn in **Rewind** and the call goes on live from just before it.
 
 ## Who it is for
 
-Indian developers. Most of us first handle an outage during a real one. This is a safe place to practise, the way teams really talk.
+Indian developers and students who have never been on call, or who dread it. Most people learn this during a real outage, with customers waiting. The game trains four habits:
 
-## How it will use Sarvam
+- Look before touching anything
+- Ask what changed
+- Fix it safely
+- Explain it clearly to someone who is not technical
 
-- **[Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras)** hears what you say, even when you mix languages.
-- **[Sarvam 105B](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b)** plays the team and works out what you meant.
-- **[Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul)** gives each teammate a voice.
+## How it uses Sarvam
+
+One turn goes through all three.
+
+| Product | Model | What it does here |
+|---|---|---|
+| **Saaras** | `saaras:v4` | Hears each clip you record. We send your chosen language, code-mixed mode, and a short list of words to expect, such as "debug logging" and your teammates' names |
+| **Sarvam 105B** | `sarvam-105b-conversations` | First turns your words into a small form, such as `delete_logs, keep 4 hours`. Then writes Selvam's reply from facts our code gives it |
+| **Bulbul** | `bulbul:v4-flash` | Speaks for the three teammates, each with their own voice. Lines everyone hears are recorded once and kept in the repo |
+| **Bulbul** | `bulbul:v3` | Spoke the customers' voice notes in Telugu, Bengali and Marathi, recorded once |
+
+You and Selvam speak the language you pick. Karthik speaks English, and Divya speaks Hindi mixed with English, as many Indian teams do. Every line has an English subtitle.
+
+<!-- LANGUAGES -->
+
+## How it stays truthful
+
+**The AI only picks what you meant. Our code decides what happens.**
+
+- The AI fills in a form from a fixed list of actions. Code turns the form into the command you see, and works out the new state of the server.
+- Nothing is deleted until you clearly say yes. Code reads your own words for that, not the AI's opinion of them.
+- The AI may write one kind of command itself, to look something up. Code runs it only if it is on a short read-only list, against a pretend server.
+- Code checks the numbers and claims in Selvam's reply against the game. If something is wrong, he says a line we wrote instead.
+- Code alone works out the stars, the score, the report and the skill card.
+
+More in [docs/architecture.md](docs/architecture.md).
 
 ## Run it
 
-You need [Bun](https://bun.com) 1.5 and Node 24.15 or later.
+You need [Bun](https://bun.com) 1.5, Node 24.15 or later, and internet for the first build, which downloads the fonts.
 
 ```bash
+git clone https://github.com/FreeRikato/3am.git
+cd 3am
 bun install
-bunx playwright install chromium
-bun run dev
+bun run build
+SARVAM_API_KEY=your_key bun run start
 ```
 
-| Command | What it does |
-|---|---|
-| `bun run dev` | Opens the game at http://localhost:3000. Put your key in `SARVAM_API_KEY` first to play by voice. Without a key you can type simple English orders |
-| `bun run record:lines` | Records the team's fixed lines and waiting lines once, so they play at once. Spends about ₹6 the first time, and nothing after that |
-| `bun run record:notes` | Records any customer note missing from `src/levels/notes`. Needs `ffmpeg` |
-| `bun run demo` | Runs the call with Selvam on port 3047. It needs `SARVAM_HACKATHON_API_KEY` in the environment and spends credits |
-| `bun run play` | Plays level 1 by typing in the terminal. The free brain knows simple English orders. Add `--sarvam` to use Sarvam 105B, which needs `SARVAM_API_KEY`, and `--language=tamil` or `--language=hindi` |
-| `bun run verify` | Runs every free check and prints a scorecard |
-| `bun run verify:paid` | Scores the order list on Sarvam 105B. Spends credits. `verify:questions` and `verify:calls` do the same for questions and whole voice calls |
-| `bun run verify:players` | Lets fake players play whole calls on Sarvam 105B. Spends credits |
+Open http://127.0.0.1:3000 in Chrome and allow the microphone.
 
-## Status
+Without a key, leave out `SARVAM_API_KEY=your_key`. You can then type simple English orders, such as "how full is the disk?". Use `build` and `start` as shown: `next dev` has crashed on our machine.
 
-Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track. You can play level 1 by voice on a local machine, with the whole team. The full game is still being built.
+| Command | What it does | Spends credits |
+|---|---|---|
+| `bun run verify` | Runs every free check and prints a scorecard. Run `bunx playwright install chromium` first | No |
+| `bun run play` | Plays level 1 by typing in the terminal | No |
+| `bun run verify:paid` | Scores a list of orders on Sarvam 105B | Yes |
+| `bun run verify:calls` | Plays whole voice calls in a browser | Yes |
+| `bun run record:demo` | Plays the game and records the demo video. Needs `ffmpeg` and Chromium. Add `PRETEND_SARVAM=1` in front for a free run with hums for voices, or `SITE_URL=` to record another address | Yes, unless pretending |
 
-The plan, phase by phase, is in [docs](docs/README.md).
+## Levels
+
+Level 1 is a full disk that stops all orders. Clearing it is the easy part. The skill is finding out why it filled up.
+
+<!-- LEVELS -->
+
+## Costs and limits
+
+- On your own machine, spending stops at ₹100 in total. The count is kept in `~/.3am/purse.txt`.
+- The public version allows 5 calls a day for each person, 4 players at once, and ₹50 a day for everyone together. After that you can still play by typing.
+- Recordings of players are heard and never kept.
+
+## Known limits
+
+- The players in our real-voice tests, and in the demo video, are Bulbul voices, not people. Noisy rooms and strong accents are not tested.
+- No native speaker has checked every language yet.
+- It is not tested on Safari or on a real phone.
+- The drawing of the phone always says Karthik, even if you rename him.
+- Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.
+- In our last test with AI players on Sarvam, 6 of 9 sensible ones won. Our target is 8 in 10.
+
+Test results are in [docs/current-state.md](docs/current-state.md), and the rest of the notes in [docs](docs/README.md).
+
+## Licences
+
+This repo has no licence of its own yet. It includes parts of [macos-ui](https://github.com/sylonik/macos-ui) and [Magic UI](https://github.com/magicuidesign/magicui), both MIT, with their licence files in `src/components/mac`. The pretend server uses [just-bash](https://github.com/vercel-labs/just-bash), under Apache 2.0. The fonts are Anek and IBM Plex Mono, under the SIL Open Font License.

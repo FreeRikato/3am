@@ -28,7 +28,7 @@ function cardMarkup({ lines }: Card): string {
 }
 
 const bandMarkup = ({ label, text, code = "en-IN", english }: Band): string =>
-  `<div class="shot band"><p class="cut">A real call. Cut for time, never sped up.</p><p class="label">${escaped(label)}</p><p class="text" lang="${code}">${escaped(text)}</p>${english ? `<p class="english">${escaped(english)}</p>` : ""}</div>`;
+  `<div class="shot band"><p class="cut">Recorded from the real game. Cut for time, never sped up.</p><p class="label">${escaped(label)}</p><p class="text" lang="${code}">${escaped(text)}</p>${english ? `<p class="english">${escaped(english)}</p>` : ""}</div>`;
 
 export async function openPrinter({ browser, site }: { readonly browser: Browser; readonly site: string }) {
   const page = await browser.newPage();

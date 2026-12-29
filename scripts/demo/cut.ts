@@ -6,7 +6,8 @@ import { GAME, type Span, type Take, type Tape } from "./take";
 export const FILM = { width: 1920, height: 1080 } as const;
 const FPS = 30;
 const RATE = 48_000;
-const VIDEO = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(FPS)] as const;
+const ENCODER = process.platform === "darwin" ? ["h264_videotoolbox", "-b:v", "10M", "-allow_sw", "1"] : ["libx264", "-preset", "veryfast", "-crf", "18"];
+const VIDEO = ["-c:v", ...ENCODER, "-pix_fmt", "yuv420p", "-r", String(FPS)] as const;
 const SOUND = ["-c:a", "pcm_s16le", "-ar", String(RATE), "-ac", "2"] as const;
 
 const run = promisify(execFile);
@@ -74,6 +75,6 @@ export async function joinClips(clips: readonly string[], film: string) {
   writeFileSync(list, clips.map((clip) => `file '${clip}'\n`).join(""));
   await ffmpeg([
     "-f", "concat", "-safe", "0", "-i", list,
-    "-c:v", "copy", "-af", `loudnorm=I=-16:TP=-1.5:LRA=11,aresample=${RATE}`, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", film,
+    "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-af", `loudnorm=I=-16:TP=-1.5:LRA=11,aresample=${RATE}`, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", film,
   ]);
 }

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { chromium } from "@playwright/test";
@@ -8,7 +8,7 @@ import type { Sound } from "@/game/shapes";
 import { openPrinter } from "./demo/cards";
 import { cutCard, cutClip, joinClips } from "./demo/cut";
 import { BANDS, bandFor, CLOSING, narration, PROBLEM, TURNS, type Band, type Card, type Spoken, type Turn, type Words } from "./demo/story";
-import { openTake, scrollTo, type Span, type Take } from "./demo/take";
+import { openTake, scrollTo, type Said, type Span, type Take } from "./demo/take";
 import { openSarvam, spendReport } from "./sarvam";
 
 const PORT = 3092;
@@ -33,45 +33,56 @@ const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gestur
 type Clip = { readonly name: string; readonly take: Take; readonly span: Span; readonly band: Band };
 type Cue = Omit<Clip, "take">;
 
-const cueFor = (name: string, turn: Turn, language: Spoken, { from, to }: Span): Cue => ({ name, span: { from: from - 0.15, to: to + 0.35 }, band: bandFor(turn, language) });
+const SHOWN_BEFORE_ANSWER = 1.5;
+
+function cuesFor(name: string, turn: Turn, language: Spoken, { from, to, saidBy, answeredAt }: Said, isWhole = false): Cue[] {
+  const band = bandFor(turn, language);
+  const asked = { from: from - 0.15, to: saidBy + 0.4 };
+  const answered = { from: answeredAt - SHOWN_BEFORE_ANSWER, to: to + (turn.then === "rings again" ? -1.2 : turn.then === "ended" ? 0 : 0.35) };
+  if (isWhole || answered.from <= asked.to) return [{ name, band, span: { from: asked.from, to: answered.to } }];
+  return [{ name, band, span: asked }, { name: `${name}-answer`, band, span: answered }];
+}
 const openScene = (language: Spoken) => openTake({ browser, site, language, isPretend, voiceOf, folder: join(folder, language) });
 
 async function playShort(language: Spoken, turn: Turn): Promise<Clip[]> {
   const scene = await openScene(language);
   await scene.wake();
+  await scene.rename();
   await scene.pickUp();
-  const cue = cueFor(language, turn, language, await scene.say(turn));
+  const cues = cuesFor(language, turn, language, await scene.say(turn));
   await scene.page.waitForTimeout(600);
   const take = await scene.stop();
-  return [{ ...cue, take }];
+  return cues.map((cue): Clip => ({ ...cue, take }));
 }
 
 async function playTamil() {
   const scene = await openScene("tamil");
   const cues: Cue[] = [];
   const woke = await scene.wake();
-  await scene.page.waitForTimeout(4200);
+  await scene.page.waitForTimeout(3600);
+  const renamed = await scene.rename();
   const picked = await scene.pickUp();
-  cues.push({ name: "ring", span: { from: woke.from - 0.6, to: picked.from }, band: BANDS.ring });
+  cues.push({ name: "ring", span: { from: woke.from - 0.6, to: renamed.from }, band: BANDS.ring });
+  cues.push({ name: "rename", span: { from: renamed.from, to: picked.from }, band: BANDS.rename });
   cues.push({ name: "opening", span: picked, band: BANDS.opening });
-  cues.push(cueFor("space", TURNS.space, "tamil", await scene.say(TURNS.space)));
-  cues.push(cueFor("only-logs", TURNS.onlyLogs, "tamil", await scene.say(TURNS.onlyLogs)));
+  cues.push(...cuesFor("space", TURNS.space, "tamil", await scene.say(TURNS.space), true));
+  cues.push(...cuesFor("only-logs", TURNS.onlyLogs, "tamil", await scene.say(TURNS.onlyLogs)));
   const early = await scene.say(TURNS.yesTooEarly);
-  cues.push({ ...cueFor("yes-too-early", TURNS.yesTooEarly, "tamil", early), span: { from: early.from - 0.15, to: early.to - 1.2 } });
+  cues.push(...cuesFor("yes-too-early", TURNS.yesTooEarly, "tamil", early));
   await scene.page.waitForTimeout(3600);
   cues.push({ name: "rings-again", span: { from: early.to - 1.2, to: early.to + 3.4 }, band: BANDS.ringsAgain });
   await scene.pickUp();
   const hungUp = await scene.hangUp();
-  cues.push({ name: "one-star", span: { from: hungUp.to - 1.4, to: hungUp.to }, band: BANDS.oneStar });
+  cues.push({ name: "one-star", span: { from: hungUp.to - 2.1, to: hungUp.to }, band: BANDS.oneStar });
   const back = await scene.rewind();
   cues.push({ name: "rewind", span: back, band: BANDS.oneStar });
-  cues.push(cueFor("whole-fix", TURNS.wholeFix, "tamil", await scene.say(TURNS.wholeFix)));
-  const fixed = await scene.say(TURNS.yesAtLast);
-  cues.push({ ...cueFor("yes-at-last", TURNS.yesAtLast, "tamil", fixed), span: { from: fixed.from - 0.15, to: fixed.to } });
+  cues.push(...cuesFor("cause", TURNS.cause, "tamil", await scene.say(TURNS.cause)));
+  cues.push(...cuesFor("whole-fix", TURNS.wholeFix, "tamil", await scene.say(TURNS.wholeFix)));
+  cues.push(...cuesFor("yes-at-last", TURNS.yesAtLast, "tamil", await scene.say(TURNS.yesAtLast)));
   const ending = await scene.during(async () => {
     await scene.page.waitForTimeout(2600);
     await scrollTo(scene.page, scene.page.getByRole("heading", { name: "Skill card" }));
-    await scene.page.waitForTimeout(5500);
+    await scene.page.waitForTimeout(4200);
   });
   cues.push({ name: "ending", span: ending, band: BANDS.ending });
   const take = await scene.stop();
@@ -123,11 +134,24 @@ async function cutAll(pieces: readonly Piece[]) {
   console.log(`${at.toFixed(1)} s in all: ${film}\nThe pieces are in ${folder}`);
 }
 
+async function record(): Promise<readonly Clip[]> {
+  const playShorts = async () => [
+    ...(await playShort("hindi", TURNS.keep)),
+    ...(await playShort("english", TURNS.errors)),
+    ...(await playShort("telugu", TURNS.causeInTelugu)),
+  ];
+  const [tamil, shorts] = await Promise.all([playTamil(), playShorts()]);
+  const wrongMove = tamil.findIndex(({ name }) => name === "only-logs");
+  const clips = [...tamil.slice(0, wrongMove), ...shorts, ...tamil.slice(wrongMove)];
+  writeFileSync(join(folder, "clips.json"), JSON.stringify(clips));
+  return clips;
+}
+
+const recorded = (from: string): readonly Clip[] => JSON.parse(readFileSync(join(from, "clips.json"), "utf8"));
+
 try {
   while (!(await fetch(site).catch(() => null))?.ok) await new Promise((done) => setTimeout(done, 200));
-  const [tamil, hindi, english] = await Promise.all([playTamil(), playShort("hindi", TURNS.keep), playShort("english", TURNS.notes)]);
-  const wrongMove = tamil.findIndex(({ name }) => name === "only-logs");
-  await cutAll(await layOut([...tamil.slice(0, wrongMove), ...hindi, ...english, ...tamil.slice(wrongMove)]));
+  await cutAll(await layOut(process.env.DEMO_TAKE ? recorded(process.env.DEMO_TAKE) : await record()));
 } finally {
   await browser.close();
   server?.kill();

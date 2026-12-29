@@ -1,9 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import type { Browser, Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { z } from "zod";
 import type { Sound } from "@/game/shapes";
+import { LANGUAGES } from "@/components/call/language";
 import { listenToPage } from "./listen";
-import { LANGUAGES, type Spoken, type Turn, type Words } from "./story";
+import { NEW_NAME, type Spoken, type Turn, type Words } from "./story";
 
 export const GAME = { width: 1920, height: 908 } as const;
 const tapesSchema = z.array(z.object({ sampleRate: z.number(), startsAt: z.number(), clock: z.array(z.tuple([z.number(), z.number()])), pcm: z.base64() }));
@@ -12,6 +13,7 @@ export type Frame = { readonly file: string; readonly at: number };
 export type Tape = Omit<z.infer<typeof tapesSchema>[number], "pcm"> & { readonly file: string };
 export type Take = { readonly frames: readonly Frame[]; readonly tapes: readonly Tape[] };
 export type Span = { readonly from: number; readonly to: number };
+export type Said = Span & { readonly saidBy: number; readonly answeredAt: number };
 type TakeOptions = {
   readonly browser: Browser;
   readonly site: string;
@@ -46,6 +48,7 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
 
   const status = page.getByRole("status");
   const sureQuestion = page.getByRole("group", { name: /yes or a no/ });
+  const answer = page.locator("main.call [aria-live=polite]");
   const lid = page.getByRole("button", { name: "Open the laptop" });
   const ended = page.getByRole("button", { name: "Play again" });
   const yourTurn = () => status.filter({ hasText: "Your turn" }).waitFor({ timeout: 60_000 });
@@ -70,31 +73,54 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
       during(async () => {
         await page.getByRole("heading", { level: 1 }).click();
         await lid.waitFor();
-        await page.getByRole("radio", { name: LANGUAGES[language].choice }).check({ force: true });
+        await page.getByRole("radio", { name: LANGUAGES.find(({ id }) => id === language)?.name }).check({ force: true });
+      }),
+    rename: () =>
+      during(async () => {
+        await page.getByRole("button", { name: "Name your team" }).click();
+        const box = page.locator(`dialog input[name=${NEW_NAME.who}]`);
+        await box.click({ clickCount: 3 });
+        await page.waitForTimeout(700);
+        await box.pressSequentially(NEW_NAME.name, { delay: 140 });
+        await page.waitForTimeout(700);
+        await page.getByRole("button", { name: "Save" }).click();
+        await page.waitForTimeout(700);
       }),
     pickUp: () =>
       during(async () => {
         await lid.click();
         await yourTurn();
       }),
-    async say(turn: Turn): Promise<Span> {
+    async say(turn: Turn): Promise<Said> {
       const { audio, mimeType } = await voiceOf(turn);
       pretendHeard = turn.pretend;
+      const before = await answer.innerText();
+      let saidBy = 0;
+      let answeredAt = 0;
       const span = await during(async () => {
         await page.keyboard.down("Space");
         await page.waitForTimeout(200);
         await page.evaluate(`speakClip("data:${mimeType};base64,${audio}")`);
         await page.waitForTimeout(200);
         await page.keyboard.up("Space");
+        saidBy = now();
+        const answering = expect(async () => {
+          const text = await answer.innerText({ timeout: 100 });
+          expect(text !== "" && text !== before).toBe(true);
+          answeredAt = now();
+        })
+          .toPass({ intervals: [50], timeout: 60_000 })
+          .catch(() => undefined);
         await status.filter({ hasText: "One moment" }).waitFor();
         await settled(turn.then).catch(async (cause: unknown) => {
           await page.screenshot({ path: `${folder}/stuck.png` });
           throw new Error(`After "${turn.text}" the game never got to "${turn.then}". See ${folder}/stuck.png`, { cause });
         });
+        await answering;
       });
       const heard = await page.getByText(/^You: /).innerText({ timeout: 300 }).catch(() => "(not on screen)");
       console.log(`${language}: ${turn.text}\n  heard: ${heard}\n  ${(span.to - span.from).toFixed(1)} s`);
-      return span;
+      return { ...span, saidBy, answeredAt };
     },
     hangUp: () =>
       during(async () => {
@@ -111,7 +137,8 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
         await moment.hover();
         await page.waitForTimeout(1400);
         await moment.click();
-        await yourTurn();
+        await answer.filter({ hasText: /\S/ }).waitFor();
+        await page.waitForTimeout(1200);
       }),
     async stop(): Promise<Take> {
       await page.waitForTimeout(400);
