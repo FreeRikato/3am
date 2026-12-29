@@ -4,7 +4,10 @@ import { useEffect, useRef } from "react";
 import { clockFrom } from "./clock";
 import { DeskFilm } from "./desk-film";
 import { LaptopIcon } from "./icons";
+import { Invite } from "./invite";
 import { LANGUAGES } from "./language";
+import { LevelChoice } from "./level-choice";
+import { callerWords } from "./level-words";
 import { NameEditor } from "./name-editor";
 import type { CallSession, CallView } from "./session";
 
@@ -63,8 +66,9 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
       <h1 className="text-[clamp(56px,6.4vw,96px)] font-extrabold leading-[.9] tabular-nums">{clockFrom(startsAt, view.ringsAtSeconds)}</h1>
       <div className="caller">
         <p className="text-[34px] font-bold leading-tight">{view.names.karthik} is calling{isSecond ? " again" : ""}</p>
-        <p className="text-[24px] font-medium leading-snug">{isSecond ? "The problem is coming back." : "The shop’s app is down."}</p>
+        <p className="text-[24px] font-medium leading-snug">{callerWords(view)}</p>
       </div>
+      {isSecond ? null : <LevelChoice view={view} session={session} />}
       {isSecond ? null : <Choices view={view} session={session} />}
       <button ref={open} type="button" onClick={() => void session.pickUp()} aria-disabled={view.phase === "connecting"} className="lid">
         <LaptopIcon />
@@ -80,6 +84,7 @@ export function Night({ view, session, startsAt }: NightProps & { readonly start
   return (
     <main className="night" onClick={isAsleep ? () => void session.wake() : undefined}>
       <DeskFilm phase={view.phase} part={view.part} />
+      {view.part === 1 ? <Invite session={session} /> : null}
       {isAsleep ? <Asleep view={view} session={session} /> : <Ringing view={view} session={session} startsAt={startsAt} />}
     </main>
   );

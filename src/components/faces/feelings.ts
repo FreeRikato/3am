@@ -42,7 +42,7 @@ const INSTEAD: Record<Mood, Mood> = {
 };
 
 const all = (mood: Mood): Moods => ({ selvam: mood, karthik: mood, divya: mood });
-const showsFullDisk = ({ screens }: Moment) => screens.some(({ output, isRunning }) => !isRunning && /\b100%/.test(output));
+const showsFullDisk = ({ screens }: Moment) => screens.some(({ output, isRunning }) => !isRunning && /\b100%(?! →)/.test(output));
 const waitsToDelete = ({ waitsFor }: Facts) => waitsFor === "delete_all" || waitsFor === "delete_some";
 
 function changeIn(before: Facts, now: Facts): Reaction | null {
@@ -81,7 +81,8 @@ export function reactionTo(before: Moment, now: Moment): Reaction | null {
 
 export function onPickingUp({ state }: Moment): Reaction | null {
   const { part, isRewound, outcome } = factsOf(state);
-  if (part !== 2 || isRewound || outcome !== null) return null;
+  const hasJustRung = outcome === "second_call" || (part === 2 && !isRewound && outcome === null);
+  if (!hasJustRung) return null;
   return { why: "rings_again", moods: { selvam: "facepalm", karthik: "panic", divya: "sad" }, milliseconds: 3200 };
 }
 

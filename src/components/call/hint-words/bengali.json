@@ -1,7 +1,7 @@
 {
   "Selvam, how full is the disk?": "Selvam, disk কতটা full?",
-  "What is taking up the space?": "এত জায়গাটা কে নিচ্ছে?",
-  "What is writing so many logs?": "এত logs কে লিখছে?",
+  "What is taking up the space?": "কোনটা জায়গা নিচ্ছে?",
+  "What is writing so many logs?": "কোনটা এত logs লিখছে?",
   "Turn off debug logging": "debug logging off করে দাও",
   "Delete the old logs": "পুরনো logs delete করে দাও"
 }

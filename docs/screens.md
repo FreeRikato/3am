@@ -35,6 +35,15 @@ Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older d
 
 Selvam's screen is large and nothing sits on top of it. Selvam, Karthik and Divya are tiles to its right, and whoever is speaking gets a yellow outline and moving bars. They are cartoons drawn live, and they react to the call. Subtitles are at the bottom left. Hold to talk, the keyboard and hang up are beside them, and the order counter is at the bottom right. On a phone the people sit in a row under the screen.
 
+How they react:
+
+- Each reacts in their own way. Karthik worries about the client, Selvam is calm and dry, Divya shows everything. When you delete every log, Selvam covers his face, Karthik breathes out because orders are back, and Divya is sad.
+- They react to: a full disk, a clue, the cause found or turned off, a delete that waits for a yes, your no, logs kept or all gone, a restart that does not help, orders back or stopped, the second call, a problem on the line, an off-topic request, their own name, you starting to talk, winning and losing.
+- After 14 quiet seconds one of them yawns or looks around. Never while someone speaks, and nobody yawns while Selvam waits for a yes.
+- Whoever speaks keeps the yellow outline, a moving mouth and an uncovered face.
+- Nobody makes the same reaction twice in a row. With reduced motion each reaction is one still pose.
+- In a level the faces do not know yet, they stay calm until orders come back.
+
 Nothing moves but the words. Everything is sized from the window, never from the text:
 
 - The subtitle area has a fixed height. The name and the first line always start at the same place.

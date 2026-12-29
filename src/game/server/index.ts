@@ -23,7 +23,7 @@ export interface PretendServer {
 
 const pages = { shop: shopPage, graphs: graphsPage, releases: releasesPage } as const;
 
-function pageText(page: Page): string {
+function pageText(page: Exclude<Page, { page: "chart" | "table" }>): string {
   switch (page.page) {
     case "shop":
       return page.message;

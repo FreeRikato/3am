@@ -3,7 +3,10 @@ import { z } from "zod";
 import { STEPS } from "@/components/call/next-step";
 import { spokenPhrases } from "@/game/voice/phrases";
 import { MORE_LANGUAGES, SCRIPT_OF, type MoreLanguage } from "@/game/shapes/talk";
+import { wordsSchema } from "@/game/stories/form";
 import { level1Lines } from "@/levels/level-1-lines";
+import { commonLines } from "@/levels/story-common";
+import { stories } from "@/levels/stories";
 import { openSarvam, spendReport } from "./sarvam";
 
 type Phrase = { readonly english: string; readonly hindi: string; readonly tamil: string };
@@ -12,14 +15,15 @@ const BATCH = 8;
 const TRIES = 4;
 const sarvam = openSarvam({ paceMs: 260 });
 const asked = process.argv.slice(2);
-const languages = asked.length > 0 ? MORE_LANGUAGES.filter((language) => asked.includes(language)) : MORE_LANGUAGES;
+const onlyStories = asked.includes("stories");
+const languages = asked.some((one) => one !== "stories") ? MORE_LANGUAGES.filter((language) => asked.includes(language)) : MORE_LANGUAGES;
 
 const spoken: readonly Phrase[] = [...Object.values(level1Lines), ...spokenPhrases];
 const hints: readonly Phrase[] = Object.values(STEPS).map(({ say }) => say);
 const answerSchema = z.strictObject({ lines: z.array(z.string().min(1)) });
-const blanks = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted().join();
+const blanks = (text: string) => (text.match(/\{[\w-]+\}/g) ?? []).toSorted().join();
 const names = (text: string) => (text.match(/Selvam|Karthik|Divya/g) ?? []).toSorted().join();
-const numbers = (text: string) => (text.replace(/\{\w+\}/g, "").match(/\d+/g) ?? []).toSorted().join();
+const numbers = (text: string) => (text.replace(/\{[\w-]+\}/g, "").match(/\d+/g) ?? []).toSorted().join();
 
 const quotes = (text: string) => (text.match(/"[^"]+"/g) ?? []).toSorted().join();
 const isFinished = (text: string) => /[.?!…।]\s*$/.test(text);
@@ -66,7 +70,21 @@ async function translate(language: MoreLanguage, phrases: readonly Phrase[], kno
 
 const readKnown = (file: string): Record<string, string> => (existsSync(file) ? z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(file, "utf8"))) : {});
 
-for (const [folder, phrases] of [["src/levels/translations", spoken], ["src/components/call/hint-words", hints]] as const) {
+const wordsIn = (value: unknown): readonly Phrase[] => {
+  const words = wordsSchema.safeParse(value);
+  if (words.success) return [words.data];
+  return typeof value === "object" && value !== null ? Object.values(value).flatMap(wordsIn) : [];
+};
+const storyHints = Object.values(stories).flatMap(({ hints: all }) => all.map(({ say }) => say));
+const storyLines = [...wordsIn(commonLines), ...wordsIn(Object.values(stories))];
+
+for (const [folder, phrases] of [
+  ["src/levels/translations", spoken],
+  ["src/components/call/hint-words", hints],
+  ["src/levels/story-translations", storyLines],
+  ["src/components/call/story-hint-words", storyHints],
+] as const) {
+  if (onlyStories && !folder.includes("story")) continue;
   mkdirSync(folder, { recursive: true });
   await Promise.all(
     languages.map(async (language) => {

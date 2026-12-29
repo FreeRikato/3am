@@ -1,5 +1,8 @@
 import { level1 } from "../../src/levels/level-1";
 import { sayDivya, sayKarthik } from "../../src/game/rules/team";
+import { choiceOf } from "../../src/game/stories/brain";
+import { startStory, takeStoryTurn } from "../../src/game/stories/turn";
+import { stories } from "../../src/levels/stories";
 import type { Action, DivyaLineId, GameState, KarthikLineId, Language } from "../../src/game/shapes";
 import { deleteEverything, order, secondCallAt, stateWith } from "../helpers";
 
@@ -39,11 +42,25 @@ async function linesIn(language: Language): Promise<LongLine[]> {
   return [...sorted.filter(asks).slice(0, PER_LANGUAGE), ...sorted.filter((line) => !asks(line)).slice(0, PER_LANGUAGE)];
 }
 
+const PER_STORY = 6;
+
+export function storyLinesIn(language: Language): LongLine[] {
+  return Object.values(stories).flatMap((story) => {
+    const state = startStory({ story, callId: "long", language, hints: true });
+    const orders = story.steps.flatMap((one) => story.steps.flatMap((two) => story.steps.map((three) => [...new Set([one.id, two.id, three.id])])));
+    const said = orders.flatMap((ids) => takeStoryTurn({ story, state, turn: 1, heard: "Do it all", choices: ids.map((id) => choiceOf(story, id)) }).lines);
+    const sorted = [...new Map(said.map((line) => [line.text, line])).values()].toSorted((one, other) => size(other) - size(one));
+    const asks = ({ text }: LongLine) => text.includes("Sure");
+    return [...sorted.filter(asks).slice(0, PER_STORY), ...sorted.filter((line) => !asks(line)).slice(0, PER_STORY)];
+  });
+}
+
 export async function longestLines(): Promise<LongLine[]> {
   const now = { level: level1, state: stateWith() };
   const karthik = (Object.keys(level1.team.karthik) as KarthikLineId[]).map((id) => sayKarthik(now, id, { name: "Selvam" }));
   const divya = (Object.keys(level1.team.divya) as DivyaLineId[]).map((id) => sayDivya(now, id, { name: "Selvam" }));
   const notes = Object.values(level1.notes).map(({ spokenIn, text, english }) => ({ who: "customer", spokenIn, text, subtitle: english }));
   const own = await Promise.all((["tamil", "hindi", "english"] as const).map(linesIn));
-  return [...own.flat(), ...karthik, ...divya, ...notes];
+  const later = (["tamil", "hindi", "english"] as const).flatMap(storyLinesIn);
+  return [...own.flat(), ...later, ...karthik, ...divya, ...notes];
 }

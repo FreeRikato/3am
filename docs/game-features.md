@@ -35,7 +35,7 @@ Not a recording. The game saves itself after every turn, and the ending shows th
 
 - After a loss, code points at the turn that hurt most: the hang up, or the turn that cleared the space with the cause still on.
 - Going back starts a new call with a copy of the saves before that turn. The old call and its saves stay as they were.
-- The new call is marked as rewound for good, even when it is rewound again. Its ending says "You used Rewind, so this score is just for you." There is no leaderboard yet, and a marked call must never count on one.
+- The new call is marked as rewound for good, even when it is rewound again. Its ending says "You used Rewind, so this score is just for you." A marked call never counts on the leaderboard.
 
 ## Skill card
 

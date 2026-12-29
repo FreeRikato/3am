@@ -6,4 +6,5 @@ export { levelFactsSchema, type LevelFacts } from "./level";
 export type { DivyaLineId, KarthikLineId, LineId } from "./lines";
 export { didWellSchema, missedSchema, type DidWell, type Missed, type Review } from "./review";
 export { gameStateSchema, type GameState, type Outcome, type ScoreEvent } from "./state";
+export { levelIdSchema, type LevelId, type StoryState } from "./story";
 export { languageOf, languageSchema, teammateSchema, type Language, type NoteLanguage, type Speaker, type SpokenLanguage, type SpokenLine, type Teammate } from "./talk";
