@@ -1,15 +1,13 @@
 import { fill, fits, nextHint, resultNow, stepNamed, storyOf } from "@/game/stories/facts";
 import type { GameState, LevelId } from "@/game/shapes";
-import { storyFor } from "@/levels/stories";
+import { stories, storyFor } from "@/levels/stories";
 import type { CallView, Ending } from "./session";
 
 export const FIRST_LEVEL: LevelId = "level-1";
-const ALL: readonly { readonly id: LevelId; readonly name: string }[] = [
+export const LEVELS: readonly { readonly id: LevelId; readonly name: string }[] = [
   { id: "level-1", name: "Nobody can order" },
-  { id: "level-2", name: storyFor("level-2")?.screen.choice ?? "" },
-  { id: "level-3", name: storyFor("level-3")?.screen.choice ?? "" },
+  ...Object.values(stories).map(({ id, screen }) => ({ id, name: screen.choice })),
 ];
-export const LEVELS = ALL.filter(({ name }) => name !== "");
 
 export function callerWords({ levelId, part }: Pick<CallView, "levelId" | "part">): string {
   const words = storyFor(levelId)?.screen;

@@ -3,6 +3,7 @@ import { expect, SIZES, test } from "./helpers";
 
 const LEVELS = [
   { id: "level-2", choice: "Loads forever", calling: "The shop’s app never stops loading.", counter: /App stuck for 2\d minutes/, tempting: "Restart the app", again: "The app is getting slow again.", lost: "The app is still stuck" },
+  { id: "level-3", choice: "Charged twice", calling: "Customers are being charged twice.", counter: "Charged twice 38 people", tempting: "Refund the people who complained", again: "More people are complaining.", lost: "Still charging people twice" },
 ] as const;
 
 async function followHints(page: Page, yourTurn: () => Promise<void>, shoot: (name: string) => Promise<void>) {
@@ -15,6 +16,7 @@ async function followHints(page: Page, yourTurn: () => Promise<void>, shoot: (na
     } else {
       const hint = page.locator("[data-slot=hint]");
       await expect(hint).toBeVisible();
+      await expect(hint).toHaveCSS("opacity", "1");
       await shoot(`${turn}-hint`);
       const words = (await hint.locator("b").innerText()).replace(/[“”]/g, "");
       await page.getByLabel("Or type it").fill(words);

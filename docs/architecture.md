@@ -89,6 +89,15 @@ When a call is over, code reads its saves and sends one `review`: the report, th
 
 To rewind, the browser sends the old call and the turn. The server copies the saves before that turn into a new call, marks it, and sends back the state and the last lines that were said, with their voices. The browser puts back the windows it was showing at that turn. The store still refuses old and repeated turns.
 
+## Levels 2 and 3
+
+Level 1 has its own engine, because its rules are about a disk. Every later level is one checked form of data, in `src/levels/level-2.ts` and `src/levels/level-3.ts`, played by the engine in `src/game/stories`. The form holds the facts, the steps with their screens and spoken lines, the hints, the report and the words on the ringing and ending screens. It holds no code, and a form that names an unknown step or fact is refused when it loads.
+
+- `createCallDesk` picks the engine from the level in the saved state. Both send the same events and use the same store.
+- The AI only picks names from the level's own list of steps. Code picks the result, and every spoken line comes from the form, so nothing is reworded.
+- A step runs its first result whose conditions fit. That is how the same look shows something else after a fix.
+- While the app is broken, the state also says its disk is full. The faces and the call screen already read that, so they need no second rule.
+
 ## Rules that keep it safe
 
 - Risky actions wait for a yes. A "no" changes nothing.

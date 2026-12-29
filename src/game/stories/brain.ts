@@ -25,6 +25,7 @@ export const plainWords = (heard: string): string =>
     .toLowerCase()
     .replace(/['’]/g, "")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .replace(/\bdo not\b/g, "dont")
     .trim();
 
 const LONGEST_ENDING = 3;
