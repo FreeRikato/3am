@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mac } from "@/components/mac/mac";
 import { Face } from "@/components/faces/face";
-import { moodOf, reactionTo, TEAM, type Moment, type Reaction } from "@/components/faces/feelings";
+import { feel, onPickingUp, reactionTo, settle, shownMood, TEAM, unmoved, wakeUp, whileQuiet, type Moment, type Reaction } from "@/components/faces/feelings";
 import { hoursText } from "@/game/rules/hours";
 import type { GameState, Speaker, Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
@@ -45,20 +45,53 @@ function doing(who: Teammate, speaker: Speaker | null): "speaking" | "playing a 
   return who === "divya" && speaker === "customer" ? "playing a note" : "on mute";
 }
 
+const QUIET_AFTER_MS = 14_000;
+const QUIET_AGAIN_MS = 12_000;
+
 function useReaction(view: CallView): Reaction | null {
-  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [feeling, setFeeling] = useState(() => {
+    const first = onPickingUp(view);
+    return first ? feel(unmoved, first) : unmoved;
+  });
   const before = useRef<Moment>(view);
+  const quietTimes = useRef(0);
+  const { shown } = feeling;
   useEffect(() => {
     const next = reactionTo(before.current, view);
     before.current = view;
-    if (next) setReaction(next);
+    if (next) setFeeling((now) => feel(now, next));
   }, [view]);
   useEffect(() => {
-    if (!reaction) return;
-    const timer = setTimeout(() => setReaction(null), reaction.milliseconds);
+    if (!shown) return;
+    const timer = setTimeout(() => setFeeling(settle), shown.milliseconds);
     return () => clearTimeout(timer);
-  }, [reaction]);
-  return reaction;
+  }, [shown]);
+  useEffect(() => {
+    if (view.status !== "yourTurn") return;
+    let timer: ReturnType<typeof setTimeout>;
+    const waitQuietly = (milliseconds: number) => {
+      timer = setTimeout(() => {
+        const next = whileQuiet(quietTimes.current, view);
+        quietTimes.current += 1;
+        if (next) setFeeling((now) => feel(now, next));
+        waitQuietly(QUIET_AGAIN_MS);
+      }, milliseconds);
+    };
+    const startOver = () => {
+      clearTimeout(timer);
+      setFeeling(wakeUp);
+      waitQuietly(QUIET_AFTER_MS);
+    };
+    waitQuietly(QUIET_AFTER_MS);
+    addEventListener("keydown", startOver);
+    addEventListener("pointerdown", startOver);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("keydown", startOver);
+      removeEventListener("pointerdown", startOver);
+    };
+  }, [view]);
+  return shown;
 }
 
 function People({ view, session }: Pick<DeskProps, "view" | "session">) {
@@ -71,7 +104,7 @@ function People({ view, session }: Pick<DeskProps, "view" | "session">) {
         const isSpeaking = now === "speaking";
         return (
           <figure key={who} data-who={who} data-live={now === "on mute" ? undefined : true} className="person">
-            <Face who={who} mood={reaction?.moods[who] ?? moodOf(who, view, speaker)} isSpeaking={isSpeaking} loudness={session.loudness} />
+            <Face who={who} mood={shownMood(who, { now: view, speaker, reaction })} isSpeaking={isSpeaking} loudness={session.loudness} />
             <figcaption>
               {NAMES[who]}
               <span className={now === "playing a note" ? "block text-[15px] font-medium leading-none" : "sr-only"}>{now}</span>
