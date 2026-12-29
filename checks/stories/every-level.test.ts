@@ -173,6 +173,9 @@ test("the free brain understands the small questions", async () => {
     expect(await idsFor("Tell the client it's not fixed yet")).toEqual(["tell_working"]);
     expect(await idsFor("What would happen if we restart?")).toEqual(["what_if"]);
     expect(await idsFor("Don't restart the app")).toEqual(["no"]);
+    expect(await idsFor("No, don't restart the app")).toEqual(["no"]);
+    expect(await idsFor("Don't restart, check what changed")).toEqual(["no", "see_releases"]);
+    expect(await idsFor("Are orders coming in?")).toEqual(["customers"]);
     expect(await idsFor("blorp")).toEqual(["unclear"]);
   }
 });

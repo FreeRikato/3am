@@ -119,7 +119,7 @@ const facts = {
       id: "see_retry",
       kind: "look",
       about: "find out why or when the app charges again, or open the retry setting",
-      heardAs: ["try again", "when try again", "charge again", "why charge", "why twice", "retry", "retry setting", "check retries", "show retries", "setting", "settings", "rule", "rules"],
+      heardAs: ["try again", "when try again", "charge again", "why charge", "why twice", "why charged twice", "payment slow", "retry", "retry setting", "check retries", "show retries", "setting", "settings", "rule", "rules"],
       results: [
         {
           when: [{ fact: "retrying", is: true }],
@@ -157,7 +157,7 @@ const facts = {
       id: "see_releases",
       kind: "look",
       about: "find out what changed before it broke, or open the release history",
-      heardAs: ["what changed", "changed", "release", "releases", "new version", "update", "deploy", "undo", "undo release", "roll back"],
+      heardAs: ["what changed", "change", "when start", "release", "releases", "new version", "update", "deploy", "undo", "undo release", "roll back"],
       results: [
         {
           when: [],
@@ -211,7 +211,7 @@ const facts = {
       id: "count_once",
       kind: "real_fix",
       about: "make each payment count only once, check the first payment before charging, or give each payment its own number or key",
-      heardAs: ["count once", "payment count once", "payment count only once", "only once", "charge once", "charge only once", "check first payment", "block duplicates", "stop duplicates", "duplicate", "unique number", "own number", "payment number"],
+      heardAs: ["count once", "payment count once", "payment count only once", "only once", "charge once", "charge only once", "check first payment", "block duplicates", "block second", "second payment", "stop duplicates", "duplicate", "unique number", "own number", "payment number"],
       results: [
         {
           when: [{ fact: "retrying", is: true }],
@@ -259,7 +259,7 @@ const facts = {
       id: "refund_few",
       kind: "tempting_fix",
       about: "refund the people who complained",
-      heardAs: ["refund", "refunds", "refund people", "refund customers", "refund complained", "money back", "give money back", "return money"],
+      heardAs: ["refund", "refunds", "refund people", "refund customers", "refund complained", "refund charged twice", "refund everyone charged twice", "money back", "give money back", "return money"],
       results: [
         {
           when: [{ part: 1 }],

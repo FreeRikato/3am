@@ -145,11 +145,24 @@ function answer(now: StoryNow, id: GenericChoice): Asked {
   }
 }
 
+const MOST_LETTERS = 420;
+
+function newestThatFit(lines: readonly Said[]): readonly Said[] {
+  let letters = 0;
+  return lines
+    .toReversed()
+    .filter(({ text, subtitle }, index) => {
+      letters += text.length + subtitle.length;
+      return index === 0 || letters <= MOST_LETTERS;
+    })
+    .toReversed();
+}
+
 function inTurns(lines: readonly Said[], isWaiting: boolean): readonly Said[] {
   const everyone = [...new Set(lines.map(({ who }) => who))];
   const speakers = isWaiting ? [...everyone.filter((who) => who !== "selvam").slice(0, MOST_SPEAKERS - 1), "selvam"] : everyone.slice(0, MOST_SPEAKERS);
   return speakers.flatMap((who) => {
-    const [first, ...rest] = lines.filter((line) => line.who === who);
+    const [first, ...rest] = newestThatFit(lines.filter((line) => line.who === who));
     if (!first) return [];
     return [{ ...first, text: [first, ...rest].map(({ text }) => text).join(" "), subtitle: [first, ...rest].map(({ subtitle }) => subtitle).join(" ") }];
   });

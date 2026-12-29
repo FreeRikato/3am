@@ -98,7 +98,7 @@ const facts = {
       id: "count_connections",
       kind: "look",
       about: "count the database connections, open the connection graph, or check the database",
-      heardAs: ["connection", "connections", "how many connections", "graph", "check database", "how database", "database full", "database okay"],
+      heardAs: ["connection", "connections", "how many connections", "graph", "check database", "how database", "database full", "database okay", "database down"],
       results: [
         {
           when: [{ fact: "stuck", is: true }],
@@ -134,7 +134,7 @@ const facts = {
       id: "check_machine",
       kind: "look",
       about: "check the CPU, the memory, the disk or the server itself",
-      heardAs: ["cpu", "memory", "disk", "space", "check server", "how server"],
+      heardAs: ["cpu", "memory", "disk", "space", "check server", "how server", "server okay"],
       results: [
         {
           when: [],
@@ -156,7 +156,7 @@ const facts = {
       id: "see_releases",
       kind: "look",
       about: "find out what changed before it broke, or open the release history",
-      heardAs: ["what changed", "changed", "release", "releases", "new version", "update", "deploy", "since when", "who taking", "what taking"],
+      heardAs: ["what changed", "change", "when start", "release", "releases", "new version", "update", "deploy", "since when", "who taking", "what taking"],
       results: [
         {
           when: [{ fact: "leaking", is: true }],
