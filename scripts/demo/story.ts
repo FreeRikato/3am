@@ -92,4 +92,3 @@ export const ORDER = [
   "ring", "levels", "level-2", "level-3", "rename", "opening", "space", "space-answer", "hindi", "hindi-answer", "english", "english-answer", "telugu", "telugu-answer",
   "only-logs", "yes-too-early", "yes-too-early-answer", "rings-again", "one-star", "rewind", "whole-fix", "yes-at-last", "yes-at-last-answer", "ending",
 ] as const;
-export const RECORDED_AFRESH: ReadonlySet<string> = new Set(["ring", "levels", "level-2", "level-3", "rename", "rings-again", "ending"]);
