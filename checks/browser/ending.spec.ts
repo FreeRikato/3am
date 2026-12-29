@@ -41,7 +41,8 @@ test.describe("engine", () => {
 
         await page.keyboard.press("Tab");
         await expect(page.getByRole("button", { name: "Play again" })).toBeFocused();
-        for (let presses = 0; presses < 3; presses += 1) await page.keyboard.press("Tab");
+        const isTonight = await page.getByRole("list", { name: "Tonight’s crash" }).count();
+        for (let presses = isTonight ? 0 : -1; presses < 3; presses += 1) await page.keyboard.press("Tab");
         await expect(page.getByRole("button", { name: /You hung up/ })).toBeFocused();
         await page.keyboard.press("Enter");
         await player.yourTurn();
