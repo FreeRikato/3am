@@ -9,6 +9,7 @@ import { pretendServer } from "@/game/server";
 import { languageSchema } from "@/game/shapes";
 import { openOnline } from "@/game/online";
 import { createCallMarks } from "@/game/online/board";
+import { LEVELS } from "@/game/online/levels";
 import { isLocal, openLocal } from "@/game/online/local";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
@@ -18,7 +19,7 @@ const callId = z.uuid();
 const turn = z.int().positive();
 const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean() }),
+  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), levelId: z.enum(LEVELS.map(({ id }) => id)).optional() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
   z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),

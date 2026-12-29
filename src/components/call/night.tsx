@@ -5,6 +5,7 @@ import type { Language } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { DeskFilm } from "./desk-film";
 import { LaptopIcon } from "./icons";
+import { Invite } from "./invite";
 import type { CallSession, CallView } from "./session";
 
 const LANGUAGES: readonly { readonly id: Language; readonly name: string; readonly code: string }[] = [
@@ -84,6 +85,7 @@ export function Night({ view, session, startsAt }: NightProps & { readonly start
   return (
     <main className="night" onClick={isAsleep ? () => void session.wake() : undefined}>
       <DeskFilm phase={view.phase} part={view.part} />
+      {view.part === 1 ? <Invite session={session} /> : null}
       {isAsleep ? <Asleep view={view} session={session} /> : <Ringing view={view} session={session} startsAt={startsAt} />}
     </main>
   );

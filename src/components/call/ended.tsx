@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Board } from "./board";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
 import type { CallReview, CallSession, CallView, Ending } from "./session";
@@ -123,6 +124,7 @@ export function Ended({ view, session, startsAt }: EndedProps) {
         <div className="review">
           <Report report={review.report} />
           <SkillCard skills={review.skills} />
+          <Board key={review.callId} callId={review.callId} />
           <Timeline moments={review.moments} view={view} session={session} startsAt={startsAt} />
         </div>
       ) : null}
