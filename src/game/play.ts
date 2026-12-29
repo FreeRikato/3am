@@ -4,6 +4,7 @@ import { endedEvent, giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, moment
 import type { PretendServer } from "@/game/server";
 import { diskWhileClearing } from "@/game/server/files";
 import type { BrainForm, GameEvent, GameState, Language, LevelFacts, Outcome, SpokenLine, TeamNames, Teammate } from "@/game/shapes";
+import type { MadeForm } from "@/game/shapes/made";
 import { isMainLanguage } from "@/game/shapes/talk";
 import type { Store } from "@/game/store";
 
@@ -16,7 +17,7 @@ type GameParts = {
 };
 
 type CallTurn = { readonly callId: string; readonly turn: number };
-type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean; readonly names?: TeamNames };
+type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean; readonly names?: TeamNames; readonly made?: MadeForm };
 type Say = CallTurn & { readonly heard: string; readonly signal?: AbortSignal };
 type Rewind = { readonly callId: string; readonly from: CallTurn };
 type Events = readonly GameEvent[];

@@ -71,7 +71,7 @@ export type GenericChoice = (typeof genericChoices)[number];
 
 const plainSchema = z.strictObject({
   version: z.literal(1),
-  id: z.enum(["level-2", "level-3"]),
+  id: z.enum(["level-2", "level-3", "made"]),
   title: text,
   cause: text,
   startsAt: z.iso.time({ precision: -1 }),

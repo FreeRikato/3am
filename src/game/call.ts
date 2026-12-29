@@ -6,6 +6,7 @@ import { SarvamProblem } from "@/game/sarvam/client";
 import type { PretendServer } from "@/game/server";
 import type { GameEvent, GameState, Language, LevelFacts, LevelId, Problem, TeamNames } from "@/game/shapes";
 import { withOurNames, withTheirNames } from "@/game/shapes/names";
+import type { MadeForm } from "@/game/shapes/made";
 import { isMainLanguage } from "@/game/shapes/talk";
 import type { Store } from "@/game/store";
 import { keywordStoryBrain, type StoryBrain } from "@/game/stories/brain";
@@ -13,14 +14,14 @@ import { createStoryGame } from "@/game/stories/play";
 import { waitingLinesIn, type Voice } from "@/game/voice";
 import { readNote } from "@/game/voice/notes";
 import { readWav } from "@/game/voice/wav";
-import { storyFor } from "@/levels/stories";
+import { storyIn } from "@/levels/stories";
 
 const LONGEST_SECONDS = 29;
 const QUIETEST = 0.006;
 
 type InCall = { readonly callId: string; readonly turn: number };
 export type CallOrder =
-  | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean; readonly names?: TeamNames; readonly levelId?: LevelId }
+  | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean; readonly names?: TeamNames; readonly levelId?: LevelId; readonly madeId?: string }
   | ({ readonly do: "say"; readonly text: string } & InCall)
   | ({ readonly do: "speak"; readonly audio: Uint8Array<ArrayBuffer>; readonly pretendText?: string } & InCall)
   | ({ readonly do: "hint" | "nudge" } & InCall)
@@ -39,6 +40,7 @@ const messages: Record<Problem, string> = {
   too_long: "That was too long. Keep it under half a minute.",
   no_voice: "The voice did not come through. Read the line and keep going.",
   call_lost: "The call dropped. Hang up and start again.",
+  no_level: "That level is gone. Pick another one.",
   no_save: "That moment is gone. You can still play again.",
   busy: "The line is busy. Try again in a minute.",
   no_calls: `You have used your ${CALLS_PER_PERSON} free calls for today. ${FREE_WAY}`,
@@ -65,13 +67,14 @@ type DeskParts = {
   readonly voice: Voice;
   readonly server: PretendServer;
   readonly store: Store;
+  readonly readMade?: (madeId: string) => Promise<MadeForm | null>;
   readonly notice?: Problem;
 };
 
-export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, voice, server, store, notice }: DeskParts) {
+export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, voice, server, store, readMade, notice }: DeskParts) {
   const firstLevel = createGame({ level, brain, server, store });
-  const gameFor = (levelId: string) => {
-    const story = storyFor(levelId);
+  const gameFor = (state: Pick<GameState, "levelId" | "made">) => {
+    const story = storyIn(state);
     return story ? createStoryGame({ story, brain: storyBrain, store }) : firstLevel;
   };
 
@@ -128,28 +131,31 @@ export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, v
     yield { version: 3, callId, turn, type: "heard", text: heard } satisfies GameEvent;
     const ours = names ? withOurNames(names, heard) : heard;
     const meant = isMainLanguage(language) || !NOT_ENGLISH.test(ours) ? ours : await brain.inEnglish({ heard: ours, language, asked: state.talk.at(-1)?.subtitle ?? "", signal });
-    const events = await gameFor(state.levelId).say({ callId, turn, heard: meant, signal });
+    const events = await gameFor(state).say({ callId, turn, heard: meant, signal });
     yield* withVoice(events.filter((event) => event.type !== "heard"), state, order, signal);
   }
 
   async function* route(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
     if (order.do === "start") {
-      const { callId, language, hints, names, levelId = level.id } = order;
+      const { callId, hints, names, levelId = level.id, madeId } = order;
+      const made = madeId === undefined ? undefined : await readMade?.(madeId);
+      if (madeId !== undefined && !made) return yield problemEvent(order, "no_level");
+      const language = made?.language ?? order.language;
       const lines = waitingLinesIn(language).map((line) => ({ ...line, sound: voice.saved({ who: line.who, text: line.text, language }) }));
       yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
       if (notice) yield problemEvent(order, notice);
-      return yield* withVoice(await gameFor(levelId).start({ callId, language, hints, names }), { language, names }, order, signal);
+      return yield* withVoice(await gameFor(made ? { levelId, made } : { levelId }).start({ callId, language, hints, names, ...(made ? { made } : {}) }), { language, names }, order, signal);
     }
     if (order.do === "rewind") {
       const from = await store.load({ callId: order.from.callId });
-      const events = await gameFor(from?.levelId ?? level.id).rewind(order);
+      const events = await gameFor(from ?? { levelId: level.id }).rewind(order);
       const saved = await store.load({ callId: order.callId });
       if (!saved) return yield problemEvent(order, "no_save");
       return yield* withVoice(events, saved, order, signal);
     }
     const state = await store.load({ callId: order.callId });
     if (!state) return yield problemEvent(order, "call_lost");
-    const game = gameFor(state.levelId);
+    const game = gameFor(state);
     switch (order.do) {
       case "say":
       case "speak":

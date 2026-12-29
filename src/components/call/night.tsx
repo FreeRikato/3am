@@ -7,7 +7,8 @@ import { LaptopIcon } from "./icons";
 import { Invite } from "./invite";
 import { LANGUAGES } from "./language";
 import { LevelChoice } from "./level-choice";
-import { callerWords } from "./level-words";
+import { callerWords, MADE } from "./level-words";
+import { MadeChoice } from "./made-choice";
 import { NameEditor } from "./name-editor";
 import type { CallSession, CallView } from "./session";
 
@@ -36,7 +37,7 @@ function Asleep({ view, session }: NightProps) {
 function Choices({ view, session }: NightProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-md:justify-center">
-      <fieldset>
+      <fieldset disabled={view.making || view.levelId === MADE} className="disabled:opacity-60">
         <legend className="mb-1 text-[19px] font-medium max-md:sr-only">You will speak</legend>
         <div className="languages">
           {LANGUAGES.map(({ id, name, code }) => (
@@ -69,8 +70,9 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
         <p className="text-[24px] font-medium leading-snug">{callerWords(view)}</p>
       </div>
       {isSecond ? null : <LevelChoice view={view} session={session} />}
+      {isSecond ? null : <MadeChoice view={view} session={session} />}
       {isSecond ? null : <Choices view={view} session={session} />}
-      <button ref={open} type="button" onClick={() => void session.pickUp()} aria-disabled={view.phase === "connecting"} className="lid">
+      <button ref={open} type="button" onClick={() => void session.pickUp()} aria-disabled={view.phase === "connecting" || view.making} className="lid">
         <LaptopIcon />
         Open the laptop
       </button>
