@@ -4,6 +4,7 @@ import { createMemoryRedis } from "@/game/online/memory-redis";
 import { readNickname } from "@/game/online/nickname";
 import { openRedis } from "@/game/online/redis";
 import { daysAlive, pickTonight, playOn, type Streak } from "@/game/online/tonight";
+import { countPoints } from "@/game/rules";
 import { createMemoryStore } from "@/game/store";
 import type { GameState } from "@/game/shapes";
 import { level1 } from "@/levels/level-1";
@@ -13,7 +14,8 @@ import { startPretendRedis } from "./pretend-redis";
 const database = await startPretendRedis();
 const fixed = { debugLogging: false, releaseUndone: false };
 const room = { ...level1.disk, logsGb: 4 };
-const LEVELS = [level1, { ...level1, id: "level-2" }, { ...level1, id: "level-3" }] as const;
+const pointsFor = (state: GameState) => countPoints({ level: level1, state });
+const LEVELS = [{ id: "level-1", pointsFor }, { id: "level-2", pointsFor }, { id: "level-3", pointsFor }] as const;
 const DAY = 24 * 60 * 60 * 1000;
 
 describe.each([

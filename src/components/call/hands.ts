@@ -28,6 +28,7 @@ type Step = { readonly after: number; readonly move: Move };
 type Key = { readonly after: number; readonly text: string };
 
 export const ADDRESSES = { shop: "kadai.example/pay", graphs: "status.kadai.example/disk", releases: "releases.kadai.example" } as const;
+export const addressOf = (page: Exclude<Page, { page: "chat" }>): string => ("address" in page ? page.address : ADDRESSES[page.page]);
 const LETTERS = "qwertyuiopasdfghjklzxcvbnm";
 const PATH_PART = /^[\w.-]{3,}\/?/;
 const RESTARTS = /systemctl restart|shop-release/;
@@ -97,7 +98,7 @@ function chatKeys(text: string, random: Random): Key[] {
   return Array.from({ length: Math.ceil(text.length / size) }, (_, index) => ({ after: pick(random, PACE.key), text: text.slice(0, (index + 1) * size) }));
 }
 
-const isSamePage = (one: Page | null, other: Page): boolean => one?.page === other.page && other.page !== "chat";
+const isSamePage = (one: Page | null, other: Page): boolean => one !== null && one.page !== "chat" && other.page !== "chat" && addressOf(one) === addressOf(other);
 
 function isAgain(event: ScreenEvent, { screens, page }: Seen): boolean {
   return event.page ? isSamePage(page, event.page) : screens.some(({ command }) => command === event.command);
@@ -120,7 +121,7 @@ function stepsFor({ event, job, seen, random }: Planned): Step[] {
   const keys = (() => {
     if (page === null) return commandKeys(command, seen.screens.map((one) => one.command), random);
     if (page.page === "chat") return chatKeys(page.text, random);
-    return again ? [{ after: 0, text: ADDRESSES[page.page] }] : addressKeys(ADDRESSES[page.page], random);
+    return again ? [{ after: 0, text: addressOf(page) }] : addressKeys(addressOf(page), random);
   })();
   const settles = steps.length > 0 ? pick(random, PACE.windowOpens) : 0;
   for (const [index, { after, text }] of keys.entries()) steps.push({ after: index === 0 ? after + settles : after, move: { do: "type", job, into, text } });

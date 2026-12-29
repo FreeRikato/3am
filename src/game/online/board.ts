@@ -1,9 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { countPoints } from "@/game/rules";
-import type { LevelFacts } from "@/game/shapes";
 import type { Store } from "@/game/store";
+import type { ScoredLevel } from "./levels";
 import { dayIn } from "./limits";
 import { readNickname } from "./nickname";
 import type { Redis } from "./redis";
@@ -58,7 +57,7 @@ export function createCallMarks({ redis, now = Date.now }: { readonly redis: Red
 type BoardOptions = {
   readonly redis: Redis;
   readonly store: Pick<Store, "load">;
-  readonly levels: readonly [LevelFacts, ...LevelFacts[]];
+  readonly levels: readonly [ScoredLevel, ...ScoredLevel[]];
   readonly owns: (visit: Visit) => Promise<boolean>;
   readonly now?: () => number;
 };
@@ -77,7 +76,7 @@ export function createBoard({ redis, store, levels, owns, now = Date.now }: Boar
     if (!isTheirs || !state || !level) return refuse("not_yours");
     if (state.outcome === null || state.outcome === "second_call") return refuse("unfinished");
     const [free, startedOn, beat] = marks;
-    const score = countPoints({ level, state });
+    const score = level.pointsFor(state);
     const day = text.parse(startedOn);
     const refusal: Refusal | null = state.rewoundFrom ? "rewound" : free ? "free" : score === 0 ? "no_points" : null;
     return {

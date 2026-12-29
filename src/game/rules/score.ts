@@ -22,15 +22,16 @@ export function addOrdersAfterCall({ level, state }: Now): GameState {
   return { ...state, scoreEvents: [...state.scoreEvents, { kind: "orders_after_call", turn: state.turn, count }] };
 }
 
-export function countPoints(now: Now): number {
-  const stars = countStars(now);
+export function pointsWith({ state, stars }: { readonly state: GameState; readonly stars: Stars }): number {
   if (stars === 0) return 0;
-  const orders = now.state.scoreEvents.reduce((sum, event) => sum + ("count" in event ? event.count : 0), 0);
-  const fixedInFirstCall = stars > 1 && now.state.part === 1;
+  const orders = state.scoreEvents.reduce((sum, event) => sum + ("count" in event ? event.count : 0), 0);
+  const fixedInFirstCall = stars > 1 && state.part === 1;
   return (
     orders * POINTS_PER_ORDER +
     stars * POINTS_PER_STAR +
     (fixedInFirstCall ? POINTS_FOR_FIRST_CALL_FIX : 0) +
-    (now.state.hints ? 0 : POINTS_FOR_HINTS_OFF)
+    (state.hints ? 0 : POINTS_FOR_HINTS_OFF)
   );
 }
+
+export const countPoints = (now: Now): number => pointsWith({ state: now.state, stars: countStars(now) });

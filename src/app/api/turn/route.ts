@@ -6,10 +6,10 @@ import { createCallDesk, type CallOrder } from "@/game/call";
 import { createSarvam } from "@/game/sarvam/client";
 import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
-import { languageSchema, teamNamesSchema } from "@/game/shapes";
+import { languageSchema, levelIdSchema, teamNamesSchema } from "@/game/shapes";
+import { createSarvamStoryBrain } from "@/game/stories/sarvam";
 import { openOnline } from "@/game/online";
 import { createCallMarks } from "@/game/online/board";
-import { LEVELS } from "@/game/online/levels";
 import { isLocal, openLocal } from "@/game/online/local";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
@@ -19,7 +19,7 @@ const callId = z.uuid();
 const turn = z.int().positive();
 const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional(), levelId: z.enum(LEVELS.map(({ id }) => id)).optional() }),
+  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional(), levelId: levelIdSchema.optional() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
   z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
@@ -49,7 +49,7 @@ function openDesks() {
   const voice = createSarvamVoice(sarvam);
   const savedOnly = { ...silentVoice, saved: voice.saved, speak: async (line: Parameters<typeof voice.saved>[0]) => voice.saved(line) };
   return {
-    desk: createCallDesk({ ...parts, voice, brain: createSarvamBrain({ sarvam }) }),
+    desk: createCallDesk({ ...parts, voice, brain: createSarvamBrain({ sarvam }), storyBrain: createSarvamStoryBrain({ sarvam }) }),
     freeDesk: createCallDesk({ ...parts, voice: savedOnly, brain: keywordBrain }),
   };
 }

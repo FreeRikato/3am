@@ -27,6 +27,20 @@ export const pageSchema = z.discriminatedUnion("page", [
     releases: z.array(z.strictObject({ name: z.string(), when: z.string(), note: z.string(), live: z.boolean() })),
   }),
   z.strictObject({ page: z.literal("chat"), text: z.string() }),
+  z.strictObject({
+    page: z.literal("chart"),
+    address: z.string(),
+    title: z.string(),
+    most: z.number().positive(),
+    points: z.array(z.strictObject({ time: z.string(), value: z.number().nonnegative() })).min(1),
+  }),
+  z.strictObject({
+    page: z.literal("table"),
+    address: z.string(),
+    title: z.string(),
+    columns: z.array(z.string()).min(1),
+    rows: z.array(z.strictObject({ cells: z.array(z.string()), isMarked: z.boolean() })),
+  }),
 ]);
 export type Page = z.infer<typeof pageSchema>;
 
