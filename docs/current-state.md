@@ -9,6 +9,7 @@ Level 1 can be played by voice, start to finish, with Karthik, Selvam and Divya 
 - **The call:** the phone rings on your desk, you pick Tamil, Hindi or English and hints on or off, then open the laptop. Hold the button, Space or Enter to talk, or type.
 - **The call screen:** your desk opens into the call. Selvam's screen is large, with the three people beside it. The terminal, the browser pages and the team chat play the game's events and hold no rules.
 - **His pace:** he takes a moment, moves the pointer, types, waits for the command and reads it before he answers. See [pace.md](pace.md).
+- **The board:** after a win you can add a nickname. The server works out the score from the saved call, and refuses rewound, free typed and repeated calls. `/?beat=<id>` opens a friend's score, and `/?tonight=1` opens the crash of the day, with a streak. On this machine the board is in memory only.
 - **The team:** Karthik calls you, speaks English and talks to the client. Divya speaks Hindi mixed with English, hears from customers and sees the orders. Selvam speaks the language you picked. Code decides who answers, two people at most in a turn, and holding to talk cuts off everyone. See [who answers](characters.md#who-answers).
 - **Karthik's question:** once in a game he asks what to tell the client, and code compares your answer with the real state.
 - **The second call remembers** what you told the client, and whether you deleted every log.
@@ -29,7 +30,6 @@ The first demo is still in `demo/`. Start it with `bun run demo`.
 
 - The [public link](phases/5-public-link.md) is built but not online. On this machine, saves are in memory only, so a restart ends every call and empties Rewind.
 - The skill card covers one call. Nothing is kept between calls.
-- There is no leaderboard.
 
 ## Scores
 

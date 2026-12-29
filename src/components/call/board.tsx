@@ -118,7 +118,7 @@ export function Board({ callId }: { readonly callId: string }) {
               <form action="/"><button name="tonight" value="1" className="text-[21px] font-bold underline underline-offset-4">Play tonight’s crash</button></form>
             )}
           </div>
-          {standing.streak > 0 ? <p className="text-[19px] font-medium opacity-80">Your streak: {nights(standing.streak)}. You can miss one night and keep it.</p> : null}
+          {standing.streak > 0 ? <p className="text-[19px] font-medium opacity-80">Your streak: {nights(standing.streak)}. Each streak forgives one missed night.</p> : null}
         </div>
       ) : (
         <p className="text-[19px] font-medium opacity-80">{problem || "Loading"}</p>
