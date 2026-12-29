@@ -72,6 +72,11 @@ describe("engine", () => {
     expect(new Set(faces).size).toBe(3);
   });
 
+  test("the disk falling from 100% is no shock", () => {
+    const emptied = { command: "find old logs", output: "disk 100% → 62% → 45%\ndone" };
+    expect(reactionTo(quiet, { ...quiet, screens: [emptied] })).toBeNull();
+  });
+
   test("whoever is named looks up, and the others keep what they were doing", () => {
     const named = (heard: string) => reactionTo(quiet, { ...quiet, status: "thinking", heard })?.moods;
     expect(named("Divya, are customers angry?")).toEqual({ divya: "eager" });
@@ -122,6 +127,7 @@ describe("engine", () => {
   test("the second ring worries them only when it really rings, not after going back in time", () => {
     const second = secondCallAt(90);
     expect(onPickingUp(moment(second))?.moods).toEqual({ selvam: "facepalm", karthik: "panic", divya: "sad" });
+    expect(onPickingUp(moment({ ...up, outcome: "second_call" }))?.why).toBe("rings_again");
     expect(onPickingUp(moment({ ...second, rewoundFrom: { callId: "old", turn: second.turn + 1 } }))).toBeNull();
     expect(onPickingUp(quiet)).toBeNull();
     expect(moodOf("karthik", moment(second), null)).toBe("worried");
