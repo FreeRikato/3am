@@ -4,7 +4,7 @@
 
 Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track.
 
-<!-- LIVE LINK -->
+**Play it: [3am-lime.vercel.app](https://3am-lime.vercel.app)**. No login needed. Chrome on a laptop works best, with sound on.
 
 ![The call: Selvam's screen on the left, the three teammates on the right, and what they say below](docs/images/call.jpg)
 
