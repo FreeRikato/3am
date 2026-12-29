@@ -27,9 +27,9 @@ The second call reuses screens 1 and 2. Finding the real cause in the first call
 
 ## Look: the desk film
 
-Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older devices: `wake`, `ring`, `ring-again` and `open`. The two rings loop. `asleep.webp` is the first frame, `landed.webp` is the last one and fades into the call, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
+Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older devices: `wake-2`, `ring-2`, `ring-again-2` and `open-2`. The two rings loop. The phone in them says "Work call" and "It can't wait", because players can rename the caller and each level has its own problem. `asleep.webp` is the first frame, `landed.webp` is the last one and fades into the call, and `room.jpg` is the blurred room behind the call and the ending. With reduced motion the clips do not play.
 
-`wake` loads first. The other clips, the last frame and the faces wait until it can play to the end, or until the phone rings. Browsers reuse the files in `public/desk` for a day, so give a changed clip a new name if players must see it at once.
+`wake-2` loads first. The other clips, the last frame and the faces wait until it can play to the end, or until the phone rings. Browsers reuse the files in `public/desk` for a day, so give a changed clip a new name if players must see it at once.
 
 ## Look: the call
 
