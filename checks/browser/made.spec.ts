@@ -94,6 +94,31 @@ test.describe("engine", () => {
     await expect(page.locator("header")).toContainText(/Charged twice/);
   });
 
+  for (const [name, viewport] of Object.entries(SIZES)) {
+    test.describe(name, () => {
+      test.use({ viewport });
+
+      test(`a pasted outage becomes a level, on a ${name}`, async ({ player }) => {
+        const { page } = player;
+        const sent: unknown[] = [];
+        page.on("request", (request) => request.url().endsWith("/api/made") && sent.push(request.postDataJSON()));
+        await player.ring();
+        await page.getByRole("button", { name: "Bring your own outage" }).click();
+        const box = page.getByLabel("What broke, and what fixed it?");
+        await expect(box).toBeFocused();
+        await expect(page.getByText("Don’t paste passwords")).toBeVisible();
+        await player.shoot(`${name}-made-own-outage`);
+        await box.fill("Our certificate ran out, and every payment failed until we renewed it.");
+        await page.getByRole("button", { name: "Make my level" }).click();
+        await expect(page.getByText("Your level is ready.")).toBeVisible();
+        expect(sent).toEqual([{ language: "tamil", outage: "Our certificate ran out, and every payment failed until we renewed it." }]);
+        await player.shoot(`${name}-made-own-ready`);
+        await player.pickUp();
+        await expect(page.locator("header")).toContainText(/App broken for/);
+      });
+    });
+  }
+
   test("a language the made levels do not speak hides the button", async ({ player }) => {
     const { page } = player;
     await player.ring();
