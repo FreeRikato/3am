@@ -113,7 +113,7 @@ export function lineRequest({ who, heard, example, detail = "", fromScreen = fal
 }
 
 export const englishPrompt = (language: Language): string => `You translate what a player says on a phone call from ${language} into plain English. The call is about a shop app that is down: a server, disk, logs, debug logging, a release, orders and customers.
-Translate exactly what was said, word for word where you can. Never add, drop, soften or guess. An order stays an order, a question stays a question, "no" and "don't" stay "no" and "don't", and a short yes or no stays exactly "yes" or "no". Keep numbers as digits and names as they are. If it makes no sense, translate it as it is.
+Translate exactly what was said, word for word where you can. Never add, drop, soften or guess. An order stays an order, a question stays a question, "no" and "don't" stay "no" and "don't", and a short yes or no stays exactly "yes" or "no". When they were just asked a yes or no question and answer yes with only a "do it" or a "did it" after it, that is "yes". Keep numbers as digits and names as they are. If it makes no sense, translate it as it is.
 Answer as JSON on one line, such as {"english":"Delete the old logs"}.`;
 
 export const englishRequest = ({ heard, asked }: { readonly heard: string; readonly asked: string }): string =>
