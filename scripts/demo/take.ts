@@ -80,20 +80,26 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
       during(async () => {
         await page.getByRole("heading", { level: 1 }).click();
         await lid.waitFor();
+        await page.getByRole("button", { name: "Settings" }).click();
         await page.getByRole("radio", { name: LANGUAGES.find(({ id }) => id === language)?.name }).check({ force: true });
+        await page.getByRole("button", { name: "Done" }).click();
       }),
     rename: () =>
       during(async () => {
-        await page.getByRole("button", { name: "Name your team" }).click();
+        await page.getByRole("button", { name: "Settings" }).click();
         const box = page.locator(`dialog input[name=${NEW_NAME.who}]`);
         await box.click({ clickCount: 3 });
         await page.waitForTimeout(700);
         await box.pressSequentially(NEW_NAME.name, { delay: 140 });
         await page.waitForTimeout(700);
-        await page.getByRole("button", { name: "Save" }).click();
+        await page.getByRole("button", { name: "Done" }).click();
         await page.waitForTimeout(700);
       }),
-    choose: (level: string) => page.getByRole("radio", { name: level }).check({ force: true }),
+    choose: async (level: string) => {
+      await page.getByRole("button", { name: "Change problem" }).click();
+      await page.waitForTimeout(900);
+      await page.getByRole("dialog").getByRole("button", { name: level }).click();
+    },
     async type(text: string): Promise<Said> {
       const before = await answer.innerText();
       const from = now();

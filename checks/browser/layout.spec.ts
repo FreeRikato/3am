@@ -80,7 +80,7 @@ test.describe("engine", () => {
           const shoot = (what: string) => (language === "தமிழ்" ? player.shoot(`${name}-${what}`) : Promise.resolve());
           await watchLayout(page);
           await player.ring();
-          await page.getByText(language, { exact: true }).click();
+          await player.speakIn(language);
           await player.pickUp();
           await shoot("40-picked-up");
           await player.speak("How full is the disk?");

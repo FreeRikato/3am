@@ -10,6 +10,9 @@ type Player = {
   speak(words: string, key?: "Space" | "Enter"): Promise<void>;
   yourTurn(): Promise<void>;
   shoot(name: string): Promise<void>;
+  speakIn(language: string): Promise<void>;
+  turnHintsOff(): Promise<void>;
+  pickProblem(name: string): Promise<void>;
 };
 
 export const slowSounds = (page: Page): Promise<unknown> =>
@@ -20,6 +23,20 @@ export const slowSounds = (page: Page): Promise<unknown> =>
       start.apply(this, args);
     };
   });
+
+async function speakIn(page: Page, language: string) {
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog").getByText(language, { exact: true }).first().click();
+  await expect(page.getByRole("radio", { name: language })).toBeChecked();
+  await page.getByRole("button", { name: "Done" }).click();
+}
+
+export async function turnHintsOff(page: Page) {
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog").getByText("Hints", { exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Hints" })).not.toBeChecked();
+  await page.getByRole("button", { name: "Done" }).click();
+}
 
 export const test = base.extend<{ errors: string[]; player: Player }>({
   errors: [
@@ -45,6 +62,12 @@ export const test = base.extend<{ errors: string[]; player: Player }>({
         await page.goto("/");
         await page.getByRole("heading", { name: "2:46 AM" }).click();
         await expect(page.getByRole("button", { name: "Open the laptop" })).toBeVisible();
+      },
+      speakIn: (language) => speakIn(page, language),
+      turnHintsOff: () => turnHintsOff(page),
+      async pickProblem(name) {
+        await page.getByRole("button", { name: "Change problem" }).click();
+        await page.getByRole("dialog").getByRole("button", { name }).click();
       },
       async pickUp() {
         await page.getByRole("button", { name: "Open the laptop" }).click();

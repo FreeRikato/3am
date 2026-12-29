@@ -1,4 +1,4 @@
-import { expect, SCREENSHOTS, SIZES, test } from "./helpers";
+import { expect, SCREENSHOTS, SIZES, test, turnHintsOff } from "./helpers";
 
 test.describe("engine", () => {
   for (const [name, viewport] of Object.entries(SIZES)) {
@@ -10,8 +10,8 @@ test.describe("engine", () => {
         await page.goto("/");
         await player.shoot(`${name}-1-asleep`);
         await player.ring();
-        await page.getByText("हिन्दी").click();
-        await page.getByText("தமிழ்").click();
+        await player.speakIn("हिन्दी");
+        await player.speakIn("தமிழ்");
         await player.shoot(`${name}-2-ringing`);
         await expect(page.getByText("Karthik is calling", { exact: true })).toBeVisible();
         await player.pickUp();
@@ -281,7 +281,7 @@ test.describe("engine", () => {
   test("with hints off, no hint shows", async ({ player }) => {
     const { page } = player;
     await player.ring();
-    await page.getByText("Hints").click();
+    await player.turnHintsOff();
     await player.pickUp();
     await expect(page.locator("[data-slot=hint]")).toHaveCount(0);
   });
@@ -360,7 +360,7 @@ test.describe("engine", () => {
     const quiet = await context.newPage();
     await quiet.goto("/");
     await quiet.getByRole("heading", { name: "2:46 AM" }).click();
-    await quiet.getByText("Hints").click();
+    await turnHintsOff(quiet);
     await quiet.getByRole("button", { name: "Open the laptop" }).click();
     await expect(quiet.getByRole("status")).toHaveText("Your turn");
     await expect(page.getByText("Hello? You there?")).toBeVisible({ timeout: 14_000 });

@@ -26,3 +26,17 @@ export const LaptopIcon = () => (
     <path d="M5 16V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10M2 19h20M12 13V8M9.5 10 12 7.5 14.5 10" />
   </svg>
 );
+
+export const SettingsIcon = () => (
+  <svg aria-hidden viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+    <circle cx="16" cy="7" r="2.6" />
+    <circle cx="8" cy="17" r="2.6" />
+  </svg>
+);
+
+export const NoteIcon = () => (
+  <svg aria-hidden viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 4h16v10l-6 6H4zM14 20v-6h6M8 9h8" />
+  </svg>
+);
