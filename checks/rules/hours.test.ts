@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { hoursText } from "@/game/rules/hours";
-import { languageSchema } from "@/game/shapes";
+import { languageSchema, type Language } from "@/game/shapes";
 import { diskWithLogs, order, orderAndSayYes, stateWith } from "../helpers";
 
 const keep = (hours: number) => ({ do: "delete_logs", keep_last_hours: hours }) as const;
 
-async function said(language: "tamil" | "hindi" | "english", hours: number) {
+async function said(language: Language, hours: number) {
   const start = stateWith({ language });
   const asked = await order(start, keep(hours));
   const done = await orderAndSayYes(start, keep(hours));

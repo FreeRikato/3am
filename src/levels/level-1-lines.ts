@@ -1,6 +1,7 @@
-import type { LevelFacts } from "@/game/shapes";
+import type { LineId } from "@/game/shapes";
+import type { Words } from "./words";
 
-export const level1Lines: LevelFacts["lines"] = {
+export const level1Lines: Record<LineId, Words> = {
   errors_full: {
     english: 'Every line says "No space left on device".',
     tamil: 'எல்லா line-லயும் "No space left on device"-னு வருது.',

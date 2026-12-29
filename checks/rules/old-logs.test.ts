@@ -40,6 +40,7 @@ describe("engine", () => {
     const brain = {
       understand: async () => ({ steps: [{ do: "turn_off_debug" } as const], say: "off" }),
       writeLine: async () => ({ text: "Okay.", subtitle: "Okay." }),
+      inEnglish: async ({ heard }: { readonly heard: string }) => heard,
     };
     const game = createGame({ level: level1, brain, server: pretendServer, store: createMemoryStore() });
     await game.start({ callId: "left", language });

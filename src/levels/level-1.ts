@@ -2,6 +2,7 @@ import { levelFactsSchema } from "@/game/shapes";
 import { level1Lines } from "./level-1-lines";
 import { level1Notes } from "./level-1-notes";
 import { level1Team } from "./level-1-team";
+import { inEveryLanguage } from "./words";
 
 export const level1 = levelFactsSchema.parse({
   version: 3,
@@ -54,7 +55,7 @@ export const level1 = levelFactsSchema.parse({
     ["undo_release", "delete_logs"],
   ],
   riskyActions: ["delete_logs"],
-  lines: level1Lines,
+  lines: inEveryLanguage(level1Lines),
   team: level1Team,
   notes: level1Notes,
   report: {

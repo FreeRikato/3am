@@ -1,6 +1,7 @@
-import type { GameState, Language } from "@/game/shapes";
+import type { GameState } from "@/game/shapes";
+import type { Words } from "@/levels/words";
 
-type Step = { readonly why: string; readonly say: Record<Language, string> };
+type Step = { readonly why: string; readonly say: Words };
 
 export const STEPS = {
   look: {

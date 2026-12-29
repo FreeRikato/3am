@@ -4,9 +4,10 @@ import { SarvamProblem, type Sarvam } from "@/game/sarvam/client";
 import { brainFormSchema, languageOf, orderFormSchema, type BrainForm, type SpokenLine } from "@/game/shapes";
 import { settleHours } from "./hours";
 import type { Brain } from "./index";
-import { linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
+import { englishPrompt, englishRequest, linePrompt, lineRequest, understandPrompt, understandRequest } from "./prompts";
 
 const PAUSE_BEFORE_RETRY_MS = 400;
+const englishSchema = z.strictObject({ english: z.string().min(1).max(500) });
 const lineSchema = z.strictObject({ text: z.string().min(1), subtitle: z.string().min(1) });
 
 type BrainOptions = { readonly sarvam: Pick<Sarvam, "chat">; readonly onProblem?: (problem: string) => void };
@@ -80,6 +81,17 @@ export function createSarvamBrain({ sarvam, onProblem }: BrainOptions): Brain {
         if (note(error).kind !== "answer") throw error;
         return { steps: [{ do: "unclear" }], say: "unclear" };
       }
+    },
+    async inEnglish({ heard, language, asked, signal }): Promise<string> {
+      const { english } = await ask({
+        name: "english",
+        schema: englishSchema,
+        system: englishPrompt(language),
+        user: englishRequest({ heard, asked }),
+        temperature: 0,
+        signal,
+      });
+      return english;
     },
     async writeLine(input): Promise<SpokenLine> {
       const question = {

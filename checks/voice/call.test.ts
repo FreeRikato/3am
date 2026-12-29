@@ -54,7 +54,7 @@ describe("engine", () => {
     const events = await ask(start);
     expect(events.find((event) => event.type === "line")).toMatchObject({ who: "karthik", text: level1.team.karthik.opening_first });
     const waiting = events.flatMap((event) => (event.type === "waiting_lines" ? event.lines : []));
-    expect(waiting.filter(({ who, when }) => who === "selvam" && when === "first").map(({ text }) => text)).toEqual(waitingLines.tamil.map(({ text }) => text));
+    expect(waiting.filter(({ who, when }) => who === "selvam" && when === "first").map(({ text }) => text)).toEqual(waitingLines("tamil").map(({ text }) => text));
     for (const who of ["karthik", "divya"]) expect(waiting.filter((line) => line.who === who).length).toBeGreaterThanOrEqual(2);
   });
 
@@ -154,13 +154,13 @@ describe("engine", () => {
     }
     const voices = sent.map((body) => z.object({ speaker: z.string(), language_code: z.string() }).parse(body));
     expect(new Set(voices.map(({ speaker, language_code }) => `${speaker} ${language_code}`))).toEqual(
-      new Set(["shubh_en_narration_gentle en-IN", "shalini_enhi_companion hi-IN", "gokul_ta_narration ta-IN", "gokul_ta_narration hi-IN", "gokul_ta_narration en-IN"]),
+      new Set(["shubh_en_narration_gentle en-IN", "shalini_enhi_companion hi-IN", ...["ta", "hi", "en", "te", "kn", "ml", "bn", "mr", "gu", "pa", "od"].map((code) => `gokul_ta_narration ${code}-IN`)]),
     );
   });
 
   test("waiting lines never claim a fact or a result", () => {
     for (const language of languageSchema.options) {
-      const lines = waitingLines[language];
+      const lines = waitingLines(language);
       expect(lines.length).toBeGreaterThanOrEqual(3);
       expect(new Set(lines.map((line) => line.text)).size).toBe(lines.length);
       for (const { text, subtitle } of waitingLinesIn(language)) {

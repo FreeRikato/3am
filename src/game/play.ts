@@ -3,7 +3,8 @@ import type { Brain } from "@/game/brain";
 import { endedEvent, giveHint, giveNudge, hangUp, isStrayYes, lineIsTrue, momentsIn, MOST_SPEAKERS, passMinutes, reviewCall, sinceThePlayer, startCall, startSecondCall, takeTurn, type Said, type Told } from "@/game/rules";
 import type { PretendServer } from "@/game/server";
 import { diskWhileClearing } from "@/game/server/files";
-import type { BrainForm, GameEvent, GameState, Language, LevelFacts, Outcome, SpokenLine, Teammate } from "@/game/shapes";
+import type { BrainForm, GameEvent, GameState, Language, LevelFacts, Outcome, SpokenLine, TeamNames, Teammate } from "@/game/shapes";
+import { isMainLanguage } from "@/game/shapes/talk";
 import type { Store } from "@/game/store";
 
 type GameParts = {
@@ -15,7 +16,7 @@ type GameParts = {
 };
 
 type CallTurn = { readonly callId: string; readonly turn: number };
-type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean };
+type Start = { readonly callId: string; readonly language: Language; readonly hints?: boolean; readonly names?: TeamNames };
 type Say = CallTurn & { readonly heard: string; readonly signal?: AbortSignal };
 type Rewind = { readonly callId: string; readonly from: CallTurn };
 type Events = readonly GameEvent[];
@@ -61,6 +62,7 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
   async function selvamsLine(state: GameState, told: Told, { heard, signal }: Say): Promise<SpokenLine> {
     const example = join(told.facts);
     if (told.facts.some(({ text }) => text === level.lines.old_logs_left[state.language])) return example;
+    if (!isMainLanguage(state.language)) return example;
     if (told.asked || told.ran.includes("wont_do") || told.ran.every((name) => name === "unclear")) return example;
     if (told.ran.length === 1 && ABOUT_THE_MACHINE.test(told.detail)) return example;
     const fromScreen = told.ran.every((name) => name === "look_up") && told.facts.length === told.ran.length;
@@ -106,8 +108,8 @@ export function createGame({ level, brain, server, store, onLine }: GameParts) {
   }
 
   return {
-    async start({ callId, language, hints = true }: Start): Promise<Events> {
-      const state = startCall({ level, callId, language, hints });
+    async start({ callId, language, hints = true, names }: Start): Promise<Events> {
+      const state: GameState = { ...startCall({ level, callId, language, hints }), ...(names ? { names } : {}) };
       return saveAndSend(state, [...lastSaid(state), stateEvent(state)]);
     },
 
