@@ -1,5 +1,5 @@
 import { SCRIPT_OF } from "@/game/shapes/talk";
-import { languageOf, type Language, type SpokenLine, type Teammate } from "@/game/shapes";
+import { languageOf, languageSchema, type Language, type SpokenLine, type Teammate } from "@/game/shapes";
 import { diskPercent, isFull, wholeGb } from "./disk";
 import { NAME_OF } from "./names";
 import { hasWon } from "./score";
@@ -108,8 +108,10 @@ const FINISHED = /[.?!।…]["'”’)]*\s*$/;
 const mustBeMentioned = [/debug/i, /release|deploy|version/i, /\b(slow|slowly|slower)\b/i, /crash/i, /\b(memory|cpu|ram)\b/i, /network|internet/i, /database|\bdb\b/i, /traffic|hack|virus|attack/i];
 const teamMustBeMentioned = [/\b(told|promised|called|emailed|refund\w*|discount\w*|lawyer|contract)\b/i, /\b(server|logs?)\b/i];
 
-const isWrittenIn = (language: Language, text: string): boolean =>
-  language === "english" ? !/[^\P{L}\p{Script=Latin}]/u.test(text) : SCRIPT_OF[language].test(text) && !new RegExp(`[^\\P{L}\\p{Script=Latin}${SCRIPT_OF[language].source}]`, "u").test(text);
+const lettersFromElsewhere = (language: Language) => new RegExp(`(?!${SCRIPT_OF[language].source}|\\p{Script=Latin})\\p{L}`, "u");
+const FOREIGN = new Map(languageSchema.options.map((language) => [language, lettersFromElsewhere(language)]));
+
+const isWrittenIn = (language: Language, text: string): boolean => (language === "english" || SCRIPT_OF[language].test(text)) && !FOREIGN.get(language)?.test(text);
 
 export function lineIsTrue(input: LineInput): boolean {
   const { level, state, who = "selvam", line, told, heard } = input;
