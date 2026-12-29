@@ -96,7 +96,7 @@ export function ProblemButton({ view, session }: ProblemsProps) {
                 </button>
               </li>
             </ul>
-            {canMake ? null : <p className="text-[17px] font-medium text-[#ffd76a]">New levels can be made in Tamil, Hindi and English for now.</p>}
+            {isMainLanguage(view.language) ? null : <p className="text-[17px] font-medium text-[#ffd76a]">New levels can be made in Tamil, Hindi and English for now.</p>}
             <button type="button" onClick={() => dialog.current?.close()} className="justify-self-start rounded-full bg-white/15 px-6 pb-2 pt-3 text-[18px] font-semibold">Close</button>
           </div>
         )}
