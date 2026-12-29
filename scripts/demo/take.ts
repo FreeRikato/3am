@@ -1,0 +1,136 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import type { Browser, Page } from "@playwright/test";
+import { z } from "zod";
+import type { Sound } from "@/game/shapes";
+import { listenToPage } from "./listen";
+import { LANGUAGES, type Spoken, type Turn, type Words } from "./story";
+
+export const GAME = { width: 1920, height: 908 } as const;
+const tapesSchema = z.array(z.object({ sampleRate: z.number(), startsAt: z.number(), clock: z.array(z.tuple([z.number(), z.number()])), pcm: z.base64() }));
+
+export type Frame = { readonly file: string; readonly at: number };
+export type Tape = Omit<z.infer<typeof tapesSchema>[number], "pcm"> & { readonly file: string };
+export type Take = { readonly frames: readonly Frame[]; readonly tapes: readonly Tape[] };
+export type Span = { readonly from: number; readonly to: number };
+type TakeOptions = {
+  readonly browser: Browser;
+  readonly site: string;
+  readonly folder: string;
+  readonly language: Spoken;
+  readonly isPretend: boolean;
+  readonly voiceOf: (words: Words) => Promise<Sound>;
+};
+
+const now = () => Date.now() / 1000;
+
+export async function openTake({ browser, site, folder, language, isPretend, voiceOf }: TakeOptions) {
+  mkdirSync(folder, { recursive: true });
+  const page = await browser.newPage({ viewport: GAME });
+  page.on("pageerror", (error) => console.log(`PAGE ERROR ${error.message}`));
+  await page.addInitScript(listenToPage);
+  let pretendHeard = "";
+  if (isPretend) {
+    await page.route("**/api/turn?*", (route) => route.continue({ headers: { ...route.request().headers(), "x-pretend-heard": encodeURIComponent(pretendHeard) } }));
+  }
+  await page.goto(site, { waitUntil: "networkidle" });
+
+  const frames: Frame[] = [];
+  const camera = await page.context().newCDPSession(page);
+  camera.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    const file = `${folder}/${String(frames.length).padStart(6, "0")}.jpg`;
+    writeFileSync(file, Buffer.from(data, "base64"));
+    frames.push({ file, at: metadata.timestamp ?? now() });
+    void camera.send("Page.screencastFrameAck", { sessionId }).catch(() => undefined);
+  });
+  await camera.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: GAME.width, maxHeight: GAME.height, everyNthFrame: 1 });
+
+  const status = page.getByRole("status");
+  const sureQuestion = page.getByRole("group", { name: /yes or a no/ });
+  const lid = page.getByRole("button", { name: "Open the laptop" });
+  const ended = page.getByRole("button", { name: "Play again" });
+  const yourTurn = () => status.filter({ hasText: "Your turn" }).waitFor({ timeout: 60_000 });
+
+  async function during(act: () => Promise<void>): Promise<Span> {
+    const from = now();
+    await act();
+    return { from, to: now() };
+  }
+
+  async function settled(then: Turn["then"]) {
+    if (then === "rings again") return page.getByText("calling again").waitFor({ timeout: 60_000 });
+    if (then === "ended") return ended.waitFor({ timeout: 60_000 });
+    await yourTurn();
+    if (then === "sure") await sureQuestion.waitFor({ timeout: 2000 });
+  }
+
+  return {
+    page,
+    during,
+    wake: () =>
+      during(async () => {
+        await page.getByRole("heading", { level: 1 }).click();
+        await lid.waitFor();
+        await page.getByRole("radio", { name: LANGUAGES[language].choice }).check({ force: true });
+      }),
+    pickUp: () =>
+      during(async () => {
+        await lid.click();
+        await yourTurn();
+      }),
+    async say(turn: Turn): Promise<Span> {
+      const { audio, mimeType } = await voiceOf(turn);
+      pretendHeard = turn.pretend;
+      const span = await during(async () => {
+        await page.keyboard.down("Space");
+        await page.waitForTimeout(200);
+        await page.evaluate(`speakClip("data:${mimeType};base64,${audio}")`);
+        await page.waitForTimeout(200);
+        await page.keyboard.up("Space");
+        await status.filter({ hasText: "One moment" }).waitFor();
+        await settled(turn.then).catch(async (cause: unknown) => {
+          await page.screenshot({ path: `${folder}/stuck.png` });
+          throw new Error(`After "${turn.text}" the game never got to "${turn.then}". See ${folder}/stuck.png`, { cause });
+        });
+      });
+      const heard = await page.getByText(/^You: /).innerText({ timeout: 300 }).catch(() => "(not on screen)");
+      console.log(`${language}: ${turn.text}\n  heard: ${heard}\n  ${(span.to - span.from).toFixed(1)} s`);
+      return span;
+    },
+    hangUp: () =>
+      during(async () => {
+        await page.getByRole("button", { name: "Hang up" }).click();
+        await page.getByRole("heading", { name: "Rewind" }).waitFor({ timeout: 20_000 });
+        await page.waitForTimeout(2200);
+      }),
+    rewind: () =>
+      during(async () => {
+        const moments = page.getByRole("list", { name: "Rewind" }).getByRole("listitem");
+        const isSecondCall = (await moments.allInnerTexts()).map((text) => text.includes("The phone rang again"));
+        const moment = moments.nth(isSecondCall.indexOf(true) - 2).getByRole("button");
+        await scrollTo(page, moment);
+        await moment.hover();
+        await page.waitForTimeout(1400);
+        await moment.click();
+        await yourTurn();
+      }),
+    async stop(): Promise<Take> {
+      await page.waitForTimeout(400);
+      await camera.send("Page.stopScreencast");
+      const tapes = tapesSchema.parse(await page.evaluate("takeTapes()"));
+      await page.close();
+      return {
+        frames,
+        tapes: tapes.map(({ pcm, ...tape }, index) => {
+          const file = `${folder}/tape-${index}.pcm`;
+          writeFileSync(file, Buffer.from(pcm, "base64"));
+          return { ...tape, file };
+        }),
+      };
+    },
+  };
+}
+
+export async function scrollTo(page: Page, target: ReturnType<Page["locator"]>) {
+  await target.evaluate((element) => element.scrollIntoView({ behavior: "smooth", block: "center" }));
+  await page.waitForTimeout(900);
+}
