@@ -10,6 +10,8 @@ type Curve = readonly [number, number, number, number, number, number];
 type Line = readonly [Pair, ...(Pair | Curve)[]];
 type Fill = string | CanvasGradient;
 
+export type Raised = { readonly part: "palm" | "fist"; readonly to: "sides" | "eyes" | "brow" | "chin"; readonly lift: number };
+
 export type Pose = {
   readonly mood: Mood;
   readonly turn: Turn;
@@ -21,7 +23,7 @@ export type Pose = {
   readonly roll: number;
   readonly shift: Pair;
   readonly stretch: number;
-  readonly hands: { readonly part: "palm" | "fist"; readonly lift: number } | null;
+  readonly hands: Raised | null;
   readonly sparks: number;
   readonly beat: number;
 };
@@ -42,6 +44,7 @@ const LINES: Partial<Record<Mouth, Line>> = {
   hmm: [[-23, 0], [-3, 5, 16, 2, 28, -5]],
   grim: [[-30, 1], [-4, -2, 15, 0, 31, 0]],
   smile: [[-37, -7], [-23, 15, 20, 21, 37, -8]],
+  smirk: [[-24, 3], [-8, 13, 18, 12, 33, -11]],
   side: [[0, 3], [11, -2, 21, 3, 30, -5]],
   crook: [[-26, 4], [-8, -14, 7, 10, 29, -6]],
 };
@@ -108,14 +111,30 @@ function fade(pen: Pen, from: number, to: number, first: string, last: string): 
   return colours;
 }
 
+type Star = { readonly x: number; readonly y: number; readonly size: number; readonly fill: string; readonly line?: string };
+
+function star(pen: Pen, { x, y, size, fill, line }: Star) {
+  pen.beginPath();
+  for (let point = 0; point < 10; point += 1) {
+    const reach = point % 2 ? size * 0.48 : size;
+    const angle = (point * Math.PI) / 5 - Math.PI / 2;
+    pen.lineTo(x + reach * Math.cos(angle), y + reach * Math.sin(angle));
+  }
+  pen.closePath();
+  finish(pen, { fill, line, width: 3 });
+}
+
 function eyeShape(width: number, height: number): Line {
   return [[-width, 3], [-width, -height * 0.85, -0.54 * width, -height, 0.06 * width, -height], [width * 0.87, -height, 1.05 * width, -0.58 * height, width, 2], [width * 0.91, height * 0.97, width * 0.67, height, width * 0.08, height], [-width * 0.67, height, -width, 0.74 * height, -width, 3]];
 }
 
+const GLAD: ReadonlySet<Mood> = new Set(["cheer", "happy", "laugh", "celebrate"]);
+const RESTFUL: ReadonlySet<Mood> = new Set(["yawn", "relief", "phew", "proud"]);
+
 function closedEye(pen: Pen, who: Teammate, mood: Mood, width: number) {
-  const isGlad = mood === "cheer" || mood === "happy";
+  const isGlad = GLAD.has(mood);
   const drop = isGlad ? -2 : 5;
-  const bend = isGlad ? -24 : mood === "yawn" || mood === "relief" ? 15 : 10;
+  const bend = isGlad ? -24 : RESTFUL.has(mood) ? 15 : 10;
   shape(pen, [[-width * 0.81, drop], [-width * 0.4, bend, width * 0.47, bend, width * 0.82, drop - 2]], { line: INK, width: who === "divya" ? 7 : 7.6 });
   if (who === "divya") shape(pen, [[width * 0.65, drop - 2], [width, drop - 8]], { line: INK, width: 4.7 });
 }
@@ -142,6 +161,7 @@ function openEye(pen: Pen, who: Teammate, { mood, gaze }: Pose, side: -1 | 1, op
     const y = gaze[1] - 1 + (opening < 0.6 ? 5 : 0) + (mood === "type" ? 3 : 0);
     oval(pen, x, y, iris * 0.85, iris * 1.13, { fill: PUPIL });
     oval(pen, x - 5 * side, y - 6, isShocked ? 3.2 : 4.6, isShocked ? 3.3 : 4.9, { fill: "#fffef3" });
+    if (mood === "impressed" && who !== "selvam") star(pen, { x, y, size: iris * 0.88, fill: "#ffd84d" });
     if (who === "divya") oval(pen, x + 5 * side, y + 3, 2.3, 2.3, { fill: "#fff8c9" });
   });
   if (opening >= 1) shape(pen, [...wide], { line: INK, width: 3.9 });
@@ -244,8 +264,27 @@ function skin(pen: Pen, who: Teammate) {
   }
 }
 
+type Reach = { readonly at: Pair; readonly lean: number; readonly size: number; readonly wave: Pair };
+const REACHES: Record<Exclude<Raised["to"], "sides">, Reach> = {
+  eyes: { at: [214, 222], lean: -58, size: 1.12, wave: [2, 2] },
+  brow: { at: [262, 142], lean: -64, size: 0.92, wave: [24, 4] },
+  chin: { at: [292, 330], lean: -38, size: 0.86, wave: [2, 5] },
+};
+
+function oneHand(pen: Pen, image: HTMLImageElement, { at: [x, y], lean, size, wave }: Reach, { lift, beat }: { readonly lift: number; readonly beat: number }) {
+  const swing = Math.sin(beat * 0.55);
+  const away = (1 - lift) * 300;
+  kept(pen, () => {
+    pen.translate(x + swing * wave[0] + away * 0.75, y + swing * wave[1] + away);
+    pen.rotate(radians(lean));
+    pen.scale(size, size);
+    pen.drawImage(image, -240, -260, 480, 520);
+  });
+}
+
 function hands(pen: Pen, who: Teammate, parts: Parts, { hands: raised, beat }: Pose) {
   if (!raised || raised.lift < 0.02) return;
+  if (raised.to !== "sides") return oneHand(pen, parts[raised.part], REACHES[raised.to], { lift: raised.lift, beat });
   const { part, lift } = raised;
   const seat = who === "divya" ? 2 : who === "karthik" ? 1 : 0;
   for (const side of [-1, 1]) {
@@ -259,6 +298,126 @@ function hands(pen: Pen, who: Teammate, parts: Parts, { hands: raised, beat }: P
       pen.drawImage(parts[part], -240, -260, 480, 520);
     });
   }
+}
+
+const wrap = (value: number) => ((value % 1) + 1) % 1;
+
+function scaledAt(pen: Pen, [x, y]: Pair, size: number, paint: () => void) {
+  if (size < 0.02) return;
+  kept(pen, () => {
+    pen.translate(x, y);
+    pen.scale(size, size);
+    paint();
+  });
+}
+
+function drop(pen: Pen) {
+  shape(pen, [[0, -27], [5, -13, 16, -3, 16, 9], [16, 20, 9, 26, 0, 26], [-9, 26, -16, 20, -16, 9], [-16, -3, -5, -13, 0, -27]], { fill: "#8cebff", line: "#143656", width: 3.4 });
+  shape(pen, [[-8, 9], [-8, 14, -5, 18, -1, 19]], { line: "#fff", width: 3.6 });
+}
+
+function onFace(pen: Pen, who: Teammate, { mood, sparks: strength, beat }: Pose) {
+  if (strength < 0.02) return;
+  const { eyesApart, eye, browsApart } = BUILDS[who];
+  if (mood === "nervous") {
+    const slide = wrap(beat * 0.035);
+    scaledAt(pen, [browsApart + 43, -84 + slide * 46], strength * Math.min(1, slide * 7, (1 - slide) * 7) * 1.12, () => drop(pen));
+  }
+  if (mood === "sad") {
+    const slide = wrap(beat * 0.03);
+    scaledAt(pen, [-eyesApart - 8, eye[1] + 8 + slide * 42], strength * Math.min(1, slide * 6, (1 - slide) * 5) * 0.74, () => drop(pen));
+  }
+  if (mood === "laugh") {
+    for (const side of [-1, 1]) {
+      const spray = wrap(beat * 0.08 + (side + 1) * 0.22);
+      const at: Pair = [side * (eyesApart + eye[0] + 7 + spray * 20), -3 - Math.sin(spray * Math.PI) * 15 + spray * 20];
+      scaledAt(pen, at, strength * (1 - spray * 0.6) * 0.66, () => {
+        pen.rotate(radians(side * -58));
+        drop(pen);
+      });
+    }
+  }
+}
+
+function impressedStars(pen: Pen, strength: number, beat: number) {
+  for (const [index, [x, y, size]] of ([[42, 92, 25], [378, 78, 29], [388, 196, 17]] as const).entries()) {
+    scaledAt(pen, [x, y], strength * (0.92 + 0.14 * Math.sin(beat * 0.9 + index * 2)), () => {
+      pen.rotate(radians(Math.sin(beat * 0.4 + index) * 14));
+      star(pen, { x: 0, y: 0, size, fill: "#ffd84d", line: INK });
+    });
+  }
+}
+
+function gleam(pen: Pen, strength: number, beat: number) {
+  for (const [index, [x, y, size]] of ([[372, 104, 1.7], [394, 164, 0.9], [44, 128, 1.1]] as const).entries()) {
+    scaledAt(pen, [x, y], strength * size * (0.88 + 0.16 * Math.sin(beat * 0.7 + index * 2)), () =>
+      shape(pen, [[0, -20], [4, -4], [16, 0], [4, 5], [0, 21], [-4, 5], [-16, 0], [-4, -4]], { fill: "#fffde8", line: "#b7642d", width: 1.8 }));
+  }
+}
+
+const PAPERS = ["#ffd84d", "#ff6f91", "#5fe0c4", "#7cb8ff", "#fff6df"] as const;
+
+function confetti(pen: Pen, strength: number, beat: number) {
+  for (let index = 0; index < 30; index += 1) {
+    const spot = wrap(index * 0.618);
+    const fall = wrap(index * 0.7549 + beat * (0.012 + (index % 4) * 0.003));
+    const isMiddle = spot > 0.24 && spot < 0.76;
+    const y = -20 + fall * (isMiddle ? 110 : HEIGHT);
+    scaledAt(pen, [spot * WIDTH + Math.sin(beat * 0.3 + index) * 9, y], strength, () => {
+      pen.rotate(beat * 0.16 + index * 1.7);
+      pen.scale(1, 0.75 + 0.25 * Math.sin(beat * 0.35 + index));
+      pen.beginPath();
+      pen.roundRect(-12, -8, 24, 16, 3);
+      finish(pen, { fill: PAPERS[index % PAPERS.length], line: "#23162766", width: 1.6 });
+    });
+  }
+}
+
+function sleepLetters(pen: Pen, strength: number, beat: number) {
+  for (const letter of [0, 1, 2]) {
+    const rise = wrap(beat * 0.018 + letter / 3);
+    scaledAt(pen, [322 + rise * 62, 168 - rise * 130], strength * Math.min(1, (1 - rise) * 5, rise * 6) * (0.75 + rise * 0.85), () => {
+      pen.rotate(radians(-10 + Math.sin(beat * 0.2 + letter) * 8));
+      const zed: Line = [[-12, -14], [12, -14], [-12, 14], [13, 14]];
+      shape(pen, zed, { line: INK, width: 13 });
+      shape(pen, zed, { line: "#cfe8ff", width: 6.5 });
+    });
+  }
+}
+
+function puff(pen: Pen) {
+  const lumps = [[0, 0, 15], [15, -8, 12], [16, 9, 11], [28, 1, 9]] as const;
+  for (const [x, y, size] of lumps) oval(pen, x, y, size, size, { fill: INK, line: INK, width: 5 });
+  for (const [x, y, size] of lumps) oval(pen, x, y, size, size, { fill: "#f4f7ff" });
+}
+
+function steam(pen: Pen, strength: number, beat: number) {
+  for (const side of [-1, 1]) {
+    const drift = wrap(beat * 0.045 + (side + 1) * 0.08);
+    scaledAt(pen, [210 + side * (128 + drift * 30), 122 - drift * 46], strength * Math.min(1, drift * 5, (1 - drift) * 3), () => {
+      pen.scale(side, 1);
+      puff(pen);
+    });
+  }
+}
+
+function breath(pen: Pen, strength: number, beat: number) {
+  const drift = wrap(beat * 0.03 + 0.2);
+  scaledAt(pen, [158 - drift * 84, 326 + drift * 16], strength * Math.min(1, drift * 5, (1 - drift) * 3) * (0.8 + drift * 0.5), () => {
+    pen.scale(-1, 1);
+    puff(pen);
+  });
+}
+
+function questionMark(pen: Pen, strength: number, beat: number) {
+  scaledAt(pen, [368, 96], strength * (1.1 + 0.06 * Math.sin(beat * 0.5)), () => {
+    pen.rotate(radians(9 + Math.sin(beat * 0.3) * 7));
+    const hook: Line = [[-14, -15], [-12, -36, 18, -34, 15, -13], [13, -3, 0, -3, 0, 11]];
+    shape(pen, hook, { line: INK, width: 15 });
+    oval(pen, 0, 27, 8.5, 8.5, { fill: INK });
+    shape(pen, hook, { line: "#ffd84d", width: 7.5 });
+    oval(pen, 0, 27, 4.8, 4.8, { fill: "#ffd84d" });
+  });
 }
 
 const STARS = [[35, 107], [377, 59], [383, 250], [52, 44], [42, 273], [353, 127]] as const;
@@ -289,6 +448,13 @@ function sparks(pen: Pen, { mood, sparks: strength, beat }: Pose) {
       }
     }
   }
+  if (mood === "impressed") impressedStars(pen, strength, beat);
+  if (mood === "proud") gleam(pen, strength, beat);
+  if (mood === "celebrate") confetti(pen, strength, beat);
+  if (mood === "yawn") sleepLetters(pen, strength, beat);
+  if (mood === "annoyed") steam(pen, strength, beat);
+  if (mood === "phew") breath(pen, strength, beat);
+  if (mood === "suspicious") questionMark(pen, strength, beat);
   if (mood !== "cheer") return;
   for (const [index, [x, y]] of STARS.entries()) {
     kept(pen, () => {
@@ -324,6 +490,7 @@ export function drawFace(pen: Pen, who: Teammate, parts: Parts, pose: Pose) {
     brows(pen, who, pose);
     if (who === "karthik") glasses(pen);
     mouth(pen, who, pose);
+    onFace(pen, who, pose);
   });
   hands(pen, who, parts, pose);
   sparks(pen, pose);
