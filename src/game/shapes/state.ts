@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { actionNames, actionSchema } from "./form";
+import { teamNamesSchema } from "./names";
 import { noteSchema } from "./notes";
 import { storyStateSchema } from "./story";
 import { languageSchema, speakerSchema, spokenLanguageSchema } from "./talk";
@@ -31,6 +32,7 @@ export const gameStateSchema = z.strictObject({
   callId: z.string().min(1),
   levelId: z.string().min(1),
   language: languageSchema,
+  names: teamNamesSchema.optional(),
   hints: z.boolean(),
   turn,
   part: z.union([z.literal(1), z.literal(2)]),

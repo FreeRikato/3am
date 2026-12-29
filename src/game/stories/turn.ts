@@ -5,7 +5,8 @@ import type { Said, Stars } from "@/game/rules/types";
 import type { GameEvent, GameState, Language, Outcome, ScoreEvent } from "@/game/shapes";
 import { commonLines, type CommonLine } from "@/levels/story-common";
 import { mentions, plainWords, stepThatStops, type StoryChoice } from "./brain";
-import { fill, hasCause, hasRunOut, isBroken, minutesUntilSecondCall, nextHint, ordersIn, pageFor, passMinutes, resultNow, sayStory, stepNamed, storyOf, withStory, type StoryNow } from "./facts";
+import { fill, hasCause, hasRunOut, isBroken, minutesUntilSecondCall, nextHint, ordersIn, pageFor, passMinutes, resultNow, stepNamed, storyOf, withStory, type StoryNow } from "./facts";
+import { sayStory } from "./say";
 import type { GenericChoice, Story, StoryLine, StoryResult, StoryStep } from "./form";
 
 export type StoryTurn = { readonly state: GameState; readonly events: readonly GameEvent[]; readonly lines: readonly Said[] };

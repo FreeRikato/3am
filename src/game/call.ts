@@ -4,7 +4,9 @@ import { CALLS_PER_PERSON } from "@/game/online/limits";
 import { createGame } from "@/game/play";
 import { SarvamProblem } from "@/game/sarvam/client";
 import type { PretendServer } from "@/game/server";
-import type { GameEvent, GameState, Language, LevelFacts, LevelId, Problem } from "@/game/shapes";
+import type { GameEvent, GameState, Language, LevelFacts, LevelId, Problem, TeamNames } from "@/game/shapes";
+import { withOurNames, withTheirNames } from "@/game/shapes/names";
+import { isMainLanguage } from "@/game/shapes/talk";
 import type { Store } from "@/game/store";
 import { keywordStoryBrain, type StoryBrain } from "@/game/stories/brain";
 import { createStoryGame } from "@/game/stories/play";
@@ -18,7 +20,7 @@ const QUIETEST = 0.006;
 
 type InCall = { readonly callId: string; readonly turn: number };
 export type CallOrder =
-  | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean; readonly levelId?: LevelId }
+  | { readonly do: "start"; readonly callId: string; readonly language: Language; readonly hints: boolean; readonly names?: TeamNames; readonly levelId?: LevelId }
   | ({ readonly do: "say"; readonly text: string } & InCall)
   | ({ readonly do: "speak"; readonly audio: Uint8Array<ArrayBuffer>; readonly pretendText?: string } & InCall)
   | ({ readonly do: "hint" | "nudge" } & InCall)
@@ -43,6 +45,18 @@ const messages: Record<Problem, string> = {
   day_over: `Today's free calls are all used up. New ones open at midnight, India time. ${FREE_WAY}`,
   call_limit: `This call has used all its free turns. ${FREE_WAY}`,
 };
+
+type Speaking = Pick<GameState, "language" | "names">;
+const NOT_ENGLISH = /[^\P{L}\p{Script=Latin}]/u;
+
+function renamed(event: GameEvent, names: TeamNames | undefined): GameEvent {
+  if (!names) return event;
+  const call = (text: string) => withTheirNames(names, text);
+  if (event.type === "line") return { ...event, text: call(event.text), subtitle: call(event.subtitle) };
+  if (event.type !== "review") return event;
+  const { whatBroke, didWell, missed, nextTime } = event.report;
+  return { ...event, report: { ...event.report, whatBroke: call(whatBroke), didWell: call(didWell), missed: call(missed), nextTime: call(nextTime) } };
+}
 
 type DeskParts = {
   readonly level: LevelFacts;
@@ -71,11 +85,12 @@ export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, v
   });
 
   async function* withVoice(
-    events: readonly GameEvent[],
-    language: Language,
+    said: readonly GameEvent[],
+    { language, names }: Speaking,
     order: CallOrder,
     signal?: AbortSignal,
   ): AsyncGenerator<GameEvent, void> {
+    const events = said.map((event) => renamed(event, names));
     const lines = events.filter((event) => event.type === "line");
     const sounds = lines.map(({ who, spokenIn, text }) =>
       (who === "customer" ? readNote(spokenIn) : voice.speak({ who, text, language, signal })).catch((error: unknown) => {
@@ -96,38 +111,41 @@ export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, v
 
   async function* hearAndSay(
     order: Extract<CallOrder, { do: "say" | "speak" }>,
-    { language, levelId }: Pick<GameState, "language" | "levelId">,
+    state: GameState,
     signal?: AbortSignal,
   ): AsyncGenerator<GameEvent, void> {
+    const { language, names } = state;
     let heard = "";
     if (order.do === "say") heard = order.text;
     else {
       const wav = readWav(order.audio);
       if (!wav || wav.loudness < QUIETEST) return yield problemEvent(order, "unheard");
       if (wav.seconds > LONGEST_SECONDS) return yield problemEvent(order, "too_long");
-      heard = await voice.hear({ audio: order.audio, seconds: wav.seconds, language, pretendText: order.pretendText, signal });
+      heard = await voice.hear({ audio: order.audio, seconds: wav.seconds, language, names: names && Object.values(names), pretendText: order.pretendText, signal });
       if (heard === "") return yield problemEvent(order, "unheard");
     }
     const { callId, turn } = order;
     yield { version: 3, callId, turn, type: "heard", text: heard } satisfies GameEvent;
-    const events = await gameFor(levelId).say({ callId, turn, heard, signal });
-    yield* withVoice(events.filter((event) => event.type !== "heard"), language, order, signal);
+    const ours = names ? withOurNames(names, heard) : heard;
+    const meant = isMainLanguage(language) || !NOT_ENGLISH.test(ours) ? ours : await brain.inEnglish({ heard: ours, language, asked: state.talk.at(-1)?.subtitle ?? "", signal });
+    const events = await gameFor(state.levelId).say({ callId, turn, heard: meant, signal });
+    yield* withVoice(events.filter((event) => event.type !== "heard"), state, order, signal);
   }
 
   async function* route(order: CallOrder, signal?: AbortSignal): AsyncGenerator<GameEvent> {
     if (order.do === "start") {
-      const { callId, language, hints, levelId = level.id } = order;
+      const { callId, language, hints, names, levelId = level.id } = order;
       const lines = waitingLinesIn(language).map((line) => ({ ...line, sound: voice.saved({ who: line.who, text: line.text, language }) }));
       yield { version: 3, callId, turn: 0, type: "waiting_lines", lines };
       if (notice) yield problemEvent(order, notice);
-      return yield* withVoice(await gameFor(levelId).start({ callId, language, hints }), language, order, signal);
+      return yield* withVoice(await gameFor(levelId).start({ callId, language, hints, names }), { language, names }, order, signal);
     }
     if (order.do === "rewind") {
       const from = await store.load({ callId: order.from.callId });
       const events = await gameFor(from?.levelId ?? level.id).rewind(order);
       const saved = await store.load({ callId: order.callId });
       if (!saved) return yield problemEvent(order, "no_save");
-      return yield* withVoice(events, saved.language, order, signal);
+      return yield* withVoice(events, saved, order, signal);
     }
     const state = await store.load({ callId: order.callId });
     if (!state) return yield problemEvent(order, "call_lost");
@@ -138,13 +156,13 @@ export function createCallDesk({ level, brain, storyBrain = keywordStoryBrain, v
         if (order.turn <= state.turn || state.outcome !== null) return;
         return yield* hearAndSay(order, state, signal);
       case "hint":
-        return yield* withVoice(await game.hint(order), state.language, order, signal);
+        return yield* withVoice(await game.hint(order), state, order, signal);
       case "nudge":
-        return yield* withVoice(await game.nudge(order), state.language, order, signal);
+        return yield* withVoice(await game.nudge(order), state, order, signal);
       case "pick_up_again":
-        return yield* withVoice(await game.pickUpAgain(order), state.language, order, signal);
+        return yield* withVoice(await game.pickUpAgain(order), state, order, signal);
       case "hang_up":
-        return yield* await game.hangUp(order);
+        return yield* (await game.hangUp(order)).map((event) => renamed(event, state.names));
     }
   }
 

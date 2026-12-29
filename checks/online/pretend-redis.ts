@@ -25,8 +25,11 @@ export async function startPretendRedis() {
       case "GET":
         return entries.get(key) ?? null;
       case "SET":
+        if (rest.includes("NX") && entries.has(key)) return null;
         entries.set(key, first);
         return "OK";
+      case "DEL":
+        return entries.delete(key) ? 1 : 0;
       case "INCR":
         return addTo(key, 1);
       case "INCRBY":
@@ -37,6 +40,11 @@ export async function startPretendRedis() {
         return [...mapAt(key).keys()];
       case "HGET":
         return mapAt(key).get(first) ?? null;
+      case "HSET":
+        mapAt(key, true).set(first, second);
+        return 1;
+      case "HMGET":
+        return rest.map((field) => mapAt(key).get(field) ?? null);
       case "HGETALL":
         return [...mapAt(key)].flat();
       case "HSETNX":
@@ -44,10 +52,21 @@ export async function startPretendRedis() {
         mapAt(key, true).set(first, second);
         return 1;
       case "ZADD": {
+        if (first === "GT") {
+          const [, score = "", member = ""] = rest;
+          if (Number(mapAt(key).get(member) ?? -Infinity) < Number(score)) mapAt(key, true).set(member, score);
+          return 0;
+        }
         const isNew = !mapAt(key).has(second);
         mapAt(key, true).set(second, first);
         return isNew ? 1 : 0;
       }
+      case "ZSCORE":
+        return mapAt(key).get(first) ?? null;
+      case "ZCOUNT":
+        return [...mapAt(key).values()].filter((score) => Number(score) > Number(first.slice(1))).length;
+      case "ZREVRANGE":
+        return [...mapAt(key)].toSorted(([one, a], [other, b]) => Number(b) - Number(a) || (one < other ? 1 : -1)).slice(Number(first), Number(second) + 1).flat();
       case "ZCARD":
         return mapAt(key).size;
       case "ZREM":

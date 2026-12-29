@@ -12,6 +12,7 @@ const PAUSE_BEFORE_RETRY_MS = 400;
 const NEVER_SENT = new Set(["EADDRNOTAVAIL", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"]);
 const causeSchema = z.object({ cause: z.object({ code: z.string() }) });
 const KEYTERMS = ["Karthik", "Selvam", "Divya", "client", "customers", "disk", "logs", "debug logging", "release", "restart", "server", "orders", "delete", "GB"];
+const isNewTerm = (name: string): boolean => !KEYTERMS.some((term) => term.toLowerCase() === name.toLowerCase());
 
 type ProblemKind = "cap" | "key" | "down" | "answer";
 const PROBLEMS: Record<ProblemKind, string> = {
@@ -58,7 +59,7 @@ export type ChatInput = Cancel & {
   readonly maxTokens: number;
   readonly schema?: { readonly name: string; readonly schema: object };
 };
-export type Clip = Cancel & { readonly audio: Uint8Array<ArrayBuffer>; readonly seconds: number; readonly language: string };
+export type Clip = Cancel & { readonly audio: Uint8Array<ArrayBuffer>; readonly seconds: number; readonly language: string; readonly names?: readonly string[] };
 export type Line = Cancel & { readonly text: string; readonly language: string; readonly voiceId: string; readonly pace?: number; readonly model?: VoiceModel };
 export type Sound = { readonly audio: string; readonly mimeType: string };
 
@@ -185,14 +186,14 @@ export function createSarvam({ key, purse, baseUrl = SARVAM, fetch: send = fetch
       return choices[0]?.message.content ?? "";
     },
 
-    async hear({ audio, seconds, language, signal }: Clip): Promise<string> {
-      const { transcript } = await once(`clip-${hashOf(HEARING_MODEL, language, audio)}`, heardAnswer, () => {
+    async hear({ audio, seconds, language, names = [], signal }: Clip): Promise<string> {
+      const { transcript } = await once(`clip-${hashOf(HEARING_MODEL, language, ...names, audio)}`, heardAnswer, () => {
         const body = new FormData();
         body.append("file", new Blob([audio], { type: "audio/wav" }), "turn.wav");
         body.append("model", HEARING_MODEL);
         body.append("mode", "codemix");
         body.append("language_code", language);
-        body.append("keyterms", JSON.stringify(KEYTERMS));
+        body.append("keyterms", JSON.stringify([...KEYTERMS, ...names.filter(isNewTerm)]));
         return ask({ kind: "hear", path: "/speech-to-text", body, signal, estimate: costOfHearing(seconds), answer: heardAnswer });
       });
       return (transcript ?? "").trim();

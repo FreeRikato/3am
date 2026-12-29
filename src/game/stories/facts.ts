@@ -1,8 +1,5 @@
 import type { GameState, Page, StoryState } from "@/game/shapes";
-import { languageOf } from "@/game/shapes";
-import type { Said } from "@/game/rules/types";
-import { inLanguage } from "@/levels/words";
-import { fillBlanks, type Condition, type Story, type StoryHint, type StoryLine, type StoryResult, type StoryScreen, type StoryStep } from "./form";
+import { fillBlanks, type Condition, type Story, type StoryHint, type StoryResult, type StoryScreen, type StoryStep } from "./form";
 
 export type StoryNow = { readonly story: Story; readonly state: GameState };
 
@@ -64,16 +61,6 @@ export function fill(now: StoryNow, words: string): string {
     if (blank === "minutes") return String(story.brokenMinutesBefore + Math.floor(elapsedSeconds / 60));
     return clockAt(now, elapsedSeconds - Number(blank.split("-")[1] ?? 0) * 60);
   });
-}
-
-export function sayStory(now: StoryNow, line: StoryLine): Said {
-  const { language } = now.state;
-  if (line.who === "karthik") {
-    const text = fill(now, line.says);
-    return { who: line.who, spokenIn: "english", text, subtitle: text };
-  }
-  if (line.who === "divya") return { who: line.who, spokenIn: "hindi", text: fill(now, line.says.hindi), subtitle: fill(now, line.says.english) };
-  return { who: line.who, spokenIn: languageOf({ who: line.who, language }), text: fill(now, inLanguage(line.says, language)), subtitle: fill(now, line.says.english) };
 }
 
 const MOST_POINTS = 24;
