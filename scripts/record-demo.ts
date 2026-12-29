@@ -7,7 +7,7 @@ import { pretendVoice } from "@/game/voice/fake";
 import type { Sound } from "@/game/shapes";
 import { openPrinter } from "./demo/cards";
 import { cutCard, cutClip, joinClips } from "./demo/cut";
-import { BANDS, bandFor, CLOSING, LEVEL_SCREENS, narration, ORDER, PROBLEM, RECORDED_AFRESH, TURNS, voiceOverFor, type Band, type Card, type Spoken, type Turn, type Words } from "./demo/story";
+import { BANDS, bandFor, CLOSING, LEVEL_SCREENS, narration, ORDER, PROBLEM, TURNS, voiceOverFor, type Band, type Card, type Spoken, type Turn, type Words } from "./demo/story";
 import { openTake, scrollTo, type Said, type Span, type Take } from "./demo/take";
 import { openSarvam, spendReport } from "./sarvam";
 
@@ -195,7 +195,8 @@ async function record(): Promise<readonly Clip[]> {
   ];
   const played = (await Promise.all([playTamil(), playRest()])).flat();
   writeFileSync(join(folder, "clips.json"), JSON.stringify(played));
-  return keptVoices ? [...played.filter(({ name }) => RECORDED_AFRESH.has(name)), ...clipsIn(keptVoices)] : played;
+  const kept = keptVoices ? clipsIn(keptVoices) : [];
+  return [...kept, ...played];
 }
 
 try {
