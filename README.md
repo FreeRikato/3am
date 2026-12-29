@@ -102,7 +102,7 @@ All three are open from the start. In each, the quick fix works for a while, and
 - **Surprise me:** Sarvam 105B makes up a new outage.
 - **Bring your own outage:** paste what happened in a real one, and it becomes a level. The text goes to Sarvam AI, so leave out passwords, names and private data. We don't keep it.
 
-The AI only fills in a form. A new level is used only after our code proves it can be won. If it can't, you get one of ours. On the public version, each person can make one of each a day.
+The AI only fills in a form. A new level is used only after our code proves it can be won. If it can't, you get one of ours. On the public version, each person can make one new level a day, of either kind.
 
 ## Costs and limits
 
