@@ -33,6 +33,7 @@ export type CallView = {
   readonly language: Language;
   readonly names: TeamNames;
   readonly hints: boolean;
+  readonly levelId: string | undefined;
   readonly part: 1 | 2;
   readonly ringsAtSeconds: number;
   readonly free: boolean;
@@ -59,6 +60,7 @@ const asleep: CallView = {
   language: "tamil",
   names: OUR_NAMES,
   hints: true,
+  levelId: undefined,
   part: 1,
   ringsAtSeconds: 0,
   free: false,
@@ -504,7 +506,7 @@ export function createCallSession(startsAt: string) {
   const canTalk = () => view.phase === "call" && view.status !== "listening";
 
   const actions = {
-    choose(change: Partial<Pick<CallView, "language" | "hints" | "names">>) {
+    choose(change: Partial<Pick<CallView, "language" | "hints" | "names" | "levelId">>) {
       if (change.names) keepNames(change.names);
       show(change);
     },
@@ -526,14 +528,14 @@ export function createCallSession(startsAt: string) {
       lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
       show({ phase: "connecting", problem: null });
       void openMic();
-      const { language, hints, names, state, free, part } = view;
+      const { language, hints, names, levelId, state, free, part } = view;
       releasedAt = 0;
       silence = "none";
       teamLinesSaid = new Set();
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
       onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", hands: restingHands, free: false, state: null });
-      return follow({ do: "start", language, hints, ...(names === OUR_NAMES ? {} : { names }) });
+      return follow({ do: "start", language, hints, levelId, ...(names === OUR_NAMES ? {} : { names }) });
     },
 
     startTalking() {
@@ -599,9 +601,9 @@ export function createCallSession(startsAt: string) {
     },
 
     playAgain() {
-      const { language, hints, names } = view;
+      const { language, hints, names, levelId } = view;
       cancelAll();
-      show({ ...asleep, language, hints, names });
+      show({ ...asleep, language, hints, names, levelId });
       startRinging(1);
     },
 

@@ -1,15 +1,15 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { CallDesk, CallOrder } from "@/game/call";
 import type { GameEvent } from "@/game/shapes";
+import { createBoard, createCallMarks } from "./board";
 import { createDoor } from "./door";
+import { LEVELS } from "./levels";
 import { createSharedPurse } from "./purse";
 import { openRedis } from "./redis";
 import { createRedisStore } from "./store";
+import { visitOf } from "./visitor";
 
-const COOKIE = "visitor";
-const COOKIE_RULES = `Path=/; Max-Age=${365 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Strict`;
 const settingsSchema = z.object({ KV_REST_API_URL: z.url(), KV_REST_API_TOKEN: z.string().min(1), PUBLIC_HOST: z.string().min(1) });
 
 type Visiting = {
@@ -27,6 +27,8 @@ export function openOnline(env: Readonly<Record<string, string | undefined>>) {
   const redis = openRedis({ url, token });
   const purse = createSharedPurse({ redis });
   const door = createDoor({ redis, purse });
+  const store = createRedisStore(redis);
+  const marks = createCallMarks({ redis });
 
   async function* letIn({ order, free, visitor, desk, freeDesk, signal }: Visiting): AsyncGenerator<GameEvent> {
     const { callId } = order;
@@ -36,31 +38,36 @@ export function openOnline(env: Readonly<Record<string, string | undefined>>) {
     }
     if (order.do === "start") {
       const answer = await door.startCall({ visitor, callId });
-      if (answer === "open") return yield* desk.answer(order, signal);
+      if (answer === "open") {
+        await marks.started(callId);
+        return yield* desk.answer(order, signal);
+      }
       yield desk.refuse(order, answer);
       if (answer !== "busy") yield* freeDesk.answer(order, signal);
       return;
     }
-    if (free) return yield* freeDesk.answer(order, signal);
+    if (free) {
+      await marks.playedFree(callId);
+      return yield* freeDesk.answer(order, signal);
+    }
     const answer = order.do === "rewind" ? await door.rewind({ visitor, from: order.from.callId, callId }) : await door.takeTurn({ visitor, callId });
     if (answer === "open") return yield* desk.answer(order, signal);
-    if (answer === "no_pass") return yield* freeDesk.answer(order, signal);
+    if (answer === "no_pass") {
+      await marks.playedFree(callId);
+      return yield* freeDesk.answer(order, signal);
+    }
     yield desk.refuse(order, answer);
   }
 
   return {
-    store: createRedisStore(redis),
+    store,
+    board: createBoard({ redis, store, levels: LEVELS, owns: door.owns }),
     purse,
     isOurs(request: Request): boolean {
       const origin = request.headers.get("origin");
       return request.headers.get("host") === publicHost && origin !== null && URL.canParse(origin) && new URL(origin).host === publicHost;
     },
-    visitOf(request: Request) {
-      const sent = request.headers.get("cookie")?.split(/; */).find((one) => one.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-      const known = z.uuid().safeParse(sent);
-      const visitor = known.success ? known.data : randomUUID();
-      return { visitor, cookie: `${COOKIE}=${visitor}; ${COOKIE_RULES}` };
-    },
+    visitOf,
     async *answer(visiting: Visiting): AsyncGenerator<GameEvent> {
       for await (const event of letIn(visiting)) {
         if (event.type === "ended" && event.outcome !== "second_call") await door.leave(event.callId);

@@ -46,6 +46,7 @@ export function createDoor({ redis, purse, now = Date.now }: DoorOptions) {
 
   return {
     leave,
+    owns: async (visit: Visit) => (await passOf(visit)) !== null,
     async startCall({ visitor, callId }: Visit): Promise<"open" | "busy" | "no_calls" | "day_over"> {
       if (!(await purse.hasRoomFor(RUPEES_TO_START))) return "day_over";
       const [, , playing] = await redis.run(["ZREMRANGEBYSCORE", ACTIVE, 0, now() - IDLE_MS], ["ZADD", ACTIVE, now(), callId], ["ZCARD", ACTIVE]);

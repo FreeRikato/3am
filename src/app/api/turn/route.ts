@@ -7,8 +7,10 @@ import { createSarvam } from "@/game/sarvam/client";
 import { openPurse } from "@/game/sarvam/purse";
 import { pretendServer } from "@/game/server";
 import { languageSchema, teamNamesSchema } from "@/game/shapes";
-import { createMemoryStore } from "@/game/store";
 import { openOnline } from "@/game/online";
+import { createCallMarks } from "@/game/online/board";
+import { LEVELS } from "@/game/online/levels";
+import { isLocal, openLocal } from "@/game/online/local";
 import { createSarvamVoice, silentVoice } from "@/game/voice";
 import { pretendVoice } from "@/game/voice/fake";
 import { level1 } from "@/levels/level-1";
@@ -17,7 +19,7 @@ const callId = z.uuid();
 const turn = z.int().positive();
 const free = z.boolean().default(false);
 const requestSchema = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional() }),
+  z.strictObject({ do: z.literal("start"), language: languageSchema, hints: z.boolean(), names: teamNamesSchema.optional(), levelId: z.enum(LEVELS.map(({ id }) => id)).optional() }),
   z.strictObject({ do: z.literal("say"), callId, turn, text: z.string().trim().min(1).max(500), free }),
   z.strictObject({ do: z.enum(["hint", "nudge"]), callId, turn, free }),
   z.strictObject({ do: z.literal("pick_up_again"), callId, free }),
@@ -30,7 +32,9 @@ const MAX_AUDIO_BYTES = 1_100_000;
 const pretend = process.env.PRETEND_SARVAM === "1";
 const key = process.env.SARVAM_API_KEY;
 const online = openOnline(process.env);
-const parts = { level: level1, server: pretendServer, store: online?.store ?? createMemoryStore() };
+const local = openLocal();
+const marks = createCallMarks(local);
+const parts = { level: level1, server: pretendServer, store: online?.store ?? local.store };
 
 function openDesks() {
   if (pretend) {
@@ -52,9 +56,11 @@ function openDesks() {
 
 const { desk, freeDesk } = openDesks();
 
-const answer = ({ order, free: isFree }: Ask, signal: AbortSignal) => (isFree ? freeDesk : desk).answer(order, signal);
-
-const isLocal = (request: Request): boolean => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(request.headers.get("host") ?? "");
+async function* answer({ order, free: isFree }: Ask, signal: AbortSignal) {
+  if (order.do === "start") await marks.started(order.callId);
+  if (isFree && order.do !== "hang_up") await marks.playedFree(order.callId);
+  yield* (isFree ? freeDesk : desk).answer(order, signal);
+}
 
 type Ask = { readonly order: CallOrder; readonly free: boolean };
 
