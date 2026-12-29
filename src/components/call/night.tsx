@@ -54,7 +54,7 @@ function Ringing({ view, session, startsAt }: NightProps & { readonly startsAt: 
         Open the laptop
       </button>
       <p role="status" className="max-w-md text-[19px] font-semibold leading-tight text-[#ffd76a] empty:hidden">
-        {view.making ? "Making a new level. This can take half a minute." : view.note}
+        {view.making ? "Making a new level. This can take a few seconds." : view.note}
       </p>
       <p role="alert" className="min-h-7 max-w-md text-[20px] font-semibold leading-tight text-[#ffb9a3]">{view.problem}</p>
     </div>
