@@ -1,4 +1,4 @@
-import { ADDRESSES, type Hands } from "@/components/call/hands";
+import { addressOf, type Hands } from "@/components/call/hands";
 import type { Page } from "@/game/shapes";
 
 type BrowserPage = Exclude<Page, { page: "chat" }>;
@@ -6,7 +6,7 @@ const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLin
 
 type Typing = { readonly typing: Hands["typing"] };
 
-export function BrowserToolbar({ page, typing }: Typing & { readonly page: BrowserPage["page"] | undefined }) {
+export function BrowserToolbar({ page, typing }: Typing & { readonly page: BrowserPage | null }) {
   const typed = typing?.into === "browser" ? typing.text : null;
   return (
     <div className="flex items-center gap-4 text-[#5b5b60]">
@@ -15,7 +15,7 @@ export function BrowserToolbar({ page, typing }: Typing & { readonly page: Brows
         <path d="m27 1 6 6-6 6" opacity=".35" />
       </svg>
       <div className="mx-auto flex h-[30px] w-[340px] min-w-0 items-center justify-center rounded-full bg-white text-[13px] text-[#2b2b2e] shadow-[inset_0_0_0_.5px_rgba(0,0,0,.14)]">
-        {typed ?? (page ? ADDRESSES[page] : "")}
+        {typed ?? (page ? addressOf(page) : "")}
         {typed === null ? null : <span className="ml-px h-[15px] w-px bg-[#2b2b2e]" />}
       </div>
       <svg width="15" height="15" viewBox="0 0 15 15" {...line}>
@@ -60,30 +60,32 @@ function ShopPage({ page }: { readonly page: Extract<Page, { page: "shop" }> }) 
 
 const CHART = { width: 700, height: 250, left: 44, bottom: 26 } as const;
 
-function GraphsPage({ page }: { readonly page: Extract<Page, { page: "graphs" }> }) {
+type Chart = { readonly title: string; readonly unit: string; readonly most: number; readonly points: readonly { readonly time: string; readonly value: number }[] };
+
+function ChartPage({ title, unit, most, points }: Chart) {
   const { width, height, left, bottom } = CHART;
-  const { points, diskPercent } = page;
+  const latest = points.at(-1)?.value ?? 0;
   const x = (index: number) => left + (index / Math.max(1, points.length - 1)) * (width - left - 16);
-  const y = (percent: number) => 10 + (1 - percent / 100) * (height - bottom - 10);
-  const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)} ${y(point.diskPercent).toFixed(1)}`).join("");
+  const y = (value: number) => 10 + (1 - value / most) * (height - bottom - 10);
+  const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)} ${y(point.value).toFixed(1)}`).join("");
   const labels = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((index, at, all) => all.indexOf(index) === at);
-  const color = diskPercent >= 90 ? "#c23b2e" : "#1f6fd0";
+  const color = latest >= most * 0.9 ? "#c23b2e" : "#1f6fd0";
   return (
     <div className="flex h-full flex-col bg-[#fbfbfa] px-7 py-5 text-[#1d1d1f]">
       <div className="flex items-baseline justify-between">
-        <p className="text-[19px] font-semibold">Disk on shop-1</p>
-        <p className="text-[34px] font-bold tabular-nums leading-none" style={{ color }}>{diskPercent}%</p>
+        <p className="text-[19px] font-semibold">{title}</p>
+        <p className="text-[34px] font-bold tabular-nums leading-none" style={{ color }}>{latest}{unit}</p>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 min-h-0 w-full flex-1">
-        {[0, 50, 100].map((percent) => (
-          <g key={percent}>
-            <path d={`M${left} ${y(percent)}H${width - 16}`} stroke="#dedede" />
-            <text x={left - 8} y={y(percent) + 5} textAnchor="end" fontSize="14" fill="#6a6a70">{percent}%</text>
+        {[0, most / 2, most].map((value) => (
+          <g key={value}>
+            <path d={`M${left} ${y(value)}H${width - 16}`} stroke="#dedede" />
+            <text x={left - 8} y={y(value) + 5} textAnchor="end" fontSize="14" fill="#6a6a70">{value}{unit}</text>
           </g>
         ))}
         <path d={`${path}L${x(points.length - 1)} ${y(0)}L${left} ${y(0)}Z`} fill={color} fillOpacity=".12" />
         <path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" />
-        <circle cx={x(points.length - 1)} cy={y(diskPercent)} r="6" fill={color} />
+        <circle cx={x(points.length - 1)} cy={y(latest)} r="6" fill={color} />
         {labels.map((index) => (
           <text key={index} x={x(index)} y={height - 5} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fontSize="14" fill="#6a6a70">
             {points[index]?.time}
@@ -114,12 +116,42 @@ function ReleasesPage({ page }: { readonly page: Extract<Page, { page: "releases
   );
 }
 
+function TablePage({ page }: { readonly page: Extract<Page, { page: "table" }> }) {
+  return (
+    <div className="h-full bg-white px-7 py-5 text-[#1d1d1f]">
+      <p className="text-[19px] font-semibold">{page.title}</p>
+      <table className="mt-3 w-full text-left text-[16px]">
+        <thead>
+          <tr>
+            {page.columns.map((column) => (
+              <th key={column} className="border-b border-[#dcdedc] py-2 pr-3 text-[13.5px] font-semibold text-[#6a6a70]">{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {page.rows.map(({ cells, isMarked }, row) => (
+            <tr key={row} className={isMarked ? "bg-[#fde8e4] font-semibold text-[#a32a1c]" : ""}>
+              {cells.map((cell, column) => (
+                <td key={column} className="border-b border-[#ececec] px-1.5 py-2.5 pr-3">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function BrowserContent({ page }: { readonly page: BrowserPage }) {
   switch (page.page) {
     case "shop":
       return <ShopPage page={page} />;
     case "graphs":
-      return <GraphsPage page={page} />;
+      return <ChartPage title="Disk on shop-1" unit="%" most={100} points={page.points.map(({ time, diskPercent }) => ({ time, value: diskPercent }))} />;
+    case "chart":
+      return <ChartPage title={page.title} unit="" most={page.most} points={page.points} />;
+    case "table":
+      return <TablePage page={page} />;
     case "releases":
       return <ReleasesPage page={page} />;
   }

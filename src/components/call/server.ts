@@ -2,7 +2,7 @@ import { gameEventSchema, type GameEvent, type Language } from "@/game/shapes";
 
 type InCall = { readonly callId: string; readonly free: boolean };
 export type Ask =
-  | { readonly do: "start"; readonly language: Language; readonly hints: boolean }
+  | { readonly do: "start"; readonly language: Language; readonly hints: boolean; readonly levelId?: string }
   | ({ readonly do: "say"; readonly turn: number; readonly text: string } & InCall)
   | ({ readonly do: "hint" | "nudge"; readonly turn: number } & InCall)
   | ({ readonly do: "pick_up_again" } & InCall)

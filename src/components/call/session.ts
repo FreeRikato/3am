@@ -31,6 +31,7 @@ export type CallView = {
   readonly mic: "unasked" | "asking" | "ready" | "refused";
   readonly language: Language;
   readonly hints: boolean;
+  readonly levelId?: string;
   readonly part: 1 | 2;
   readonly ringsAtSeconds: number;
   readonly free: boolean;
@@ -501,7 +502,7 @@ export function createCallSession(startsAt: string) {
   const canTalk = () => view.phase === "call" && view.status !== "listening";
 
   const actions = {
-    choose(change: Partial<Pick<CallView, "language" | "hints">>) {
+    choose(change: Partial<Pick<CallView, "language" | "hints" | "levelId">>) {
       show(change);
     },
 
@@ -522,14 +523,14 @@ export function createCallSession(startsAt: string) {
       lidOpenAt = performance.now() + (isStill() ? 0 : LID_OPENS_MS);
       show({ phase: "connecting", problem: null });
       void openMic();
-      const { language, hints, state, free, part } = view;
+      const { language, hints, levelId, state, free, part } = view;
       releasedAt = 0;
       silence = "none";
       teamLinesSaid = new Set();
       if (part === 2 && state) return follow({ do: "pick_up_again", callId: state.callId, free });
       onScreen.clear();
       show({ screens: [], page: null, messages: [], front: "desktop", hands: restingHands, free: false, state: null });
-      return follow({ do: "start", language, hints });
+      return follow({ do: "start", language, hints, levelId });
     },
 
     startTalking() {
@@ -595,9 +596,9 @@ export function createCallSession(startsAt: string) {
     },
 
     playAgain() {
-      const { language, hints } = view;
+      const { language, hints, levelId } = view;
       cancelAll();
-      show({ ...asleep, language, hints });
+      show({ ...asleep, language, hints, levelId });
       startRinging(1);
     },
 

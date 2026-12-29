@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
+import { storyEnding } from "./level-words";
 import type { CallReview, CallSession, CallView, Ending } from "./session";
 
 type EndedProps = { readonly view: CallView; readonly session: CallSession; readonly startsAt: string };
@@ -89,7 +90,7 @@ function Timeline({ moments, view, session, startsAt }: Pick<CallReview, "moment
 export function Ended({ view, session, startsAt }: EndedProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { ending, review, problem } = view;
-  const words = ending ? describe(ending) : { title: "Call ended", next: "" };
+  const words = ending ? (storyEnding(view.levelId, ending) ?? describe(ending)) : { title: "Call ended", next: "" };
   useEffect(() => heading.current?.focus(), [words.title]);
   return (
     <main className="ended">

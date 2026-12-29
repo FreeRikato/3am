@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { actionNames, actionSchema } from "./form";
 import { noteSchema } from "./notes";
+import { storyStateSchema } from "./story";
 import { languageSchema, speakerSchema, spokenLanguageSchema } from "./talk";
 
 const turn = z.int().nonnegative();
@@ -56,5 +57,6 @@ export const gameStateSchema = z.strictObject({
     told: z.array(z.strictObject({ turn, clear: z.boolean(), tooEarly: z.boolean() })),
   }),
   rewoundFrom: z.strictObject({ callId: z.string().min(1), turn }).nullable(),
+  story: storyStateSchema.optional(),
 });
 export type GameState = z.infer<typeof gameStateSchema>;

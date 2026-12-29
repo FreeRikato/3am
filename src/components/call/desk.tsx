@@ -9,6 +9,7 @@ import type { GameState, Speaker, Teammate } from "@/game/shapes";
 import { clockFrom } from "./clock";
 import { LANGUAGE_CODES } from "./language";
 import { TalkIcon, HangUpIcon, KeyboardIcon } from "./icons";
+import { storyCounter, storyHint, storyYes } from "./level-words";
 import { nextStep } from "./next-step";
 import type { CallSession, CallView, Caption } from "./session";
 
@@ -35,6 +36,8 @@ function statusText(view: CallView): string {
 const isFull = ({ disk }: GameState): boolean => disk.logsGb + disk.otherGb >= disk.sizeGb;
 
 function Orders({ state, stoppedMinutesBefore }: { readonly state: GameState; readonly stoppedMinutesBefore: number }) {
+  const counter = storyCounter(state);
+  if (counter) return <p className={counter.isGood ? "orders text-[#9be8bd]" : "orders"}>{counter.small} <b className={counter.isGood ? "" : "text-[#ffb9a3]"}>{counter.big}</b></p>;
   if (!isFull(state)) return <p className="orders text-[#9be8bd]"><b>Orders are</b> coming in</p>;
   const minutes = stoppedMinutesBefore + Math.floor(state.clock.elapsedSeconds / 60);
   return <p className="orders">No orders for <b className="text-[#ffb9a3]">{minutes} minutes</b></p>;
@@ -94,6 +97,14 @@ function ScreenInWords({ view }: { readonly view: CallView }) {
       {front === "chat" && messages.length > 0 ? <p>Team chat: {messages.at(-1)}</p> : null}
       {front === "browser" && page?.page === "shop" ? <p>The shop page says: {page.message}</p> : null}
       {front === "browser" && page?.page === "graphs" ? <p>The disk graph is at {page.diskPercent} percent.</p> : null}
+      {front === "browser" && page?.page === "chart" ? <p>{`${page.title}: ${page.points.at(-1)?.value} of ${page.most}.`}</p> : null}
+      {front === "browser" && page?.page === "table" ? (
+        <ul>
+          {page.rows.map(({ cells }, index) => (
+            <li key={index}>{cells.map((cell, column) => `${page.columns[column]}: ${cell}`).join(", ")}</li>
+          ))}
+        </ul>
+      ) : null}
       {front === "browser" && page?.page === "releases" ? (
         <ul>
           {page.releases.map(({ name, when, note, live }) => (
@@ -107,13 +118,26 @@ function ScreenInWords({ view }: { readonly view: CallView }) {
 
 type TalkButton = { readonly talk: React.RefObject<HTMLButtonElement | null> };
 
-function deletionIn(view: CallView): { readonly keepsHours: number; readonly hasMore: boolean } | null {
+type Question = { readonly keepsHours: number; readonly hasMore: boolean } | { readonly yes: string; readonly no: string };
+
+function questionIn(view: CallView): Question | null {
+  const story = view.state && view.status !== "thinking" ? storyYes(view.state) : null;
+  if (story) return story;
   const [waiting, ...rest] = view.state?.pendingYes ?? [];
   if (waiting?.do !== "delete_logs" || view.status === "thinking") return null;
   return { keepsHours: waiting.keep_last_hours, hasMore: rest.length > 0 };
 }
 
-function WhatYesMeans({ keepsHours, hasMore }: { readonly keepsHours: number; readonly hasMore: boolean }) {
+function WhatYesMeans({ question }: { readonly question: Question }) {
+  if ("yes" in question) {
+    return (
+      <>
+        <p id="if-yes" className="inline"><b>Yes</b> {question.yes}</p>{" "}
+        <p id="if-no" className="inline"><b>No</b> {question.no}</p>
+      </>
+    );
+  }
+  const { keepsHours, hasMore } = question;
   return (
     <>
       <p id="if-yes" className="inline">
@@ -126,7 +150,7 @@ function WhatYesMeans({ keepsHours, hasMore }: { readonly keepsHours: number; re
 }
 
 function SureQuestion({ view, session, talk }: Pick<DeskProps, "view" | "session"> & TalkButton) {
-  if (!deletionIn(view)) return null;
+  if (!questionIn(view)) return null;
   const isBusy = view.status === "listening";
   const answer = (words: "Yes" | "No") => {
     if (isBusy) return;
@@ -254,7 +278,7 @@ function micAdvice({ mic, free }: CallView): string | null {
 function WhatToSay({ view }: Pick<DeskProps, "view">) {
   const { state, status, hints, free, language } = view;
   if (!state || !hints || status !== "yourTurn" || state.pendingYes.length > 0) return null;
-  const { why, say } = nextStep(state);
+  const { why, say } = storyHint(state) ?? nextStep(state);
   const spoken = free ? "english" : language;
   return (
     <p key={why} data-slot="hint" className="hint">
@@ -267,7 +291,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
   const [typed, setTyped] = useState("");
   const isListening = view.status === "listening";
   const problem = view.problem ?? micAdvice(view);
-  const deletion = deletionIn(view);
+  const question = questionIn(view);
   useEffect(() => talk.current?.focus(), [talk]);
   return (
     <footer className="controls">
@@ -279,7 +303,7 @@ function Controls({ view, session, talk }: Pick<DeskProps, "view" | "session"> &
             Carry on without Sarvam
           </button>
         ) : null}
-        {deletion ? <div className={problem ? "sr-only" : "inline"}><WhatYesMeans {...deletion} /></div> : null}
+        {question ? <div className={problem ? "sr-only" : "inline"}><WhatYesMeans question={question} /></div> : null}
         {problem ? null : <WhatToSay view={view} />}
       </div>
       <div className="buttons" data-free={view.free || undefined}>

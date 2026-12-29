@@ -133,7 +133,7 @@ export function Mac({ screens, page, messages, front, hands, time }: MacProps) {
           <span className="tabular-nums">{time}</span>
         </div>
         {page?.page !== "chat" && isShown("browser") ? (
-          <MacWindow title="Browser" isFront={front === "browser"} place={place.browser} toolbar={<BrowserToolbar page={page?.page} typing={hands.typing} />}>
+          <MacWindow title="Browser" isFront={front === "browser"} place={place.browser} toolbar={<BrowserToolbar page={page} typing={hands.typing} />}>
             {page ? <BrowserContent page={page} /> : <div className="h-full bg-white" />}
           </MacWindow>
         ) : null}
