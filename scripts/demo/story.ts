@@ -1,6 +1,7 @@
 import teluguHints from "@/components/call/hint-words/telugu.json";
 import { LANGUAGES } from "@/components/call/language";
 import { STEPS } from "@/components/call/next-step";
+import { stories } from "@/levels/stories";
 import type { Language } from "@/game/shapes";
 
 export type Words = { readonly text: string; readonly code: "ta-IN" | "hi-IN" | "en-IN" | "te-IN"; readonly voiceId: string };
@@ -62,9 +63,33 @@ export const BANDS = {
   ring: { label: "2:47 AM", text: "Your phone rings. The shop’s app is down.", english: "Your team is on the call. You fix it by talking." },
   rename: { label: "Name your team", text: `Divya is now ${NEW_NAME.name}.`, english: `Use the names of people you work with, and speak any of ${LANGUAGES.length} languages.` },
   opening: { label: "You pick up", text: "Nobody can place an order.", english: "No commands to type, no choices to pick from. You say what you would really say." },
+  levels: { label: "Three problems to solve", text: "A full disk, a stuck app, and double charges.", english: "Pick one, or play tonight’s crash, the same one for everyone." },
   ringsAgain: { label: "A wrong move", text: "The old logs are gone, but the cause is still there.", english: "The disk is filling up again, so the phone rings again." },
   oneStar: { label: "Hang up now, and it is one star", text: "Rewind: go back to any turn and try again.", english: "Here, to just before the logs were deleted. The call goes on live from there." },
   ending: { label: "Three stars", text: "The cause is off, and the recent logs are safe.", english: "The game’s code works out the stars, the report and the skill card. The AI does not." },
 } as const satisfies Record<string, Band>;
 
 export const bandFor = ({ text, english, code }: Turn, language: Spoken): Band => ({ label: `You say, in ${ENGLISH_NAMES[language]}`, text, code, english });
+
+export const LEVEL_SCREENS = [
+  { name: "level-2", choice: stories["level-2"].screen.choice, ask: "Show me the connections graph", band: { label: "Level 2", text: "The app loads forever.", english: "Every database connection is taken. Restarting only hides it for a few minutes." } },
+  { name: "level-3", choice: stories["level-3"].screen.choice, ask: "Show the payments", band: { label: "Level 3", text: "Customers are charged twice.", english: "The app charges again without checking the first payment." } },
+] as const;
+
+const VOICE_OVERS: Readonly<Record<string, string>> = {
+  levels: "There are three problems to solve. A full disk.",
+  "level-2": "An app that never loads.",
+  "level-3": "And customers who are charged twice.",
+  "one-star": "Rewind. Go back to any turn, and try again.",
+  ending: "Three stars. The game's own code works out the score, the report and the skill card. Then share it, or join the leaderboard.",
+};
+export const voiceOverFor = (name: string): Words | null => {
+  const text = VOICE_OVERS[name];
+  return text ? narration(text) : null;
+};
+
+export const ORDER = [
+  "ring", "levels", "level-2", "level-3", "rename", "opening", "space", "space-answer", "hindi", "hindi-answer", "english", "english-answer", "telugu", "telugu-answer",
+  "only-logs", "yes-too-early", "yes-too-early-answer", "rings-again", "one-star", "rewind", "whole-fix", "yes-at-last", "yes-at-last-answer", "ending",
+] as const;
+export const RECORDED_AFRESH: ReadonlySet<string> = new Set(["ring", "levels", "level-2", "level-3", "rename", "ending"]);

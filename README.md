@@ -11,7 +11,7 @@ Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track.
 ## How to play
 
 1. Click anywhere. The phone rings.
-2. Pick your language. You can also give your teammates new names, and turn hints on or off.
+2. Pick one of three problems and one of 11 languages. You can also give your teammates new names, and turn hints on or off.
 3. Open the laptop. Karthik, Selvam and Divya are already on the call.
 4. Hold the button, Space or Enter, say what you want done, and let go. You can also type.
 5. Find out what broke, fix it, and make sure it stays fixed. If you only patch it, the phone rings again.
@@ -19,6 +19,13 @@ Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track.
 There are no commands to type and no choices to pick from. Ask questions, give orders, or say you don't know. With hints on, the game suggests a sentence for every turn.
 
 At the end you get up to three stars, a morning report and a skill card. Pick any earlier turn in **Rewind** and the call goes on live from just before it.
+
+**Playing with friends**
+
+- **Leaderboard:** add your score with a nickname. A call where you used Rewind doesn't count.
+- **Challenge link:** send a friend a link that shows your score and starts the same problem.
+- **Tonight's crash:** one problem a night, the same for everyone, with a streak for coming back.
+- **Share my score:** opens a ready-written post on X.
 
 ## Who it is for
 
@@ -42,7 +49,7 @@ One turn goes through all three.
 
 You and Selvam speak the language you pick. Karthik speaks English, and Divya speaks Hindi mixed with English, as many Indian teams do. Every line has an English subtitle.
 
-<!-- LANGUAGES -->
+You can speak Tamil, Hindi, English, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi or Odia, and mix in English. We wrote the game's lines in the first three. The lines in the other eight were translated by a machine and then reviewed by a second AI. No native speaker has checked those eight yet.
 
 ## How it stays truthful
 
@@ -78,13 +85,17 @@ Without a key, leave out `SARVAM_API_KEY=your_key`. You can then type simple Eng
 | `bun run play` | Plays level 1 by typing in the terminal | No |
 | `bun run verify:paid` | Scores a list of orders on Sarvam 105B | Yes |
 | `bun run verify:calls` | Plays whole voice calls in a browser | Yes |
-| `bun run record:demo` | Plays the game and records the demo video. Needs `ffmpeg` and Chromium. Add `PRETEND_SARVAM=1` in front for a free run with hums for voices, or `SITE_URL=` to record another address | Yes, unless pretending |
+| `bun run record:demo` | Plays the game and records the demo video. Needs `ffmpeg` and Chromium. Put `PRETEND_SARVAM=1` in front for a free run with hums for voices, `SITE_URL=` to record another address, or `DEMO_VOICES=folder` to reuse the voiced scenes of an earlier take | Yes, unless pretending |
 
 ## Levels
 
-Level 1 is a full disk that stops all orders. Clearing it is the easy part. The skill is finding out why it filled up.
+All three are open from the start. In each, the quick fix works for a while, and then the phone rings again.
 
-<!-- LEVELS -->
+| Level | What people see | The tempting fix | What it teaches |
+|---|---|---|---|
+| **1. Nobody can order** | Every payment page shows an error, because the disk is full | Delete the old logs | Find out what fills the disk |
+| **2. Loads forever** | The app never finishes loading | Restart it | Look at what changed tonight |
+| **3. Charged twice** | Customers pay two times for one order | Refund a few people | Stop the cause before cleaning up |
 
 ## Costs and limits
 
@@ -95,7 +106,9 @@ Level 1 is a full disk that stops all orders. Clearing it is the easy part. The 
 ## Known limits
 
 - The players in our real-voice tests, and in the demo video, are Bulbul voices, not people. Noisy rooms and strong accents are not tested.
-- No native speaker has checked every language yet.
+- Whole calls on level 1 were tested with real Sarvam voices in all 11 languages. In Malayalam, "yes, do it" was missed at first. It is fixed, but not tested again with a voice.
+- Levels 2 and 3 are checked by our free tests, but not yet with real voices.
+- No native speaker has checked the eight translated languages.
 - It is not tested on Safari or on a real phone.
 - The drawing of the phone always says Karthik, even if you rename him.
 - Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.

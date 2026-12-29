@@ -59,6 +59,13 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
     return { from, to: now() };
   }
 
+  const answered = (before: string, onAnswer: () => void) =>
+    expect(async () => {
+      const text = await answer.innerText({ timeout: 100 });
+      expect(text !== "" && text !== before).toBe(true);
+      onAnswer();
+    }).toPass({ intervals: [50], timeout: 60_000 });
+
   async function settled(then: Turn["then"]) {
     if (then === "rings again") return page.getByText("calling again").waitFor({ timeout: 60_000 });
     if (then === "ended") return ended.waitFor({ timeout: 60_000 });
@@ -86,6 +93,18 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
         await page.getByRole("button", { name: "Save" }).click();
         await page.waitForTimeout(700);
       }),
+    choose: (level: string) => page.getByRole("radio", { name: level }).check({ force: true }),
+    async type(text: string): Promise<Said> {
+      const before = await answer.innerText();
+      const from = now();
+      let answeredAt = 0;
+      const box = page.getByLabel("Or type it");
+      await box.fill(text);
+      await box.press("Enter");
+      await answered(before, () => (answeredAt = now()));
+      await page.waitForTimeout(3500);
+      return { from, to: now(), saidBy: from, answeredAt };
+    },
     pickUp: () =>
       during(async () => {
         await lid.click();
@@ -104,13 +123,7 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
         await page.waitForTimeout(200);
         await page.keyboard.up("Space");
         saidBy = now();
-        const answering = expect(async () => {
-          const text = await answer.innerText({ timeout: 100 });
-          expect(text !== "" && text !== before).toBe(true);
-          answeredAt = now();
-        })
-          .toPass({ intervals: [50], timeout: 60_000 })
-          .catch(() => undefined);
+        const answering = answered(before, () => (answeredAt = now())).catch(() => undefined);
         await status.filter({ hasText: "One moment" }).waitFor();
         await settled(turn.then).catch(async (cause: unknown) => {
           await page.screenshot({ path: `${folder}/stuck.png` });
@@ -157,7 +170,7 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
   };
 }
 
-export async function scrollTo(page: Page, target: ReturnType<Page["locator"]>) {
-  await target.evaluate((element) => element.scrollIntoView({ behavior: "smooth", block: "center" }));
+export async function scrollTo(page: Page, target: ReturnType<Page["locator"]>, block: "center" | "end" = "center") {
+  await target.evaluate((element, to) => element.scrollIntoView({ behavior: "smooth", block: to }), block);
   await page.waitForTimeout(900);
 }

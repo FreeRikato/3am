@@ -14,6 +14,11 @@ const run = promisify(execFile);
 const ffmpeg = (args: readonly string[]) => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...args]);
 const wholeFrames = (seconds: number) => Math.round(seconds * FPS) / FPS;
 
+async function lengthOf(sound: string): Promise<number> {
+  const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sound]);
+  return Number(stdout);
+}
+
 function tapeSecondsAt({ clock, startsAt }: Tape, epoch: number): number {
   const nearest = clock.reduce((best, pair) => (Math.abs(pair[1] - epoch) < Math.abs(best[1] - epoch) ? pair : best), clock[0] ?? [0, epoch]);
   return nearest[0] + (epoch - nearest[1]) - startsAt;
@@ -26,10 +31,10 @@ function soundOf(tape: Tape, from: number, seconds: number): { readonly input: r
   return { input: ["-f", "s16le", "-ar", String(tape.sampleRate), "-ac", "1", "-i", tape.file], filter };
 }
 
-type ClipOptions = { readonly take: Take; readonly span: Span; readonly band: string; readonly file: string };
+type ClipOptions = { readonly take: Take; readonly span: Span; readonly band: string; readonly voiceOver: string | null; readonly file: string };
 
-export async function cutClip({ take, span: { from, to }, band, file }: ClipOptions): Promise<number> {
-  const seconds = wholeFrames(to - from);
+export async function cutClip({ take, span: { from, to }, band, voiceOver, file }: ClipOptions): Promise<number> {
+  const seconds = wholeFrames(voiceOver ? Math.max(to - from, (await lengthOf(voiceOver)) + 0.5) : to - from);
   const before = take.frames.findLastIndex(({ at }) => at <= from);
   const shown = take.frames.slice(Math.max(0, before)).filter(({ at }) => at < from + seconds);
   const last = shown.at(-1);
@@ -40,9 +45,10 @@ export async function cutClip({ take, span: { from, to }, band, file }: ClipOpti
     return `file '${frame.file}'\nduration ${Math.max(0.001, end - start).toFixed(4)}`;
   });
   writeFileSync(`${file}.txt`, `${list.join("\n")}\nfile '${last.file}'\n`);
-  const sounds = take.tapes.filter(({ clock }) => clock.length > 0).map((tape) => soundOf(tape, from, seconds));
+  const spoken = { input: ["-i", voiceOver ?? ""], filter: `aresample=${RATE},adelay=200:all=1,apad,atrim=end=${seconds.toFixed(4)}` };
+  const sounds = voiceOver ? [spoken] : take.tapes.filter(({ clock }) => clock.length > 0).map((tape) => soundOf(tape, from, seconds));
   const filters = [
-    `[0:v]fps=${FPS},scale=${GAME.width}:${GAME.height}:flags=lanczos,pad=${FILM.width}:${FILM.height}:0:0:black,tpad=stop_mode=clone:stop_duration=2[game]`,
+    `[0:v]fps=${FPS},scale=${GAME.width}:${GAME.height}:flags=lanczos,pad=${FILM.width}:${FILM.height}:0:0:black,tpad=stop_mode=clone:stop_duration=12[game]`,
     `[game][1:v]overlay=0:${GAME.height}:shortest=0,setsar=1[picture]`,
     ...sounds.map(({ filter }, index) => `[${index + 2}:a]${filter}[a${index}]`),
     `${sounds.map((_, index) => `[a${index}]`).join("")}amix=inputs=${sounds.length}:normalize=0:duration=longest,afade=t=in:d=0.03,afade=t=out:st=${(seconds - 0.05).toFixed(4)}:d=0.05[sound]`,
@@ -60,8 +66,7 @@ export async function cutClip({ take, span: { from, to }, band, file }: ClipOpti
 type CardOptions = { readonly picture: string; readonly voice: string; readonly quietBefore: number; readonly quietAfter: number; readonly file: string };
 
 export async function cutCard({ picture, voice, quietBefore, quietAfter, file }: CardOptions): Promise<number> {
-  const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", voice]);
-  const seconds = wholeFrames(quietBefore + Number(stdout) + quietAfter);
+  const seconds = wholeFrames(quietBefore + (await lengthOf(voice)) + quietAfter);
   await ffmpeg([
     "-loop", "1", "-framerate", String(FPS), "-i", picture, "-i", voice,
     "-filter_complex", `[0:v]scale=${FILM.width}:${FILM.height},setsar=1,fade=t=in:d=0.4[picture];[1:a]aresample=${RATE},adelay=${quietBefore * 1000}:all=1,apad[sound]`,
@@ -70,8 +75,9 @@ export async function cutCard({ picture, voice, quietBefore, quietAfter, file }:
   return seconds;
 }
 
-export async function joinClips(clips: readonly string[], film: string) {
-  const list = `${film}.txt`;
+type JoinOptions = { readonly clips: readonly string[]; readonly list: string; readonly film: string };
+
+export async function joinClips({ clips, list, film }: JoinOptions) {
   writeFileSync(list, clips.map((clip) => `file '${clip}'\n`).join(""));
   await ffmpeg([
     "-f", "concat", "-safe", "0", "-i", list,
