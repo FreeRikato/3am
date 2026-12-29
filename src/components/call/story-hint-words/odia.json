@@ -2,5 +2,9 @@
   "Selvam, what is the app waiting for?": "Selvam, app କୋଉଟା ଲାଗି wait କରୁଛେ?",
   "How many connections are in use?": "କେତେ connections use-ରେ ଅଛେ?",
   "What changed tonight?": "ଆଜି ରାତିରେ କ'ଣ change ହେଲା?",
-  "Undo the release": "ସେହି release-କୁ undo କର।"
+  "Undo the release": "ସେହି release-କୁ undo କର।",
+  "Show me the payments": "Payments ଟିକେ ଦେଖାଅ।",
+  "When does the app try again?": "App କେବେ ପୁଣି try କରେ?.",
+  "Stop the retries": "Retries ବନ୍ଦ କର।",
+  "Make each payment count only once": "ପ୍ରତ୍ୟେକ payment କେବଳ ଥରେ count ହେଉ।"
 }

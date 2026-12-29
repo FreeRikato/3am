@@ -1,6 +1,10 @@
 {
   "Selvam, what is the app waiting for?": "Selvam, app దేనికోసం wait చేస్తోంది?",
   "How many connections are in use?": "ఎన్ని connections use-లో ఉన్నాయి?",
+  "What changed tonight?": "ఈ రాత్రి ఏం మారింది?",
   "Undo the release": "ఆ release-ని undo చెయ్",
-  "What changed tonight?": "ఈ రాత్రి ఏం మారింది?"
+  "Show me the payments": "Payments-ని చూపించు.",
+  "Stop the retries": "Retries-ని ఆపేయ్.",
+  "Make each payment count only once": "ప్రతి payment ఒక్కసారే count అవ్వాలి.",
+  "When does the app try again?": "app మళ్ళీ ఎప్పుడు try చేస్తుంది?"
 }
