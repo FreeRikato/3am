@@ -63,7 +63,7 @@ export const BANDS = {
   ring: { label: "2:47 AM", text: "Your phone rings. The shop’s app is down.", english: "Your team is on the call. You fix it by talking." },
   rename: { label: "Name your team", text: `Divya is now ${NEW_NAME.name}.`, english: `Use the names of people you work with, and speak any of ${LANGUAGES.length} languages.` },
   opening: { label: "You pick up", text: "Nobody can place an order.", english: "No commands to type, no choices to pick from. You say what you would really say." },
-  levels: { label: "Three problems to solve", text: "A full disk, a stuck app, and double charges.", english: "Pick one, or play tonight’s crash, the same one for everyone." },
+  levels: { label: "Three problems to solve", text: "A full disk, a stuck app, and double charges.", english: "Pick one, let AI make a new one, or bring your own outage." },
   ringsAgain: { label: "A wrong move", text: "The old logs are gone, but the cause is still there.", english: "The disk is filling up again, so the phone rings again." },
   oneStar: { label: "Hang up now, and it is one star", text: "Rewind: go back to any turn and try again.", english: "Here, to just before the logs were deleted. The call goes on live from there." },
   ending: { label: "Three stars", text: "The cause is off, and the recent logs are safe.", english: "The game’s code works out the stars, the report and the skill card. The AI does not." },
@@ -92,4 +92,4 @@ export const ORDER = [
   "ring", "levels", "level-2", "level-3", "rename", "opening", "space", "space-answer", "hindi", "hindi-answer", "english", "english-answer", "telugu", "telugu-answer",
   "only-logs", "yes-too-early", "yes-too-early-answer", "rings-again", "one-star", "rewind", "whole-fix", "yes-at-last", "yes-at-last-answer", "ending",
 ] as const;
-export const RECORDED_AFRESH: ReadonlySet<string> = new Set(["ring", "levels", "level-2", "level-3", "rename", "ending"]);
+export const RECORDED_AFRESH: ReadonlySet<string> = new Set(["ring", "levels", "level-2", "level-3", "rename", "rings-again", "ending"]);

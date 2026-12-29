@@ -76,15 +76,14 @@ async function showLevels(): Promise<Clip[]> {
     if (clips.length === 0) {
       await scene.page.waitForTimeout(2500);
       const span = await scene.during(async () => {
-        await scene.page.waitForTimeout(1300);
-        for (const level of LEVEL_SCREENS) {
-          await scene.choose(level.choice);
-          await scene.page.waitForTimeout(900);
-        }
+        await scene.page.waitForTimeout(400);
+        await scene.choose(choice, 2600);
+        await scene.page.waitForTimeout(600);
       });
       cues.push({ name: "levels", span, band: BANDS.levels });
+    } else {
+      await scene.choose(choice);
     }
-    await scene.choose(choice);
     await scene.pickUp();
     const { answeredAt } = await scene.type(ask);
     cues.push({ name, span: { from: answeredAt, to: answeredAt + 2.4 }, band });

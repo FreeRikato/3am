@@ -11,7 +11,7 @@ Entered in the Sarvam Year-End Hackathon, in the "Learn a New Skill" track.
 ## How to play
 
 1. Click anywhere. The phone rings.
-2. Pick one of three problems and one of 11 languages. You can also give your teammates new names, and turn hints on or off.
+2. Click **Change problem** to pick one of three problems, or have a new one made. In **Settings**, pick one of 11 languages, give your teammates new names, and turn hints on or off.
 3. Open the laptop. Karthik, Selvam and Divya are already on the call.
 4. Hold the button, Space or Enter, say what you want done, and let go. You can also type.
 5. Find out what broke, fix it, and make sure it stays fixed. If you only patch it, the phone rings again.
@@ -97,6 +97,13 @@ All three are open from the start. In each, the quick fix works for a while, and
 | **2. Loads forever** | The app never finishes loading | Restart it | Look at what changed tonight |
 | **3. Charged twice** | Customers pay two times for one order | Refund a few people | Stop the cause before cleaning up |
 
+**Two ways to get a new one**, in Tamil, Hindi and English:
+
+- **Surprise me:** Sarvam 105B makes up a new outage.
+- **Bring your own outage:** paste what happened in a real one, and it becomes a level. The text goes to Sarvam AI, so leave out passwords, names and private data. We don't keep it.
+
+The AI only fills in a form. A new level is used only after our code proves it can be won. If it can't, you get one of ours. On the public version, each person can make one new level a day, of either kind.
+
 ## Costs and limits
 
 - On your own machine, spending stops at ₹100 in total. The count is kept in `~/.3am/purse.txt`.
@@ -107,7 +114,8 @@ All three are open from the start. In each, the quick fix works for a while, and
 
 - The players in our real-voice tests, and in the demo video, are Bulbul voices, not people. Noisy rooms and strong accents are not tested.
 - Whole calls on level 1 were tested with real Sarvam voices in all 11 languages. In Malayalam, "yes, do it" was missed at first. It is fixed, but not tested again with a voice.
-- Levels 2 and 3 are checked by our free tests, but not yet with real voices.
+- With real voices, level 2 was won in Tamil and level 3 in Hindi. Their other languages are only covered by our free tests.
+- Surprise me and Bring your own outage are only covered by our free tests so far, not with the real AI.
 - No native speaker has checked the eight translated languages.
 - It is not tested on Safari or on a real phone.
 - Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.
