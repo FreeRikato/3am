@@ -115,6 +115,7 @@ The AI only fills in a form. A new level is used only after our code proves it c
 - The players in our real-voice tests, and in the demo video, are Bulbul voices, not people. Noisy rooms and strong accents are not tested.
 - Whole calls on level 1 were tested with real Sarvam voices in all 11 languages. In Malayalam, "yes, do it" was missed at first. It is fixed, but not tested again with a voice.
 - With real voices, level 2 was won in Tamil and level 3 in Hindi. Their other languages are only covered by our free tests.
+- Surprise me and Bring your own outage are only covered by our free tests so far, not with the real AI.
 - No native speaker has checked the eight translated languages.
 - It is not tested on Safari or on a real phone.
 - Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.
