@@ -80,6 +80,7 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
       during(async () => {
         await page.getByRole("heading", { level: 1 }).click();
         await lid.waitFor();
+        if (language === LANGUAGES[0]?.id) return;
         await page.getByRole("button", { name: "Settings" }).click();
         await page.getByRole("radio", { name: LANGUAGES.find(({ id }) => id === language)?.name }).check({ force: true });
         await page.getByRole("button", { name: "Done" }).click();
@@ -93,11 +94,11 @@ export async function openTake({ browser, site, folder, language, isPretend, voi
         await box.pressSequentially(NEW_NAME.name, { delay: 140 });
         await page.waitForTimeout(700);
         await page.getByRole("button", { name: "Done" }).click();
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(900);
       }),
-    choose: async (level: string) => {
+    choose: async (level: string, lookMs = 900) => {
       await page.getByRole("button", { name: "Change problem" }).click();
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(lookMs);
       await page.getByRole("dialog").getByRole("button", { name: level }).click();
     },
     async type(text: string): Promise<Said> {
