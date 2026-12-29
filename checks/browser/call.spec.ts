@@ -266,7 +266,7 @@ test.describe("engine", () => {
     test.setTimeout(150_000);
     const { page } = player;
     await player.ring();
-    await page.getByText("English", { exact: true }).click();
+    await player.speakIn("English");
     await player.pickUp();
     for (const says of ["Selvam, how full is the disk?", "What is taking up the space?", "What is writing so many logs?", "Turn off debug logging", "Delete the old logs"]) {
       await expect(page.locator("[data-slot=hint] b")).toHaveText(`“${says}”`);
@@ -421,7 +421,7 @@ test.describe("engine", () => {
   test("waiting lines never repeat back to back", async ({ player }) => {
     const { page } = player;
     await player.ring();
-    await page.getByText("English", { exact: true }).click();
+    await player.speakIn("English");
     await player.pickUp();
     const waiting = /One minute, let me look|Hmm, wait|Okay, one second|Hold on, let's see|Hmm, one second|Right, hold on/;
     const said: string[] = [];

@@ -124,7 +124,7 @@ test.describe("engine", () => {
     letGo();
     await page.waitForTimeout(1000);
     await expect(page.getByRole("button", { name: "Open the laptop" })).toBeVisible();
-    await expect(page.getByText("You will speak")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   });
 
   test("a moment that is gone says so, and Play again still works", async ({ player }) => {

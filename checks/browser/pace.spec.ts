@@ -157,7 +157,7 @@ test.describe("engine", () => {
       const { page } = player;
       await watchPace(page);
       await player.ring();
-      await page.getByText("English", { exact: true }).click();
+      await player.speakIn("English");
       await player.pickUp();
       await player.speak("Delete the old logs");
       await player.yourTurn();
@@ -173,7 +173,7 @@ test.describe("engine", () => {
       const { page } = player;
       await watchPace(page);
       await player.ring();
-      await page.getByText("English", { exact: true }).click();
+      await player.speakIn("English");
       await player.pickUp();
       await player.speak("How full is the disk?");
       await whenOnScreen(page, onLook, "hold");
