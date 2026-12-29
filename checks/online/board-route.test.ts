@@ -7,9 +7,11 @@ import { startPretendRedis } from "./pretend-redis";
 const HOST = "3am.example";
 const START = { do: "start", language: "english", hints: true };
 const FIX = "Turn off debug logging, then clear the logs";
+const A_LEVEL_1_NIGHT = "2026-12-30T12:00:00+05:30";
 const database = await startPretendRedis();
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(A_LEVEL_1_NIGHT) });
   database.clear();
   vi.resetModules();
   vi.stubGlobal("localGame", undefined);
@@ -20,6 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });

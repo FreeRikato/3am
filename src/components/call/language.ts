@@ -1,17 +1,17 @@
 import type { Language } from "@/game/shapes";
 
-export const LANGUAGES: readonly { readonly id: Language; readonly name: string; readonly code: string }[] = [
-  { id: "tamil", name: "தமிழ்", code: "ta" },
-  { id: "hindi", name: "हिन्दी", code: "hi" },
-  { id: "english", name: "English", code: "en" },
-  { id: "telugu", name: "తెలుగు", code: "te" },
-  { id: "kannada", name: "ಕನ್ನಡ", code: "kn" },
-  { id: "malayalam", name: "മലയാളം", code: "ml" },
-  { id: "bengali", name: "বাংলা", code: "bn" },
-  { id: "marathi", name: "मराठी", code: "mr" },
-  { id: "gujarati", name: "ગુજરાતી", code: "gu" },
-  { id: "punjabi", name: "ਪੰਜਾਬੀ", code: "pa" },
-  { id: "odia", name: "ଓଡ଼ିଆ", code: "or" },
+export const LANGUAGES: readonly { readonly id: Language; readonly name: string; readonly code: string; readonly english: string }[] = [
+  { id: "tamil", name: "தமிழ்", code: "ta", english: "Tamil" },
+  { id: "hindi", name: "हिन्दी", code: "hi", english: "Hindi" },
+  { id: "english", name: "English", code: "en", english: "English" },
+  { id: "telugu", name: "తెలుగు", code: "te", english: "Telugu" },
+  { id: "kannada", name: "ಕನ್ನಡ", code: "kn", english: "Kannada" },
+  { id: "malayalam", name: "മലയാളം", code: "ml", english: "Malayalam" },
+  { id: "bengali", name: "বাংলা", code: "bn", english: "Bengali" },
+  { id: "marathi", name: "मराठी", code: "mr", english: "Marathi" },
+  { id: "gujarati", name: "ગુજરાતી", code: "gu", english: "Gujarati" },
+  { id: "punjabi", name: "ਪੰਜਾਬੀ", code: "pa", english: "Punjabi" },
+  { id: "odia", name: "ଓଡ଼ିଆ", code: "or", english: "Odia" },
 ];
 
 export const LANGUAGE_CODES: Record<Language, string> = {

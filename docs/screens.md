@@ -31,6 +31,10 @@ Four short silent clips in `public/desk`, as AV1, with VP9 and H.264 for older d
 
 `wake` loads first. The other clips, the last frame and the faces wait until it can play to the end, or until the phone rings. Browsers reuse the files in `public/desk` for a day, so give a changed clip a new name if players must see it at once.
 
+## Look: before the call
+
+While the phone rings there are two choices and one big button. **Change problem** opens sticky notes, one for each level, plus Surprise me and Bring your own outage. **Settings** holds the language, hints and the team's names, and the browser keeps them for next time. Picking a note closes the pop-up.
+
 ## Look: the call
 
 Selvam's screen is large and nothing sits on top of it. Selvam, Karthik and Divya are tiles to its right, and whoever is speaking gets a yellow outline and moving bars. They are cartoons drawn live, and they react to the call. Subtitles are at the bottom left. Hold to talk, the keyboard and hang up are beside them, and the order counter is at the bottom right. On a phone the people sit in a row under the screen.

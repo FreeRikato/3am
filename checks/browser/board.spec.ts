@@ -19,10 +19,12 @@ test.describe("engine", () => {
         await page.getByLabel("Add your score with a nickname").fill(nickname);
         await page.screenshot({ path: `.verify/screens/${name}-30-nickname.png`, fullPage: true });
         await page.keyboard.press("Enter");
-        for (const board of ["Best ever", "Tonight’s crash"]) {
+        const isTonight = (await page.getByRole("list", { name: "Tonight’s crash" }).count()) > 0;
+        await expect(page.getByRole("button", { name: "Play tonight’s crash" })).toHaveCount(isTonight ? 0 : 1);
+        for (const board of isTonight ? ["Best ever", "Tonight’s crash"] : ["Best ever"]) {
           await expect(page.getByRole("list", { name: board }).getByRole("listitem").filter({ hasText: nickname })).toContainText(`You${points}`);
         }
-        await expect(page.getByText("Your streak: 1 night.")).toBeVisible();
+        await expect(page.getByText("Your streak: 1 night.")).toHaveCount(isTonight ? 1 : 0);
         await expect(page.getByRole("button", { name: "Copy a challenge link" })).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(page.getByText("Copied. Send it to a friend.")).toBeVisible();

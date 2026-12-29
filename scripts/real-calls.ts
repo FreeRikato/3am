@@ -73,7 +73,9 @@ async function playCall(page: Page, { language, code, voiceId, says }: RealCall)
   await page.goto(HOME);
   await page.getByRole("heading", { level: 1 }).click();
   await page.getByRole("button", { name: "Open the laptop" }).waitFor();
-  await page.locator(`input[name=language]`).nth(["tamil", "hindi", "english"].indexOf(language)).check({ force: true });
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator("input[name=language]").nth(["tamil", "hindi", "english"].indexOf(language)).check({ force: true });
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Open the laptop" }).click();
   await yourTurn();
   const takeLines = () => page.evaluate<string[]>("takeLines()");

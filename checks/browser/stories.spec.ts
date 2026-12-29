@@ -40,8 +40,8 @@ test.describe("engine", () => {
           test.setTimeout(90_000);
           const { page } = player;
           await player.ring();
-          await page.getByText(choice, { exact: true }).click();
-          await expect(page.getByRole("radio", { name: choice })).toBeChecked();
+          await player.pickProblem(choice);
+          await expect(page.getByRole("button", { name: `${choice} Change problem` })).toBeFocused();
           await expect(page.getByText(calling)).toBeAttached();
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           await player.shoot(`${name}-${id}-0-ringing`);
@@ -61,13 +61,13 @@ test.describe("engine", () => {
       test.setTimeout(60_000);
       const { page } = player;
       await player.ring();
-      await page.getByText(choice, { exact: true }).click();
+      await player.pickProblem(choice);
       await player.pickUp();
       await page.getByLabel("Or type it").fill(tempting);
       await page.getByLabel("Or type it").press("Enter");
       await expect(page.getByText("calling again")).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(again)).toBeVisible();
-      await expect(page.getByRole("radio", { name: choice })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Change problem" })).toHaveCount(0);
       await player.pickUp();
       await player.shoot(`laptop-${id}-second-call`);
       await page.getByRole("button", { name: "Hang up" }).click();

@@ -197,6 +197,7 @@ export function takeStoryTurn({ story, state: before, turn, heard, choices }: Tu
     });
   let waiting = asked;
   let hasAsked = false;
+  const ranNow = new Set<string>();
   const queue: Queued[] = choices.map((choice) => ({ choice, isAgreed: false }));
 
   const ask = (step: StoryStep, isAgain: boolean) => {
@@ -239,6 +240,7 @@ export function takeStoryTurn({ story, state: before, turn, heard, choices }: Tu
       continue;
     }
     const { step } = choice;
+    if (ranNow.has(step.id)) continue;
     const result = resultNow(state, step);
     if (!result) continue;
     if (step.id !== offered && isForbidden(story, heard, step)) {
@@ -250,6 +252,7 @@ export function takeStoryTurn({ story, state: before, turn, heard, choices }: Tu
       ask(step, false);
       break;
     }
+    ranNow.add(step.id);
     const ran = runStep({ story, state }, step, result);
     state = ran.state;
     events.push(...ran.events);

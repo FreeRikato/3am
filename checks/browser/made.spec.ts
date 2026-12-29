@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, SIZES, test } from "./helpers";
 
+const problems = (page: Page) => page.getByRole("button", { name: "Change problem" });
 const surprise = (page: Page) => page.getByRole("button", { name: "Surprise me" });
 
 async function followHints(page: Page, yourTurn: () => Promise<void>) {
@@ -32,9 +33,11 @@ test.describe("engine", () => {
         await player.ring();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await player.shoot(`${name}-made-0-ringing`);
-        await surprise(page).click();
+        await player.pickProblem("Surprise me");
         await expect(page.getByText("Your level is ready.")).toBeVisible();
+        await page.getByRole("button", { name: "Settings" }).click();
         await expect(page.getByRole("radio", { name: "தமிழ்" })).toBeDisabled();
+        await page.getByRole("button", { name: "Done" }).click();
         await expect(page.getByText("The shop’s app is broken.")).toBeAttached();
         await player.shoot(`${name}-made-1-ready`);
         await player.pickUp();
@@ -57,14 +60,14 @@ test.describe("engine", () => {
     test.setTimeout(60_000);
     const { page } = player;
     await player.ring();
-    await surprise(page).click();
+    await player.pickProblem("Surprise me");
     await expect(page.getByText("Your level is ready.")).toBeVisible();
     await player.pickUp();
     await page.getByLabel("Or type it").fill("Restart the app");
     await page.getByLabel("Or type it").press("Enter");
     await expect(page.getByText("calling again")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("It is breaking again.")).toBeVisible();
-    await expect(surprise(page)).toHaveCount(0);
+    await expect(problems(page)).toHaveCount(0);
     await player.pickUp();
     await player.shoot("laptop-made-second-call");
   });
@@ -73,10 +76,10 @@ test.describe("engine", () => {
     const { page } = player;
     await page.route("**/api/made", () => undefined);
     await player.ring();
-    await surprise(page).click();
+    await player.pickProblem("Surprise me");
     await expect(page.getByText("Making a new level.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open the laptop" })).toHaveAttribute("aria-disabled", "true");
-    await page.getByText("Loads forever", { exact: true }).click();
+    await player.pickProblem("Loads forever");
     await expect(page.getByText("Making a new level.")).toHaveCount(0);
     await player.pickUp();
     await expect(page.locator("header")).toContainText(/App stuck for/);
@@ -86,9 +89,9 @@ test.describe("engine", () => {
     const { page } = player;
     await page.route("**/api/made", (route) => route.fulfill({ json: { levelId: "level-3", madeId: null, note: "We could not make a level this time, so this is one of ours." } }));
     await player.ring();
-    await surprise(page).click();
+    await player.pickProblem("Surprise me");
     await expect(page.getByText("this is one of ours")).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Charged twice" })).toBeChecked();
+    await expect(problems(page)).toContainText("Charged twice");
     await player.shoot("laptop-made-one-of-ours");
     await player.pickUp();
     await expect(page.locator("header")).toContainText(/Charged twice/);
@@ -103,7 +106,7 @@ test.describe("engine", () => {
         const sent: unknown[] = [];
         page.on("request", (request) => request.url().endsWith("/api/made") && sent.push(request.postDataJSON()));
         await player.ring();
-        await page.getByRole("button", { name: "Bring your own outage" }).click();
+        await player.pickProblem("Bring your own outage");
         const box = page.getByLabel("What broke, and what fixed it?");
         await expect(box).toBeFocused();
         await expect(page.getByText("Don’t paste passwords")).toBeVisible();
@@ -119,11 +122,15 @@ test.describe("engine", () => {
     });
   }
 
-  test("a language the made levels do not speak hides the button", async ({ player }) => {
+  test("in a language the made levels do not speak, they are off and say why", async ({ player }) => {
     const { page } = player;
     await player.ring();
-    await expect(surprise(page)).toBeVisible();
-    await page.getByText("తెలుగు").click();
-    await expect(surprise(page)).toHaveCount(0);
+    await problems(page).click();
+    await expect(surprise(page)).toBeEnabled();
+    await page.getByRole("button", { name: "Close" }).click();
+    await player.speakIn("తెలుగు");
+    await problems(page).click();
+    await expect(surprise(page)).toBeDisabled();
+    await expect(page.getByText("New levels can be made in Tamil, Hindi and English for now.")).toBeVisible();
   });
 });

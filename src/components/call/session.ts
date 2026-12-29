@@ -10,7 +10,7 @@ import { randomFrom, seedOf } from "./random";
 import { readAhead } from "./read-ahead";
 import { askServer, type Ask } from "./server";
 import { askForLevel } from "./made-server";
-import { keepNames, keptNames } from "./team-names";
+import { keepSettings, keptSettings, OUR_SETTINGS } from "./kept-settings";
 import { createSpeaker, type Speaker, type Tap } from "./sound";
 
 const WAKE_MS = 1250;
@@ -61,9 +61,7 @@ const asleep: CallView = {
   phase: "asleep",
   status: "yourTurn",
   mic: "unasked",
-  language: "tamil",
-  names: OUR_NAMES,
-  hints: true,
+  ...OUR_SETTINGS,
   levelId: undefined,
   madeId: null,
   making: false,
@@ -515,8 +513,10 @@ export function createCallSession(startsAt: string) {
 
   const actions = {
     choose(change: Partial<Pick<CallView, "language" | "hints" | "names" | "levelId">>) {
-      if (change.names) keepNames(change.names);
-      if (change.levelId === undefined) return show(change);
+      if (change.levelId === undefined) {
+        show(change);
+        return keepSettings(view);
+      }
       makeRequest.abort();
       show({ ...change, madeId: null, making: false, note: null });
     },
@@ -535,7 +535,7 @@ export function createCallSession(startsAt: string) {
       if (view.phase !== "asleep") return;
       audio = new AudioContext();
       speaker = createSpeaker(audio);
-      show({ phase: "waking", names: keptNames() });
+      show({ phase: "waking", ...keptSettings() });
       const mine = current;
       await wait(WAKE_MS);
       if (mine === current) startRinging(1);
