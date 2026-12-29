@@ -60,9 +60,9 @@ export function DeskFilm({ phase, part }: DeskFilmProps) {
           }}
           onEnded={clip === "wake" ? () => setHasWoken(true) : undefined}
         >
-          <source src={`/desk/${clip}.av1.mp4`} type={'video/mp4; codecs="av01.0.05M.08"'} />
-          <source src={`/desk/${clip}.webm`} type="video/webm" />
-          <source src={`/desk/${clip}.mp4`} type="video/mp4" />
+          <source src={`/desk/${clip}-2.av1.mp4`} type={'video/mp4; codecs="av01.0.05M.08"'} />
+          <source src={`/desk/${clip}-2.webm`} type="video/webm" />
+          <source src={`/desk/${clip}-2.mp4`} type="video/mp4" />
         </video>
       ))}
     </div>

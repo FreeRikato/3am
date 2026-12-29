@@ -117,7 +117,6 @@ The AI only fills in a form. A new level is used only after our code proves it c
 - With real voices, level 2 was won in Tamil and level 3 in Hindi. Their other languages are only covered by our free tests.
 - No native speaker has checked the eight translated languages.
 - It is not tested on Safari or on a real phone.
-- The drawing of the phone always says Karthik, even if you rename him.
 - Sarvam 105B sometimes misreads an unusual order. The game then asks again, or does nothing. It never deletes on a guess.
 - In our last test with AI players on Sarvam, 6 of 9 sensible ones won. Our target is 8 in 10.
 
