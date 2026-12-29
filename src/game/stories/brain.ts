@@ -57,7 +57,7 @@ const BEFORE_STEPS: readonly (readonly [RegExp, GenericChoice])[] = [
 ];
 const AFTER_STEPS: readonly (readonly [RegExp, GenericChoice])[] = [
   [/\bclient\b/, "client"],
-  [/\b(customers?|complain\w*|people|users?)\b/, "customers"],
+  [/\b(customers?|complain\w*|people|users?|orders?)\b/, "customers"],
   [/\bwhat (should|do|can|now|next)\b/, "next_step"],
   [/\bwhat(s| is| are)? (wrong|the problem|happening|going on|broken)\b|\bwhat happened\b/, "problem"],
   [/^(delete|drop|clear|add|turn|stop|start|kill|change|block|call)\b/, "cant"],
@@ -75,7 +75,7 @@ function guess(story: Story, part: string): readonly StoryChoice[] {
   if (YES.test(heard)) return [generic("yes")];
   if (NO.test(heard)) {
     const rest = part.replace(/^[^,.!;]*[,.!;]?/, "");
-    const step = REFUSES.test(heard) ? stepThatStops(story, part) : stepIn(story, rest);
+    const step = stepThatStops(story, part) ?? (REFUSES.test(plainWords(rest)) ? null : stepIn(story, rest));
     return step ? [generic("no"), { kind: "step", step }] : [generic("no")];
   }
   const step = stepIn(story, part);
